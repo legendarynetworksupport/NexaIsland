@@ -1,0 +1,97 @@
+
+name: Build Nexa Island (Windows x64)
+
+on:
+  pull_request:
+    branches: [main, master]
+  push:
+    branches: [main, master]
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nexaisland-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  core-tests:
+    name: Core tests (cross-platform)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v7
+      - name: Set up .NET 8 SDK
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 8.0.x
+      - name: Run Core unit tests
+        run: dotnet test tests/NexaIsland.Core.Tests/NexaIsland.Core.Tests.csproj --configuration Release --verbosity normal
+
+  windows-build:
+    name: Build and smoke-test Windows app
+    needs: core-tests
+    runs-on: windows-latest
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v7
+      - name: Set up .NET 8 SDK
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 8.0.x
+      - name: Resolve artifact version
+        id: version
+        shell: pwsh
+        run: |
+          if ($env:GITHUB_REF -like 'refs/tags/v*') {
+            $version = $env:GITHUB_REF_NAME.Substring(1)
+            if ($version -notmatch '^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$') {
+              throw "Release tag '$env:GITHUB_REF_NAME' must use vX.Y.Z or vX.Y.Z-prerelease format."
+            }
+          } else {
+            $version = "0.0.0-ci.$env:GITHUB_RUN_NUMBER"
+          }
+          $sha = $env:GITHUB_SHA.Substring(0, 7)
+          "version=$version" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+          "informational=$version+$sha" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+      - name: Restore all projects for formatting checks
+        shell: pwsh
+        run: dotnet restore NexaIsland.sln
+      - name: Restore and publish self-contained EXE
+        shell: pwsh
+        run: ./NexaIsland/build-windows.ps1 -Version '${{ steps.version.outputs.version }}' -InformationalVersion '${{ steps.version.outputs.informational }}'
+      - name: Verify formatting
+        shell: pwsh
+        run: dotnet format whitespace NexaIsland.sln --verify-no-changes --no-restore
+      - name: Smoke-test published EXE on Windows runner
+        shell: pwsh
+        run: |
+          $exe = Resolve-Path 'NexaIsland/publish/NexaIsland.exe'
+          $process = Start-Process -FilePath $exe -ArgumentList '--startup' -PassThru -WindowStyle Hidden
+          Start-Sleep -Seconds 4
+          $process.Refresh()
+          if ($process.HasExited) {
+            throw "NexaIsland.exe exited during startup smoke test (exit code $($process.ExitCode))."
+          }
+          Stop-Process -Id $process.Id -Force
+      - name: Assemble portable package and checksums
+        shell: pwsh
+        run: |
+          $dist = Join-Path $PWD 'dist'
+          $portable = Join-Path $dist 'portable'
+          New-Item -ItemType Directory -Path $portable -Force | Out-Null
+          Copy-Item 'NexaIsland/publish/NexaIsland.exe' $portable
+          Copy-Item 'README.md', 'README.en.md', 'CHANGELOG.md', 'LICENSE.TODO' $portable
+          Compress-Archive -Path (Join-Path $portable '*') -DestinationPath (Join-Path $dist 'NexaIsland-win-x64.zip') -Force
+          $exeHash = (Get-FileHash 'NexaIsland/publish/NexaIsland.exe' -Algorithm SHA256).Hash.ToLowerInvariant()
+          $zipHash = (Get-FileHash (Join-Path $dist 'NexaIsland-win-x64.zip') -Algorithm SHA256).Hash.ToLowerInvariant()
+          @(
+            "$exeHash  NexaIsland.exe",
+            "$zipHash  NexaIsland-win-x64.zip"
+          ) | Set-Content -Path (Join-Path $dist 'SHA256SUMS.txt') -Encoding ascii
+      - name: Build Inno Setup installer
+        shell: pwsh
+        run: |
+          choco install innosetup --no-progress --yes
