@@ -1,6 +1,6 @@
 # Nexa Island
 
-Dynamic Island gọn nhẹ cho Windows 10 (build 19041 trở lên) và Windows 11, viết bằng WPF/.NET 8. Bản source này là **bản nâng cấp nền tảng 0.2.0**, chưa được chứng nhận là bản 1.0 hoàn thiện; các hạng mục QA trên Windows thật vẫn cần thực hiện.
+Dynamic Island gọn nhẹ cho Windows 10 (build 19041 trở lên) và Windows 11, viết bằng WPF/.NET 8. Bản source này là **bản nâng cấp nền tảng 0.3.0**, chưa được chứng nhận là bản 1.0 hoàn thiện; các hạng mục QA trên Windows thật vẫn cần thực hiện.
 
 ## Tải bản chạy thử
 
