@@ -227,7 +227,7 @@ public partial class MainWindow : Window
         }
     }
 
-    private void SetExpanded(bool expanded)    private void SetExpanded(bool expanded)
+    private void SetExpanded(bool expanded)
     {
         _collapseTimer.Stop();
         if (_expanded == expanded)
@@ -1147,7 +1147,7 @@ public partial class MainWindow : Window
         }
     }
 
-    private void RemoveShelf_Click    private void RemoveShelf_Click(object sender, RoutedEventArgs e)
+    private void RemoveShelf_Click(object sender, RoutedEventArgs e)
     {
         if (sender is Button button && button.Tag is string path) { _state.ShelfFiles.Remove(path); SaveState(); UpdateShelfItems(); }
     }
