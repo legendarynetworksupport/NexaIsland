@@ -10,7 +10,7 @@ $output = Join-Path $PSScriptRoot 'publish'
 Write-Host "Building Nexa Island $Version for Windows x64..." -ForegroundColor Cyan
 $dotnet = Get-Command dotnet -ErrorAction SilentlyContinue
 if (-not $dotnet) {
-    throw '.NET 10 SDK is not installed. Install it from https://dotnet.microsoft.com/download/dotnet/8.0'
+    throw '.NET 10 SDK is not installed. Install it from https://dotnet.microsoft.com/download/dotnet/10.0'
 }
 if (-not (Test-Path $project)) {
     throw "Project file not found: $project"

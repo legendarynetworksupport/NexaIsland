@@ -38,10 +38,10 @@ jobs:
     steps:
       - name: Checkout source
         uses: actions/checkout@v7
-      - name: Set up .NET 8 SDK
+      - name: Set up .NET 10 SDK
         uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: 8.0.x
+          dotnet-version: 10.0.x
       - name: Show selected SDK
         run: dotnet --version
       - name: Resolve artifact version
@@ -67,7 +67,7 @@ jobs:
         run: ./NexaIsland/build-windows.ps1 -Version '${{ steps.version.outputs.version }}' -InformationalVersion '${{ steps.version.outputs.informational }}'
       - name: Verify formatting of new platform-independent files
         shell: pwsh
-        run: dotnet format whitespace NexaIsland.sln --verify-no-changes --no-restore --include NexaIsland.Core/Lyrics/LrcParser.cs NexaIsland/Services/GlassBackdropService.cs NexaIsland/Models/IslandState.cs
+        run: dotnet format whitespace NexaIsland.sln --verify-no-changes --no-restore --include NexaIsland.Core/Lyrics/LrcParser.cs NexaIsland.Core/Focus/FocusSessionState.cs NexaIsland.Core/Focus/FocusSessionClock.cs NexaIsland.Core/Tasks/QuickTaskEntryParser.cs tests/NexaIsland.Core.Tests/FocusSessionClockTests.cs tests/NexaIsland.Core.Tests/QuickTaskEntryParserTests.cs NexaIsland/Services/GlassBackdropService.cs NexaIsland/Services/MediaSessionService.cs NexaIsland/Services/LyricsService.cs NexaIsland/Models/IslandState.cs NexaIsland/Services/StateStore.cs
       - name: Smoke-test published EXE and single-instance behavior
         shell: pwsh
         run: |
