@@ -11,9 +11,18 @@ All notable changes to this project are documented here.
 ### Added
 - Added a pure-Core Focus session clock with UTC deadlines, pause/resume, completion transitions and restart-safe state.
 - Added a quick task-entry parser for `#today`, `#tomorrow`, ISO dates and `@HH:mm` due-time tokens, with unit tests.
+- Added Focus session persistence and idle deadline scheduling: the one-second countdown only runs while the Focus page is visible.
+- Added task editing, All/Open/Done filters, quick due-time tokens and configurable due-date time.
+- Added Water undo for the latest entry and a rolling seven-day summary.
+- Added selectable/persisted target monitor with target-monitor DPI lookup.
+- Added File Shelf folder support; path checks and ShellExecute run off the WPF dispatcher.
+- Coalesced media refresh bursts and suppressed position-only UI events.
+- Added a bounded 64-entry LRCLIB cache (15-minute positive TTL, 2-minute empty-result TTL).
+- Added a repeatable PowerShell CPU/memory sampler and performance QA guide.
 
-### In progress
-- The first-release foundation continues in the next development milestone. Full interactive Windows QA and performance baselines are still required before v1.0.0.
+### Notes
+- The app, Core library and tests target .NET 10 LTS. .NET 8 reached end of support on 2026-11-10; .NET 10 is supported through 2028-11-14.
+- Full interactive Windows QA and measured CPU/RAM baselines are still required before v1.0.0.
 
 ## [0.3.0] - 2026-12-05
 

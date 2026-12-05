@@ -15,7 +15,7 @@ Sau khi source được đưa lên GitHub:
 Khi push tag có dạng `vX.Y.Z`, workflow tạo GitHub Release với EXE, ZIP portable, installer và `SHA256SUMS.txt`. Ví dụ:
 
 ```bash
-git tag v0.3.0
+git tag v0.4.0
 git push origin v0.3.0
 ```
 
@@ -29,7 +29,12 @@ Không cần cài .NET Runtime trên máy người dùng vì bản phát hành l
 - Tùy chọn chạy cùng Windows bằng tham số `--startup`, ẩn trước khi khởi tạo media và không chủ động chiếm focus khi khởi động.
 - Media Session theo sự kiện; thời lượng phát được ngoại suy từ timeline và playback rate; thanh tiến trình cập nhật khi trang Nhạc đang mở.
 - Lời bài hát lấy từ LRCLIB; xử lý 404 như không tìm thấy, fallback `/api/search`, parser LRC hỗ trợ offset và nhiều timestamp.
-- Tập trung Pomodoro cơ bản, theo dõi nước, công việc đến hạn, File Shelf và trang hệ thống.
+- Focus/Pomodoro lưu deadline UTC, tạm dừng/tiếp tục và khôi phục phiên sau khi mở lại ứng dụng; bộ đếm UI chỉ chạy mỗi giây khi trang Focus đang hiển thị.
+- Water có hoàn tác lần ghi gần nhất và tổng hợp 7 ngày.
+- Tasks có lọc trạng thái, sửa công việc và nhập nhanh `#today`, `#tomorrow`, `#yyyy-MM-dd`, `@HH:mm`.
+- File Shelf ghim file/thư mục; kiểm tra và mở đường dẫn chạy ngoài UI thread để tránh treo khi UNC chậm.
+- Settings có chọn màn hình hiển thị và truy vấn DPI theo màn hình đích.
+- Media refresh burst được gộp; position-only event không buộc WPF layout lại; lyric cache được giới hạn 64 mục.
 - Cấu hình cục bộ; ghi JSON nguyên tử, giữ `.bak`, thử khôi phục khi file chính hỏng.
 - Log xoay vòng tại `%LOCALAPPDATA%\NexaIsland\logs`.
 - WinGlass: chọn Acrylic, Mica hoặc tắt hiệu ứng; native DWM backdrop trên Windows 11 build 22621+, nền bán trong suốt thay thế khi không được hỗ trợ.
@@ -37,7 +42,7 @@ Không cần cài .NET Runtime trên máy người dùng vì bản phát hành l
 
 ## Build trên Windows
 
-Yêu cầu theo đặc tả hiện tại: Windows 10 build 19041 trở lên, .NET 10 SDK và (nếu muốn tạo installer thủ công) Inno Setup 6. **Lưu ý:** Microsoft đã kết thúc hỗ trợ .NET 10 vào ngày 10/11/2026; bản này vẫn giữ .NET 10 để tuân thủ prompt gốc, nhưng cần một đợt nâng cấp framework riêng trước khi phát hành sản phẩm dài hạn.
+Yêu cầu theo đặc tả hiện tại: Windows 10 build 19041 trở lên, .NET 10 SDK và (nếu muốn tạo installer thủ công) Inno Setup 6. **Vòng đời runtime:** .NET 8 đã hết hỗ trợ ngày 10/11/2026; ứng dụng đã chuyển sang .NET 10 LTS, được hỗ trợ đến 14/11/2028. Cần cài các bản vá .NET 10 mới nhất trong suốt vòng đời hỗ trợ. [Chính sách hỗ trợ Microsoft](https://dotnet.microsoft.com/en-us/platform/support/policy).
 
 ```powershell
 Set-ExecutionPolicy -Scope Process Bypass
@@ -67,6 +72,6 @@ Cấu hình, công việc, bản ghi nước và danh sách đường dẫn File
 
 ## Giới hạn và QA còn lại
 
-Đây chưa phải bản 1.0. Các hạng mục lớn còn thiếu gồm: kiến trúc module/ViewModel đầy đủ, Focus có thể khôi phục sau restart, settings/data tách file và migration đầy đủ, UI cài đặt vi/en/theme hoàn chỉnh, Core Audio volume thực, icon thật cho File Shelf, toast notification, multi-monitor selector, coverage/installer QA và kiểm tra tương thích trên Windows 10/11 thật. Xem `docs/UPGRADE-STATUS.md`, `docs/DECISIONS.md` và `docs/manual-test-checklist.md`.
+Đây chưa phải bản 1.0. Các hạng mục còn lại gồm: tách module/ViewModel và domain services khỏi MainWindow, tách settings/data và migration đầy đủ, UI vi/en/theme hoàn chỉnh, volume endpoint Core Audio thật, shell icon và UNC cancellation cho File Shelf, Windows toast/quiet hours, recurrence và thống kê Focus/Water, coverage reporting, ký mã, QA DPI nhiều màn hình và kiểm tra cài/nâng cấp/gỡ trên Windows 10/11 thật. Xem `docs/UPGRADE-STATUS.md`, `docs/DECISIONS.md`, `docs/performance.md` và `docs/manual-test-checklist.md`.
 
-Môi trường biên tập trong phiên này không có .NET SDK hoặc Windows desktop. Tuy vậy, GitHub Actions run [#8](https://github.com/legendarynetworksupport/NexaIsland/actions/runs/47497304374) đã chạy thành công: 28 Core tests, Windows self-contained publish, format check, startup/single-instance smoke test, biên dịch Inno Setup và upload artifact. Giao diện WinGlass, DPI, tray, shutdown và quy trình cài/gỡ vẫn cần QA trực tiếp trên Windows.
+GitHub Actions run [#26](https://github.com/legendarynetworksupport/NexaIsland/actions/runs/47500301890) trên nhánh nâng cấp đã thành công: 43 Core tests, Windows self-contained publish, format check, startup/single-instance smoke test, biên dịch Inno Setup và upload artifact. CI không đo CPU/RAM trong các trạng thái sử dụng thực tế; cần chạy `tools/Measure-NexaIsland.ps1` trên máy Windows và lưu CSV trước khi đặt mục tiêu định lượng.

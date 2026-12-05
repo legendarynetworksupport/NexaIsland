@@ -15,7 +15,7 @@ NexaIsland.Core.Tests
   └── tests NexaIsland.Core on Windows and Linux
 ```
 
-`NexaIsland.Core` currently contains the LRC parser and immutable lyric-line model. Other domain logic still resides in the WPF project and should be extracted incrementally. The existing `MainWindow.xaml.cs` remains the primary composition/UI class; a full View/ViewModel/module split is not yet complete.
+`NexaIsland.Core` contains the LRC parser and lyric-line model, UTC-based Focus session clock/state, and quick task-entry parser. Water, task persistence, media presentation and other domain logic still reside in the WPF project and should be extracted incrementally. The existing `MainWindow.xaml.cs` remains the primary composition/UI class; a full View/ViewModel/module split is not yet complete.
 
 ## Persistence
 

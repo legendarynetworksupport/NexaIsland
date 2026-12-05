@@ -15,7 +15,7 @@ Run this checklist on Windows 10 build 19041+ and Windows 11. Record OS build, d
 
 - [ ] Hover-intent, collapse delay and popup interactions.
 - [ ] DPI 100%, 150% and 200%.
-- [ ] One monitor and two monitors with different DPI; disconnect/reconnect a display.
+- [ ] One monitor and two monitors with different DPI; select each target monitor in Settings, disconnect/reconnect a display, and verify fallback/reselection.
 - [ ] Fullscreen game/video hides island; desktop, Explorer and taskbar do not count as fullscreen.
 - [ ] Verify the island does not unexpectedly steal focus from the active application.
 
@@ -30,14 +30,18 @@ Run this checklist on Windows 10 build 19041+ and Windows 11. Record OS build, d
 ## Focus, water and tasks
 
 - [ ] Start, pause, resume, reset and complete Focus/Break cycles.
-- [ ] Close/reopen during Focus (known limitation: session persistence is not yet implemented).
-- [ ] Add water; check daily total, goal, reminder window and suppression after goal.
+- [ ] Close/reopen during Focus and Break; verify UTC deadline recovery, remaining time, completed-session count and whole-break expiry.
+- [ ] Collapse or tray-hide during Focus; verify the one-second UI countdown stops but completion/phase notifications still fire.
+- [ ] Add water; use Undo and verify only the latest entry is removed; check daily total, goal, reminder window and suppression after goal.
+- [ ] Verify the seven-day summary rolls over at local midnight.
 - [ ] Verify reminder behavior across midnight and overnight reminder windows.
-- [ ] Add tasks with due times; complete/delete; verify overdue reminders are grouped.
+- [ ] Add/edit tasks, filter All/Open/Done, complete/delete; verify overdue reminders are grouped.
+- [ ] Quick-add with `#today`, `#tomorrow`, `#yyyy-MM-dd` and `@HH:mm`; verify invalid tokens remain in the title.
 
 ## File Shelf and system
 
-- [ ] Add, remove, open and drag files out of File Shelf; verify only Copy is offered.
+- [ ] Add files and folders, remove, open and drag files out of File Shelf; verify only Copy is offered.
+- [ ] Pin a disconnected UNC path and open it; verify the UI remains responsive while background path resolution fails.
 - [ ] Remove or move a pinned file; verify missing-file behavior.
 - [ ] Open `.exe`, `.bat`, `.ps1` and `.lnk`; verify confirmation is shown.
 - [ ] Test network paths/UNC with a disconnected host.
@@ -55,11 +59,13 @@ Run this checklist on Windows 10 build 19041+ and Windows 11. Record OS build, d
 
 ## Performance and accessibility
 
+- [ ] Run `tools/Measure-NexaIsland.ps1` for five minutes in compact idle, expanded idle, playing lyrics, Focus visible and Focus hidden profiles; retain CSV.
+- [ ] Compare average/p50/p95 total-machine CPU, peak private bytes and working-set range with the same machine/build conditions.
 - [ ] Leave app idle for 10 minutes; record CPU and working set.
 - [ ] Check for orphaned processes, timer leaks and tray ghost icons after exit.
 - [ ] Tab order, Narrator labels, contrast and high-DPI text sizing.
 
-## Known limitations to expect in this intermediate build
+## Known limitations to expect in this development build
 
-- Focus state is not yet persisted across application restarts.
-- Full bilingual/theme settings, advanced multi-monitor placement, actual Core Audio volume slider and full File Shelf async shell icon support are not yet implemented.
+- Mixed-DPI multi-monitor positioning, native WinGlass rendering and actual install/upgrade/uninstall need interactive Windows verification.
+- Full bilingual/theme settings, recurrence, graphical Focus/Water statistics, actual Core Audio endpoint volume, File Shelf shell icons/cancellable UNC resolution and Windows toast notifications remain incomplete.

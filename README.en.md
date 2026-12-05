@@ -22,15 +22,20 @@ Pushing a `vX.Y.Z` tag creates a GitHub Release containing the EXE, portable ZIP
 - Optional Windows startup using `--startup`, hiding before media initialization without intentionally stealing focus.
 - Event-driven Windows Media Session integration, estimated playback position and a progress timer active only while the Music page is open.
 - LRCLIB lookup with 404 handling, search fallback and an LRC parser supporting offsets and multiple timestamps.
-- Basic Pomodoro, water tracking, due-task reminders, File Shelf and system information.
+- Focus/Pomodoro stores UTC deadlines, supports pause/resume and restores after restart; its one-second display timer runs only while the Focus page is visible.
+- Water tracking includes undo for the latest entry and a rolling seven-day summary.
+- Tasks support status filters, editing and quick tokens `#today`, `#tomorrow`, `#yyyy-MM-dd` and `@HH:mm`.
+- File Shelf pins files and folders; existence checks and shell launches run off the WPF dispatcher to avoid freezes on slow UNC paths.
+- Settings can select the target monitor; positioning queries the target monitor's DPI.
+- Media refresh bursts are coalesced; position-only timeline updates do not trigger redundant UI events; the lyrics cache is capped at 64 entries.
 - Local JSON persistence with atomic replacement and `.bak` recovery.
 - Rotating logs under `%LOCALAPPDATA%\NexaIsland\logs`.
 - WinGlass selector for Acrylic, Mica or Off. Native DWM system backdrops are requested on Windows 11 build 22621+; unsupported systems use a translucent WPF fallback.
-- GitHub Actions run [#8](https://github.com/legendarynetworksupport/NexaIsland/actions/runs/47497304374) passed all 28 Core tests, Windows self-contained publish, selected format checks, startup/single-instance smoke test, Inno Setup compilation, portable ZIP/checksum creation and artifact upload.
+- GitHub Actions run [#26](https://github.com/legendarynetworksupport/NexaIsland/actions/runs/47500301890) passed all 43 Core tests, Windows self-contained publish, selected format checks, startup/single-instance smoke test, Inno Setup compilation, portable ZIP/checksum creation and artifact upload.
 
 ## Build locally
 
-Requirements per the supplied specification: Windows 10 build 19041+, .NET 10 SDK and Inno Setup 6 (only if building the installer manually). **Lifecycle warning:** Microsoft ended .NET 10 support on November 10, 2026. This branch retains .NET 10 to honor the original specification, but a separate framework upgrade should be validated before a long-term production release.
+Requirements per the supplied specification: Windows 10 build 19041+, .NET 10 SDK and Inno Setup 6 (only if building the installer manually). **Runtime lifecycle:** .NET 8 reached end of support on November 10, 2026. The app now targets .NET 10 LTS, supported through November 14, 2028. Keep .NET 10 servicing updates current during that period. [Official Microsoft support policy](https://dotnet.microsoft.com/en-us/platform/support/policy).
 
 ```powershell
 Set-ExecutionPolicy -Scope Process Bypass
@@ -51,4 +56,4 @@ Settings, tasks, water logs and File Shelf paths are stored locally in `%LOCALAP
 
 ## Known limitations
 
-This is not a completed 1.0 release. The GitHub Windows runner can build and package the executable, but it is not an interactive desktop QA session. Remaining work includes full module/ViewModel separation, restart-resilient Focus sessions, separate settings/data files and comprehensive migrations, complete bilingual/theme settings UI, real Core Audio volume, shell icons for File Shelf, Windows toast notifications, full multi-monitor selection, coverage reporting and hands-on QA on Windows 10/11. See `docs/UPGRADE-STATUS.md`, `docs/DECISIONS.md` and `docs/manual-test-checklist.md`.
+This is not a completed 1.0 release. The GitHub Windows runner can build and package the executable, but it is not an interactive desktop QA session. Remaining work includes module/ViewModel separation, separate settings/data files and migrations, complete bilingual/theme settings UI, actual Core Audio endpoint volume, shell icons and cancellable UNC resolution for File Shelf, Windows toast/quiet hours, recurrence and Focus/Water statistics, coverage, code signing and hands-on Windows 10/11 install/upgrade/uninstall and mixed-DPI QA. CPU/RAM baselines also need to be recorded on real devices with `tools/Measure-NexaIsland.ps1`. See `docs/UPGRADE-STATUS.md`, `docs/DECISIONS.md` and `docs/manual-test-checklist.md`.
