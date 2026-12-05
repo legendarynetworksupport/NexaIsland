@@ -1,0 +1,13 @@
+# .NET build output
+**/bin/
+**/obj/
+**/publish/
+*.user
+*.suo
+.vs/
+
+# Local IDE files
+.idea/
+.vscode/
+/dist/
+*.log
