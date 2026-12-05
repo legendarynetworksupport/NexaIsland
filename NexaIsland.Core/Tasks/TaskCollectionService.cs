@@ -181,8 +181,9 @@ public static class TaskCollectionService
         ArgumentNullException.ThrowIfNull(tasks);
         var dueDates = tasks
             .Where(task => !task.IsDone && !task.ReminderShown && task.DueAt.HasValue)
-            .Select(task => task.DueAt!.Value);
-        return dueDates.Any() ? dueDates.Min() : null;
+            .Select(task => task.DueAt!.Value)
+            .ToArray();
+        return dueDates.Length > 0 ? dueDates.Min() : null;
     }
 
     public static IReadOnlyList<IslandTask> MarkDueRemindersShown(

@@ -479,7 +479,6 @@ public partial class MainWindow : Window
         var dueTasks = TaskCollectionService.MarkDueRemindersShown(_state.Tasks, now).ToArray();
         if (dueTasks.Length > 0)
         {
-            foreach (var item in dueTasks) item.ReminderShown = true;
             var names = string.Join(", ", dueTasks.Take(3).Select(item => item.Title));
             var suffix = dueTasks.Length > 3 ? $" và {dueTasks.Length - 3} việc khác" : string.Empty;
             Notify($"Có {dueTasks.Length} công việc đến hạn", names + suffix);

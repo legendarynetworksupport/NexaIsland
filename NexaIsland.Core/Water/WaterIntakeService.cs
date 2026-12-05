@@ -49,7 +49,6 @@ public static class WaterIntakeService
         var latest = entries
             .Select((entry, index) => (Entry: entry, Index: index))
             .OrderByDescending(item => item.Entry.Time)
-            .ThenByDescending(item => item.Index)
             .First();
 
         entries.RemoveAt(latest.Index);
