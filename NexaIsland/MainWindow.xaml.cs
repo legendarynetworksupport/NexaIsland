@@ -99,6 +99,8 @@ public partial class MainWindow : Window
         VersionLabel.Text = $"NEXA  ·  {AppVersion.Display}";
         FullscreenCheck.IsChecked = _state.HideInFullscreen;
         WaterReminderCheck.IsChecked = _state.WaterRemindersEnabled;
+        GlassStyleCombo.SelectedValue = IsValidGlassStyle(_state.GlassStyle) ? _state.GlassStyle : "Acrylic";
+        _state.GlassStyle = GlassStyleCombo.SelectedValue?.ToString() ?? "Acrylic";
         _loadingState = false;
         FocusMinutesInput.Text = _state.FocusMinutes.ToString();
         BreakMinutesInput.Text = _state.BreakMinutes.ToString();
@@ -106,6 +108,7 @@ public partial class MainWindow : Window
         _currentPage = IsValidPage(_state.LastPage) ? _state.LastPage : "Music";
         SetWindowPosition();
         var windowHandle = new WindowInteropHelper(this).Handle;
+        ApplyGlassStyle();
         _windowSource = HwndSource.FromHwnd(windowHandle);
         _windowSource?.AddHook(WindowMessageHook);
         InitializeTray();
@@ -935,6 +938,49 @@ public partial class MainWindow : Window
             Topmost = true;
         }
     }
+
+    private void GlassStyle_Changed(object sender, SelectionChangedEventArgs e)
+    {
+        if (!IsLoaded || _loadingState) return;
+
+        var selectedStyle = GlassStyleCombo.SelectedValue?.ToString();
+        if (!IsValidGlassStyle(selectedStyle)) return;
+
+        _state.GlassStyle = selectedStyle!;
+        ApplyGlassStyle();
+        SaveState();
+    }
+
+    private void ApplyGlassStyle()
+    {
+        var style = IsValidGlassStyle(_state.GlassStyle) ? _state.GlassStyle : "Acrylic";
+        var handle = new WindowInteropHelper(this).Handle;
+        var nativeBackdropApplied = GlassBackdropService.TryApply(handle, style);
+
+        // Native DWM materials need a non-layered HWND. The window uses a normal
+        // DWM-composited surface; this subtle tint leaves the system material visible.
+        var alpha = style switch
+        {
+            "Acrylic" when nativeBackdropApplied => (byte)0x28,
+            "Mica" when nativeBackdropApplied => (byte)0x35,
+            "Acrylic" => (byte)0xE0,
+            "Mica" => (byte)0xE9,
+            _ => (byte)0xE9
+        };
+        Shell.Background = new SolidColorBrush(Color.FromArgb(alpha, 22, 29, 42));
+
+        GlassStatusText.Text = style switch
+        {
+            "Acrylic" when nativeBackdropApplied => "Đã yêu cầu Desktop Acrylic từ Windows 11 22H2+. Kết quả còn tùy cài đặt hiệu ứng trong suốt của hệ thống.",
+            "Mica" when nativeBackdropApplied => "Đã yêu cầu Mica từ Windows 11 22H2+. Windows 10 dùng nền màu thay thế.",
+            "Acrylic" => "Windows không hỗ trợ DWM Acrylic trong cấu hình này; đang dùng nền kính bán trong suốt thay thế.",
+            "Mica" => "Windows không hỗ trợ DWM Mica trong cấu hình này; đang dùng nền bán trong suốt thay thế.",
+            _ => "Hiệu ứng kính đã tắt."
+        };
+    }
+
+    private static bool IsValidGlassStyle(string? style)
+        => style is "Acrylic" or "Mica" or "None";
 
     private void OpenDataFolder_Click(object sender, RoutedEventArgs e)
     {
