@@ -22,7 +22,7 @@ This file distinguishes source changes from runtime verification. The current pa
 | B16 | Partially implemented | LRC parser and fullscreen policy moved to Core; `MainWindow.xaml.cs` remains a large monolith and there is no full ViewModel/module architecture. |
 | B17 | Partially implemented | Existing settings controls retained; full vi/en localization, themes, global hotkeys, accessibility and visual polish are missing. |
 | B18 | Partially implemented | Timed pill status and tray balloon fallback; notification queue, quiet hours and Windows toast backend are missing. |
-| B19 | Partially implemented; CI verified | GitHub Actions run #26 passed .NET 10 Core tests, Windows publish, selected format checks, process smoke test, Inno Setup compilation and artifact upload; coverage reporting, signing and full release/tag QA remain. |
+| B19 | Partially implemented; CI verified | Main-branch GitHub Actions run #29 passed .NET 10 Core tests, Windows publish, selected format checks, process smoke test, Inno Setup compilation and artifact upload; the updated recurrence branch still requires its own green CI run. Coverage reporting, signing and full release/tag QA remain. |
 | B20 | Partially implemented | Startup checkbox re-entry guard, `--startup`, DPI/display handling and `ShowInTaskbar=False`; explicit extended styles and focus-stealing QA remain. |
 
 ## Verification performed
@@ -31,7 +31,7 @@ This file distinguishes source changes from runtime verification. The current pa
 - Parsed the 3 GitHub YAML files successfully.
 - Checked all 31 event-handler references in `MainWindow.xaml`; no missing handler names were found.
 - Checked every project-reference path; all referenced project files exist.
-- The current suite has **43 Core tests**; GitHub Actions run [#26](https://github.com/legendarynetworksupport/NexaIsland/actions/runs/47500301890) passed all 43.
+- The 0.4.0 main-branch baseline had **43 Core test cases**. The 0.5.0 recurrence change adds nine scheduler tests, bringing the branch source to **52 test cases**; its pull-request run is the verification source for this increment.
 - Verified the QUNS enum values against the Microsoft Win32 reference: `QUNS_BUSY=2`, D3D fullscreen `=3`, presentation mode `=4`, accepts notifications `=5`.
 - The same GitHub Actions run passed .NET 10 Windows self-contained publish, selected `dotnet format` checks, startup/single-instance process smoke test, Inno Setup compilation, ZIP/checksum assembly and artifact upload.
 
@@ -41,7 +41,7 @@ This file distinguishes source changes from runtime verification. The current pa
 
 - The authoring environment has no .NET SDK or interactive Windows desktop; local build/test and visual QA were not performed.
 - CI process smoke test does not confirm visual WPF rendering, WinGlass material appearance, DPI behavior, media controls, shutdown/sign-out behavior or installer install/uninstall behavior.
-- The artifact was uploaded to Actions run #8 and is available for 14 days; it is a CI build artifact, not a signed public release.
+- The previous main-branch artifact was uploaded by Actions run [#29](https://github.com/legendarynetworksupport/NexaIsland/actions/runs/47500866427); it is a CI build artifact, not a signed public release. The recurrence branch must produce its own artifact after its Windows job passes.
 
 ## Next work required before 1.0
 
