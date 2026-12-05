@@ -881,10 +881,20 @@ public partial class MainWindow : Window
             return;
         }
 
-        var recurrenceDayOfMonth = recurrence == TaskRecurrence.Monthly ? due!.Value.Day : 0;
+        var existingTask = _editingTaskId is Guid existingId
+            ? _state.Tasks.FirstOrDefault(task => task.Id == existingId)
+            : null;
+        var recurrenceDayOfMonth = recurrence == TaskRecurrence.Monthly
+            ? existingTask is { Recurrence: TaskRecurrence.Monthly } &&
+              existingTask.DueAt?.Date == due?.Date &&
+              existingTask.RecurrenceDayOfMonth is >= 1 and <= 31
+                ? existingTask.RecurrenceDayOfMonth
+                : due!.Value.Day
+            : 0;
+
         if (_editingTaskId is Guid editingId)
         {
-            var existing = _state.Tasks.FirstOrDefault(task => task.Id == editingId);
+            var existing = existingTask;
             if (existing is not null)
             {
                 existing.Title = parsed.Title;

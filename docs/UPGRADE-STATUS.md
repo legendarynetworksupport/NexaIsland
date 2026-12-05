@@ -1,6 +1,6 @@
 # Upgrade status against the supplied 1.0 specification
 
-This file distinguishes source changes from runtime verification. The current package is an intermediate **0.4.0 platform upgrade**, not the completed 1.0 product.
+This file distinguishes source changes from runtime verification. The current package is an intermediate **0.5.0 development increment**, not the completed 1.0 product.
 
 | Item | Status | What is present / what remains |
 |---|---|---|

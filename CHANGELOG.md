@@ -2,6 +2,16 @@
 
 All notable changes to this project are documented here.
 
+## [0.5.0] - Unreleased
+
+### Added
+- Added daily, weekly and monthly task recurrence. Completing a recurring task keeps the completed occurrence in the Done filter and creates its next future occurrence.
+- Added a platform-independent Core recurrence scheduler that skips missed periods and retains the original monthly day anchor across shorter months.
+- Added six scheduler unit tests covering daily, weekly and monthly behavior, missed occurrences, month-end anchoring and disabled/undated tasks.
+
+### Compatibility
+- Recurrence fields are additive; existing task records default to no recurrence and retain their current task data.
+
 ## [0.4.0] - 2026-12-05
 
 ### Platform
