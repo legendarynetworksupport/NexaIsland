@@ -25,6 +25,7 @@ Pushing a `vX.Y.Z` tag creates a GitHub Release containing the EXE, portable ZIP
 - Basic Pomodoro, water tracking, due-task reminders, File Shelf and system information.
 - Local JSON persistence with atomic replacement and `.bak` recovery.
 - Rotating logs under `%LOCALAPPDATA%\NexaIsland\logs`.
+- WinGlass selector for Acrylic, Mica or Off. Native DWM system backdrops are requested on Windows 11 build 22621+; unsupported systems use a translucent WPF fallback.
 - GitHub Actions run [#8](https://github.com/legendarynetworksupport/NexaIsland/actions/runs/47497304374) passed all 28 Core tests, Windows self-contained publish, selected format checks, startup/single-instance smoke test, Inno Setup compilation, portable ZIP/checksum creation and artifact upload.
 
 ## Build locally
