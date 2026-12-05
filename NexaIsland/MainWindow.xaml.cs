@@ -11,6 +11,8 @@ using System.Windows.Interop;
 using System.Windows.Threading;
 using Microsoft.Win32;
 using NexaIsland.Models;
+using NexaIsland.Core.Models;
+using NexaIsland.Core.Water;
 using NexaIsland.Core.Lyrics;
 using NexaIsland.Core.Focus;
 using NexaIsland.Core.Tasks;
@@ -437,12 +439,11 @@ public partial class MainWindow : Window
     private void UpdateReminderTimer()
     {
         var now = DateTime.Now;
-        var candidates = _state.Tasks
-            .Where(task => !task.IsDone && task.DueAt.HasValue && !task.ReminderShown)
-            .Select(task => task.DueAt!.Value)
-            .ToList();
+        var candidates = new List<DateTime>();
+        if (TaskCollectionService.GetNextReminderAt(_state.Tasks) is DateTime nextTaskReminder)
+            candidates.Add(nextTaskReminder);
 
-        var todayWater = _state.WaterEntries.Where(entry => entry.Time.Date == now.Date).Sum(entry => entry.Milliliters);
+        var todayWater = WaterIntakeService.GetDailyTotal(_state.WaterEntries, now);
         if (_state.WaterRemindersEnabled)
         {
             candidates.Add(DateTime.Today.AddDays(1)); // Re-evaluate the daily goal at midnight.
@@ -475,17 +476,15 @@ public partial class MainWindow : Window
     {
         var now = DateTime.Now;
         var changed = false;
-        var dueTasks = _state.Tasks.Where(task => !task.IsDone && !task.ReminderShown &&
-            task.DueAt.HasValue && task.DueAt.Value <= now).ToArray();
+        var dueTasks = TaskCollectionService.MarkDueRemindersShown(_state.Tasks, now).ToArray();
         if (dueTasks.Length > 0)
         {
-            foreach (var item in dueTasks) item.ReminderShown = true;
             var names = string.Join(", ", dueTasks.Take(3).Select(item => item.Title));
             var suffix = dueTasks.Length > 3 ? $" và {dueTasks.Length - 3} việc khác" : string.Empty;
             Notify($"Có {dueTasks.Length} công việc đến hạn", names + suffix);
             changed = true;
         }
-        var todayWater = _state.WaterEntries.Where(entry => entry.Time.Date == now.Date).Sum(entry => entry.Milliliters);
+        var todayWater = WaterIntakeService.GetDailyTotal(_state.WaterEntries, now);
         if (_state.WaterRemindersEnabled && IsInsideWaterWindow(now) && todayWater < _state.WaterGoalMl &&
             (!_state.LastWaterReminder.HasValue || now - _state.LastWaterReminder.Value >= TimeSpan.FromHours(1)))
         {
@@ -793,23 +792,23 @@ public partial class MainWindow : Window
         return brush;
     }
 
-    // Water tracking: records are local and grouped by local calendar day.
+    // Water tracking and local persistence rules live in NexaIsland.Core.
     private void AddWater_Click(object sender, RoutedEventArgs e)
     {
-        if (sender is Button button && int.TryParse(button.Tag?.ToString(), out var amount) && amount is >= 50 and <= 2000)
+        if (sender is Button button &&
+            int.TryParse(button.Tag?.ToString(), out var amount) &&
+            WaterIntakeService.AddEntry(_state.WaterEntries, amount, DateTime.Now, TimeSpan.FromDays(365)))
         {
-            _state.WaterEntries.Add(new WaterEntry { Time = DateTime.Now, Milliliters = amount });
-            _state.WaterEntries.RemoveAll(entry => entry.Time < DateTime.Now.AddDays(-365));
-            SaveState(); UpdateWaterView(); UpdateReminderTimer();
+            SaveState();
+            UpdateWaterView();
+            UpdateReminderTimer();
         }
     }
 
     private void UndoLastWater_Click(object sender, RoutedEventArgs e)
     {
-        var latest = _state.WaterEntries.OrderByDescending(entry => entry.Time).FirstOrDefault();
-        if (latest is null) return;
+        if (!WaterIntakeService.UndoLastEntry(_state.WaterEntries)) return;
 
-        _state.WaterEntries.Remove(latest);
         SaveState();
         UpdateWaterView();
         UpdateReminderTimer();
@@ -833,24 +832,17 @@ public partial class MainWindow : Window
     private void UpdateWaterView()
     {
         var today = DateTime.Today;
-        var total = _state.WaterEntries.Where(entry => entry.Time.Date == today).Sum(entry => entry.Milliliters);
+        var total = WaterIntakeService.GetDailyTotal(_state.WaterEntries, today);
+        var progress = WaterIntakeService.GetProgressPercent(total, _state.WaterGoalMl);
         WaterAmount.Text = $"{total:N0} ml";
-        WaterProgressText.Text = $"Mục tiêu hôm nay: {_state.WaterGoalMl:N0} ml · {Math.Min(100, (int)(100.0 * total / Math.Max(1, _state.WaterGoalMl)))}%";
-        WaterProgress.Value = Math.Min(100, 100.0 * total / Math.Max(1, _state.WaterGoalMl));
+        WaterProgressText.Text = $"Mục tiêu hôm nay: {_state.WaterGoalMl:N0} ml · {progress}%";
+        WaterProgress.Value = progress;
         UndoWaterButton.IsEnabled = _state.WaterEntries.Count > 0;
         if (WaterGoalInput is not null) WaterGoalInput.Text = _state.WaterGoalMl.ToString();
 
-        var firstDay = today.AddDays(-6);
-        var totalsByDay = _state.WaterEntries
-            .Where(entry => entry.Time.Date >= firstDay && entry.Time.Date <= today)
-            .GroupBy(entry => entry.Time.Date)
-            .ToDictionary(group => group.Key, group => group.Sum(entry => entry.Milliliters));
-        WaterHistoryText.Text = string.Join("   ·   ", Enumerable.Range(0, 7).Select(offset =>
-        {
-            var date = firstDay.AddDays(offset);
-            var dayTotal = totalsByDay.GetValueOrDefault(date);
-            return $"{date:dd/MM}: {dayTotal:N0} ml";
-        }));
+        var history = WaterIntakeService.GetDailyHistory(_state.WaterEntries, today);
+        WaterHistoryText.Text = string.Join("   ·   ", history.Select(day =>
+            $"{day.Date:dd/MM}: {day.Milliliters:N0} ml"));
     }
 
     // Tasks support quick date/time tokens, filtering, editing and recurrence.
@@ -881,38 +873,11 @@ public partial class MainWindow : Window
             return;
         }
 
-        var existingTask = _editingTaskId is Guid existingId
-            ? _state.Tasks.FirstOrDefault(task => task.Id == existingId)
-            : null;
-        var recurrenceDayOfMonth = recurrence == TaskRecurrence.Monthly
-            ? existingTask is { Recurrence: TaskRecurrence.Monthly } &&
-              existingTask.DueAt?.Date == due?.Date &&
-              existingTask.RecurrenceDayOfMonth is >= 1 and <= 31
-                ? existingTask.RecurrenceDayOfMonth
-                : due!.Value.Day
-            : 0;
-
-        if (_editingTaskId is Guid editingId)
+        if (!TaskCollectionService.TrySave(
+            _state.Tasks, _editingTaskId, parsed.Title, due, recurrence, out _))
         {
-            var existing = existingTask;
-            if (existing is not null)
-            {
-                existing.Title = parsed.Title;
-                existing.DueAt = due;
-                existing.ReminderShown = false;
-                existing.Recurrence = recurrence;
-                existing.RecurrenceDayOfMonth = recurrenceDayOfMonth;
-            }
-        }
-        else
-        {
-            _state.Tasks.Insert(0, new IslandTask
-            {
-                Title = parsed.Title,
-                DueAt = due,
-                Recurrence = recurrence,
-                RecurrenceDayOfMonth = recurrenceDayOfMonth
-            });
+            Notify("Không lưu được công việc", "Công việc có thể đã bị xóa hoặc dữ liệu nhập không hợp lệ.");
+            return;
         }
 
         ClearTaskEditor();
@@ -959,13 +924,13 @@ public partial class MainWindow : Window
     private void UpdateTaskItems()
     {
         TaskItems.Children.Clear();
-        var filter = TaskFilterCombo.SelectedValue?.ToString() ?? "All";
-        var tasks = _state.Tasks.Where(task => filter switch
+        var filter = TaskFilterCombo.SelectedValue?.ToString() switch
         {
-            "Open" => !task.IsDone,
-            "Done" => task.IsDone,
-            _ => true
-        }).ToArray();
+            "Open" => TaskListFilter.Open,
+            "Done" => TaskListFilter.Done,
+            _ => TaskListFilter.All
+        };
+        var tasks = TaskCollectionService.Filter(_state.Tasks, filter).ToArray();
 
         foreach (var task in tasks)
         {
@@ -1052,28 +1017,13 @@ public partial class MainWindow : Window
             var task = _state.Tasks.FirstOrDefault(item => item.Id == id);
             if (task is not null)
             {
-                var isDone = check.IsChecked == true;
-                if (isDone && !task.IsDone)
+                var result = TaskCollectionService.SetCompleted(_state.Tasks, id, check.IsChecked == true, DateTime.Now);
+                if (!result.Changed) return;
+
+                if (result.NextOccurrence is not null)
                 {
-                    task.IsDone = true;
-                    var nextDue = TaskRecurrenceScheduler.GetNextDue(
-                        task.DueAt, task.Recurrence, DateTime.Now, task.RecurrenceDayOfMonth);
-                    if (nextDue is DateTime nextOccurrence)
-                    {
-                        _state.Tasks.Insert(0, new IslandTask
-                        {
-                            Title = task.Title,
-                            DueAt = nextOccurrence,
-                            Recurrence = task.Recurrence,
-                            RecurrenceDayOfMonth = task.RecurrenceDayOfMonth
-                        });
-                        Notify("Đã tạo lịch lặp tiếp theo",
-                            $"{task.Title} · {nextOccurrence:dd/MM/yyyy HH:mm}");
-                    }
-                }
-                else
-                {
-                    task.IsDone = isDone;
+                    Notify("Đã tạo lịch lặp tiếp theo",
+                        $"{result.NextOccurrence.Title} · {result.NextOccurrence.DueAt:dd/MM/yyyy HH:mm}");
                 }
 
                 SaveState();
@@ -1087,7 +1037,7 @@ public partial class MainWindow : Window
     {
         if (sender is Button button && button.Tag is Guid id)
         {
-            _state.Tasks.RemoveAll(task => task.Id == id);
+            TaskCollectionService.Remove(_state.Tasks, id);
             if (_editingTaskId == id) ClearTaskEditor();
             SaveState();
             UpdateTaskItems();

@@ -15,7 +15,7 @@ NexaIsland.Core.Tests
   └── tests NexaIsland.Core on Windows and Linux
 ```
 
-`NexaIsland.Core` contains the LRC parser and lyric-line model, UTC-based Focus session clock/state, quick task-entry parser, and platform-independent daily/weekly/monthly task recurrence scheduler. Water, task persistence, media presentation and other domain logic still reside in the WPF project and should be extracted incrementally. The existing `MainWindow.xaml.cs` remains the primary composition/UI class; a full View/ViewModel/module split is not yet complete.
+`NexaIsland.Core` contains the LRC parser and lyric-line model, UTC-based Focus session clock/state, quick task-entry parser, recurring-task scheduler and Task/Water domain models/services. The WPF project retains view composition and Windows integrations; StateStore remains the JSON file boundary while Core owns Task/Water normalization and collection rules. The existing `MainWindow.xaml.cs` remains the primary composition/UI class; a full View/ViewModel/module split is not yet complete.
 
 ## Persistence
 

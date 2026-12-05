@@ -2,6 +2,7 @@ using System.IO;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using NexaIsland.Core.Tasks;
+using NexaIsland.Core.Water;
 using NexaIsland.Models;
 
 namespace NexaIsland.Services;
@@ -133,27 +134,8 @@ public sealed class StateStore
         state.BreakMinutes = Math.Clamp(state.BreakMinutes, 1, 180);
         state.ShelfFiles = state.ShelfFiles.Where(path => !string.IsNullOrWhiteSpace(path))
             .Distinct(StringComparer.OrdinalIgnoreCase).Take(50).ToList();
-        state.WaterEntries = state.WaterEntries.Where(entry => entry is not null && entry.Milliliters > 0)
-            .OrderBy(entry => entry.Time).ToList();
-        state.Tasks = state.Tasks.Where(task => task is not null && !string.IsNullOrWhiteSpace(task.Title)).ToList();
-        foreach (var task in state.Tasks)
-        {
-            if (!Enum.IsDefined(task.Recurrence))
-                task.Recurrence = TaskRecurrence.None;
-
-            if (task.Recurrence == TaskRecurrence.Monthly)
-                task.RecurrenceDayOfMonth = task.RecurrenceDayOfMonth is >= 1 and <= 31
-                    ? task.RecurrenceDayOfMonth
-                    : task.DueAt?.Day ?? 0;
-            else
-                task.RecurrenceDayOfMonth = 0;
-
-            if (!task.DueAt.HasValue)
-            {
-                task.Recurrence = TaskRecurrence.None;
-                task.RecurrenceDayOfMonth = 0;
-            }
-        }
+        state.WaterEntries = WaterIntakeService.Normalize(state.WaterEntries);
+        state.Tasks = TaskCollectionService.Normalize(state.Tasks);
     }
 
     private void PreserveCorruptFile()

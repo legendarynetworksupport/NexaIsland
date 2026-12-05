@@ -1,6 +1,6 @@
 # Upgrade status against the supplied 1.0 specification
 
-This file distinguishes source changes from runtime verification. The current package is an intermediate **0.5.0 development increment**, not the completed 1.0 product.
+This file distinguishes source changes from runtime verification. The current package is an intermediate **0.6.0 development increment**, not the completed 1.0 product.
 
 | Item | Status | What is present / what remains |
 |---|---|---|
@@ -14,8 +14,8 @@ This file distinguishes source changes from runtime verification. The current pa
 | B08 | Partially implemented | Hover-intent delays and last-page retention; animated morph, pinning and popup/focus-aware collapse are missing. |
 | B09 | Partially implemented | Basic file-drop support exists; collapsed-pill drag-enter expansion and transition to Shelf are missing. |
 | B10 | Partially implemented | UTC Focus deadlines persist and restore after restart; pause/resume, focus-to-break transitions and completed-session count are covered by Core tests. Detailed statistics and sounds remain. |
-| B11 | Improved | Local totals/reminders, undo for the most recent entry and a seven-day summary; bottle presets and a graphical history chart remain. |
-| B12 | Improved in source; CI pending | Add/complete/delete/edit, due-time entry, All/Open/Done filters, tested quick date/time tokens, and daily/weekly/monthly recurrence that keeps completed occurrences and creates the next future occurrence. |
+| B11 | Core services and tests added; UI CI pending | Water model and operations now live in Core; add/prune, undo latest, daily totals, progress and seven-day history use tested Core operations. Bottle presets and a graphical history chart remain. |
+| B12 | Core services and tests added; UI CI pending | Task models and collection rules now live in Core; add/complete/delete/edit, due-time entry, All/Open/Done filtering, quick date/time tokens and daily/weekly/monthly recurrence use the same tested Core operations. |
 | B13 | Improved | File and folder paths are supported; executable/script confirmation remains; path checks and shell launching run away from the WPF dispatcher to avoid UI freezes on slow UNC targets. Shell icons and cancellable UNC resolution remain. |
 | B14 | Partially implemented | Basic battery/network/Caps Lock display and keyboard volume shortcuts; Core Audio endpoint volume and event-driven power/network updates are missing. |
 | B15 | Partially implemented | Schema marker, normalization, atomic replacement and `.bak` recovery; settings/data separation, debounce and migrations beyond schema 1 are missing. |
@@ -45,4 +45,4 @@ This file distinguishes source changes from runtime verification. The current pa
 
 ## Next work required before 1.0
 
-Continue with the original prompt's phases: extract Water/task persistence and app services into Core with tests; complete the Dynamic Island pill and accessibility; implement real Core Audio endpoint volume and shell icon/UNC cancellation; complete settings, localization, hotkeys and notifications; add recurrence and Focus/Water analytics; add coverage reporting; record CPU/RAM baselines; and validate actual installation/upgrade/uninstall and mixed-DPI behavior on Windows 10/11. Do not tag this package as `v1.0.0`.
+Continue with the original prompt's phases: finish extracting StateStore DTO validation/migration into Core tests; complete the Dynamic Island pill and accessibility; implement real Core Audio endpoint volume and shell icon/UNC cancellation; complete settings, localization, hotkeys and notifications; add Focus/Water analytics; add coverage reporting; record CPU/RAM baselines; and validate actual installation/upgrade/uninstall and mixed-DPI behavior on Windows 10/11. Do not tag this package as `v1.0.0`.
