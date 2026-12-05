@@ -152,6 +152,9 @@
                                             <Button Content="+250 ml" Tag="250" Click="AddWater_Click" />
                                             <Button Content="+500 ml" Tag="500" Click="AddWater_Click" />
                                         </StackPanel>
+                                        <Button x:Name="UndoWaterButton" Content="Hoàn tác lần ghi gần nhất" HorizontalAlignment="Left" Click="UndoLastWater_Click" IsEnabled="False" Margin="3,7,3,0" />
+                                        <TextBlock Text="7 ngày gần đây" Style="{StaticResource MutedText}" Margin="3,10,3,3" />
+                                        <TextBlock x:Name="WaterHistoryText" Text="Chưa có dữ liệu" Foreground="#FFE4EAF4" FontSize="11" TextWrapping="Wrap" Margin="3,0,3,0" />
                                     </StackPanel>
                                 </Border>
                                 <TextBlock Text="Mục tiêu hằng ngày (ml)" Style="{StaticResource MutedText}" Margin="0,13,0,5" />

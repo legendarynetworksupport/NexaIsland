@@ -756,6 +756,17 @@ public partial class MainWindow : Window
         }
     }
 
+    private void UndoLastWater_Click(object sender, RoutedEventArgs e)
+    {
+        var latest = _state.WaterEntries.OrderByDescending(entry => entry.Time).FirstOrDefault();
+        if (latest is null) return;
+
+        _state.WaterEntries.Remove(latest);
+        SaveState();
+        UpdateWaterView();
+        UpdateReminderTimer();
+    }
+
     private void SaveWaterGoal_Click(object sender, RoutedEventArgs e)
     {
         _state.WaterGoalMl = int.TryParse(WaterGoalInput.Text, out var goal) ? Math.Clamp(goal, 250, 10000) : 2000;
@@ -773,11 +784,25 @@ public partial class MainWindow : Window
 
     private void UpdateWaterView()
     {
-        var total = _state.WaterEntries.Where(x => x.Time.Date == DateTime.Today).Sum(x => x.Milliliters);
+        var today = DateTime.Today;
+        var total = _state.WaterEntries.Where(entry => entry.Time.Date == today).Sum(entry => entry.Milliliters);
         WaterAmount.Text = $"{total:N0} ml";
         WaterProgressText.Text = $"Mục tiêu hôm nay: {_state.WaterGoalMl:N0} ml · {Math.Min(100, (int)(100.0 * total / Math.Max(1, _state.WaterGoalMl)))}%";
         WaterProgress.Value = Math.Min(100, 100.0 * total / Math.Max(1, _state.WaterGoalMl));
+        UndoWaterButton.IsEnabled = _state.WaterEntries.Count > 0;
         if (WaterGoalInput is not null) WaterGoalInput.Text = _state.WaterGoalMl.ToString();
+
+        var firstDay = today.AddDays(-6);
+        var totalsByDay = _state.WaterEntries
+            .Where(entry => entry.Time.Date >= firstDay && entry.Time.Date <= today)
+            .GroupBy(entry => entry.Time.Date)
+            .ToDictionary(group => group.Key, group => group.Sum(entry => entry.Milliliters));
+        WaterHistoryText.Text = string.Join("   ·   ", Enumerable.Range(0, 7).Select(offset =>
+        {
+            var date = firstDay.AddDays(offset);
+            var dayTotal = totalsByDay.GetValueOrDefault(date);
+            return $"{date:dd/MM}: {dayTotal:N0} ml";
+        }));
     }
 
     // Tasks support quick date/time tokens, filtering and in-place editing.
