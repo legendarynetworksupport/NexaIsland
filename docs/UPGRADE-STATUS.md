@@ -1,6 +1,6 @@
 # Upgrade status against the supplied 1.0 specification
 
-This file distinguishes source changes from runtime verification. The current package is an intermediate **0.2.0 platform upgrade**, not the completed 1.0 product.
+This file distinguishes source changes from runtime verification. The current package is an intermediate **0.3.0 platform upgrade**, not the completed 1.0 product.
 
 | Item | Status | What is present / what remains |
 |---|---|---|
@@ -22,24 +22,24 @@ This file distinguishes source changes from runtime verification. The current pa
 | B16 | Partially implemented | LRC parser and fullscreen policy moved to Core; `MainWindow.xaml.cs` remains a large monolith and there is no full ViewModel/module architecture. |
 | B17 | Partially implemented | Existing settings controls retained; full vi/en localization, themes, global hotkeys, accessibility and visual polish are missing. |
 | B18 | Partially implemented | Timed pill status and tray balloon fallback; notification queue, quiet hours and Windows toast backend are missing. |
-| B19 | Partially implemented | Linux Core test job, Windows publish/smoke job, portable ZIP, checksums, installer and tag release workflow are defined; GitHub execution, coverage threshold and code signing are not verified/configured. |
+| B19 | Partially implemented; CI verified | GitHub Actions run #8 passed Core tests, Windows publish, selected format checks, process smoke test, Inno Setup compilation and artifact upload; coverage reporting, signing and full release/tag QA remain. |
 | B20 | Partially implemented | Startup checkbox re-entry guard, `--startup`, DPI/display handling and `ShowInTaskbar=False`; explicit extended styles and focus-stealing QA remain. |
 
-## Verification performed while assembling this package
+## Verification performed
 
 - Parsed all 7 project/XAML/manifest/props XML files successfully.
 - Parsed the 3 GitHub YAML files successfully.
 - Checked all 31 event-handler references in `MainWindow.xaml`; no missing handler names were found.
 - Checked every project-reference path; all referenced project files exist.
-- Added 17 LRC parser tests and 11 fullscreen-policy test cases. They are defined but were **not executed** in this environment.
+- Added 17 LRC parser tests and 11 fullscreen-policy test cases. GitHub Actions run [#8](https://github.com/legendarynetworksupport/NexaIsland/actions/runs/47497304374) executed them successfully: **28/28 passed**.
 - Verified the QUNS enum values against the Microsoft Win32 reference: `QUNS_BUSY=2`, D3D fullscreen `=3`, presentation mode `=4`, accepts notifications `=5`.
+- The same GitHub Actions run passed Windows self-contained publish, selected `dotnet format` checks, startup/single-instance process smoke test, Inno Setup compilation, ZIP/checksum assembly and artifact upload.
 
 ## Not verified
 
-- No .NET SDK is installed in the package-authoring environment, so no C# build or `dotnet test` result is claimed.
-- No Windows desktop is available for WPF/UI/tray/DPI/session-ending QA.
-- The GitHub Actions workflow has not run because the source has not been pushed to a GitHub repository from this environment.
-- Installer compilation and install/uninstall behavior have not been run locally.
+- The authoring environment has no .NET SDK or interactive Windows desktop; local build/test and visual QA were not performed.
+- CI process smoke test does not confirm visual WPF rendering, WinGlass material appearance, DPI behavior, media controls, shutdown/sign-out behavior or installer install/uninstall behavior.
+- The artifact was uploaded to Actions run #8 and is available for 14 days; it is a CI build artifact, not a signed public release.
 
 ## Next work required before 1.0
 

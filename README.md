@@ -16,7 +16,7 @@ Khi push tag có dạng `vX.Y.Z`, workflow tạo GitHub Release với EXE, ZIP p
 
 ```bash
 git tag v0.3.0
-git push origin v0.2.0
+git push origin v0.3.0
 ```
 
 Không cần cài .NET Runtime trên máy người dùng vì bản phát hành là self-contained single-file `win-x64`. Chưa bật ký mã; Windows SmartScreen có thể cảnh báo với ứng dụng chưa ký.
@@ -69,4 +69,4 @@ Cấu hình, công việc, bản ghi nước và danh sách đường dẫn File
 
 Đây chưa phải bản 1.0. Các hạng mục lớn còn thiếu gồm: kiến trúc module/ViewModel đầy đủ, Focus có thể khôi phục sau restart, settings/data tách file và migration đầy đủ, UI cài đặt vi/en/theme hoàn chỉnh, Core Audio volume thực, icon thật cho File Shelf, toast notification, multi-monitor selector, coverage/installer QA và kiểm tra tương thích trên Windows 10/11 thật. Xem `docs/UPGRADE-STATUS.md`, `docs/DECISIONS.md` và `docs/manual-test-checklist.md`.
 
-Môi trường tạo gói source không có .NET SDK hoặc Windows desktop, vì vậy chưa có bằng chứng build WPF/EXE thực tế tại đây. CI của GitHub là bước kiểm chứng bắt buộc trước khi cài.
+Môi trường biên tập trong phiên này không có .NET SDK hoặc Windows desktop. Tuy vậy, GitHub Actions run [#8](https://github.com/legendarynetworksupport/NexaIsland/actions/runs/47497304374) đã chạy thành công: 28 Core tests, Windows self-contained publish, format check, startup/single-instance smoke test, biên dịch Inno Setup và upload artifact. Giao diện WinGlass, DPI, tray, shutdown và quy trình cài/gỡ vẫn cần QA trực tiếp trên Windows.

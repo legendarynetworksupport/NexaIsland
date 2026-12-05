@@ -1,6 +1,6 @@
 # Nexa Island
 
-A lightweight Dynamic Island-style desktop companion for Windows 10 (build 19041+) and Windows 11, built with WPF and .NET 8. This source package is an **intermediate 0.2.0 platform upgrade**, not a certified 1.0 release. Manual QA on real Windows devices is still required.
+A lightweight Dynamic Island-style desktop companion for Windows 10 (build 19041+) and Windows 11, built with WPF and .NET 8. This source package is an **intermediate 0.3.0 platform upgrade**, not a certified 1.0 release. Manual QA on real Windows devices is still required.
 
 ## Get a build
 
@@ -25,7 +25,7 @@ Pushing a `vX.Y.Z` tag creates a GitHub Release containing the EXE, portable ZIP
 - Basic Pomodoro, water tracking, due-task reminders, File Shelf and system information.
 - Local JSON persistence with atomic replacement and `.bak` recovery.
 - Rotating logs under `%LOCALAPPDATA%\NexaIsland\logs`.
-- CI runs Core tests on Ubuntu and publishes/smoke-tests the Windows executable on a GitHub Windows runner.
+- GitHub Actions run [#8](https://github.com/legendarynetworksupport/NexaIsland/actions/runs/47497304374) passed all 28 Core tests, Windows self-contained publish, selected format checks, startup/single-instance smoke test, Inno Setup compilation, portable ZIP/checksum creation and artifact upload.
 
 ## Build locally
 
@@ -50,4 +50,4 @@ Settings, tasks, water logs and File Shelf paths are stored locally in `%LOCALAP
 
 ## Known limitations
 
-This is not a completed 1.0 release. Remaining work includes full module/ViewModel separation, restart-resilient Focus sessions, separate settings/data files and comprehensive migrations, complete bilingual/theme settings UI, real Core Audio volume, shell icons for File Shelf, Windows toast notifications, full multi-monitor selection, coverage reporting and hands-on QA on Windows 10/11. See `docs/UPGRADE-STATUS.md`, `docs/DECISIONS.md` and `docs/manual-test-checklist.md`.
+This is not a completed 1.0 release. The GitHub Windows runner can build and package the executable, but it is not an interactive desktop QA session. Remaining work includes full module/ViewModel separation, restart-resilient Focus sessions, separate settings/data files and comprehensive migrations, complete bilingual/theme settings UI, real Core Audio volume, shell icons for File Shelf, Windows toast notifications, full multi-monitor selection, coverage reporting and hands-on QA on Windows 10/11. See `docs/UPGRADE-STATUS.md`, `docs/DECISIONS.md` and `docs/manual-test-checklist.md`.

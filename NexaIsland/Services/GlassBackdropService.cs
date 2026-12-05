@@ -3,8 +3,7 @@ using System.Runtime.InteropServices;
 namespace NexaIsland.Services;
 
 /// <summary>
-/// Applies the Windows 11 system backdrop where supported. WPF's layered-window
-/// fallback remains responsible for rendering a readable translucent surface.
+/// Applies the Windows 11 system backdrop where supported. A translucent WPF client surface provides a readable fallback.
 /// </summary>
 public static class GlassBackdropService
 {
