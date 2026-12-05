@@ -15,9 +15,18 @@ using NexaIsland.Core.Lyrics;
 using NexaIsland.Services;
 using WinForms = System.Windows.Forms;
 using DrawingIcon = System.Drawing.Icon;
+using Button = System.Windows.Controls.Button;
+using CheckBox = System.Windows.Controls.CheckBox;
+using Color = System.Windows.Media.Color;
+using OpenFileDialog = Microsoft.Win32.OpenFileDialog;
+using DataFormats = System.Windows.DataFormats;
+using DragDropEffects = System.Windows.DragDropEffects;
+using DataObject = System.Windows.DataObject;
+using MessageBox = System.Windows.MessageBox;
 using WpfPoint = System.Windows.Point;
 using WpfMouseEventArgs = System.Windows.Input.MouseEventArgs;
 using WpfDragEventArgs = System.Windows.DragEventArgs;
+using System.Net.Http;
 
 namespace NexaIsland;
 
@@ -65,28 +74,28 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
-        _expandTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(120), Priority = DispatcherPriority.Background };
+        _expandTimer = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromMilliseconds(120) };
         _expandTimer.Tick += (_, _) => { _expandTimer.Stop(); SetExpanded(true); };
-        _collapseTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(450), Priority = DispatcherPriority.Background };
+        _collapseTimer = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromMilliseconds(450) };
         _collapseTimer.Tick += (_, _) => { _collapseTimer.Stop(); if (!IsMouseOver) SetExpanded(false); };
-        _mediaProgressTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1), Priority = DispatcherPriority.Background };
+        _mediaProgressTimer = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromSeconds(1) };
         _mediaProgressTimer.Tick += (_, _) => UpdateMediaProgress();
-        _notificationTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(4), Priority = DispatcherPriority.Background };
+        _notificationTimer = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromSeconds(4) };
         _notificationTimer.Tick += (_, _) =>
         {
             _notificationTimer.Stop();
             _notificationActive = false;
             CompactStatus.Text = _media.Current.IsPlaying ? $"♫ {Shorten(_media.Current.Title, 30)}" : "Ready · nhẹ và gọn";
         };
-        _focusTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1), Priority = DispatcherPriority.Background };
+        _focusTimer = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromSeconds(1) };
         _focusTimer.Tick += FocusTimer_Tick;
-        _reminderTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(30), Priority = DispatcherPriority.Background };
+        _reminderTimer = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromSeconds(30) };
         _reminderTimer.Tick += ReminderTimer_Tick;
-        _fullscreenTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(2), Priority = DispatcherPriority.Background };
+        _fullscreenTimer = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromSeconds(2) };
         _fullscreenTimer.Tick += FullscreenTimer_Tick;
-        _lyricsTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(500), Priority = DispatcherPriority.Background };
+        _lyricsTimer = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromMilliseconds(500) };
         _lyricsTimer.Tick += LyricsTimer_Tick;
-        _systemTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(12), Priority = DispatcherPriority.Background };
+        _systemTimer = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromSeconds(12) };
         _systemTimer.Tick += (_, _) => UpdateSystemInfo();
         Closing += Window_Closing;
         _media.Changed += Media_Changed;
