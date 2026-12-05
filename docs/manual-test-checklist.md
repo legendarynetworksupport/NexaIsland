@@ -33,9 +33,12 @@ Run this checklist on Windows 10 build 19041+ and Windows 11. Record OS build, d
 - [ ] Close/reopen during Focus and Break; verify UTC deadline recovery, remaining time, completed-session count and whole-break expiry.
 - [ ] Collapse or tray-hide during Focus; verify the one-second UI countdown stops but completion/phase notifications still fire.
 - [ ] Add water; use Undo and verify only the latest entry is removed; check daily total, goal, reminder window and suppression after goal.
-- [ ] Verify the seven-day summary rolls over at local midnight.
+- [ ] Verify the seven-day summary rolls over at local midnight; compare totals at local midnight and across a date change.
+- [ ] Confirm water history includes zero-intake days and excludes entries older than the 365-day retention window.
 - [ ] Verify reminder behavior across midnight and overnight reminder windows.
 - [ ] Add/edit tasks, filter All/Open/Done, complete/delete; verify overdue reminders are grouped.
+- [ ] Verify task reminders mark each overdue task once and skip completed/already-reminded tasks.
+- [ ] Confirm old settings.json Task and WaterEntries records load after the Core model move without losing IDs, dates, amounts or reminder flags.
 - [ ] Create daily, weekly and monthly recurring tasks with a due date/time; verify the selected recurrence is retained when editing.
 - [ ] Complete a recurring task; verify the completed occurrence remains in Done and exactly one next future occurrence is created with the same due time.
 - [ ] Test monthly recurrence anchored on day 29/30/31 across February and verify the original anchor returns in later months.

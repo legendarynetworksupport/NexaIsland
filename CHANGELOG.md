@@ -2,7 +2,19 @@
 
 All notable changes to this project are documented here.
 
-## [0.5.0] - Unreleased
+## [0.6.0] - Unreleased
+
+### Added
+- Moved persisted IslandTask and WaterEntry models into the platform-independent Core assembly without changing their JSON property names.
+- Added Core task collection operations for save/edit, filtering, completion, recurring occurrence creation, reminder scheduling, removal and data normalization.
+- Added Core water-intake operations for add/prune, undo latest, daily totals, bounded progress, seven-day history and data normalization.
+- Added Core tests for Task/Water behavior and legacy JSON compatibility, including old task records without recurrence fields.
+
+### Compatibility
+- The application continues to use the existing LocalAppData NexaIsland settings.json file; schema version, atomic replacement and .bak recovery behavior are unchanged.
+- Existing task and water JSON fields retain their names and types. Missing recurrence values continue to default to None.
+
+## [0.5.0] - 2026-12-05
 
 ### Added
 - Added daily, weekly and monthly task recurrence. Completing a recurring task keeps the completed occurrence in the Done filter and creates its next future occurrence.

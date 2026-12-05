@@ -1,5 +1,5 @@
 using NexaIsland.Core.Focus;
-using NexaIsland.Core.Tasks;
+using NexaIsland.Core.Models;
 namespace NexaIsland.Models;
 
 public sealed class IslandState
@@ -22,22 +22,5 @@ public sealed class IslandState
     public List<WaterEntry> WaterEntries { get; set; } = [];
     public List<IslandTask> Tasks { get; set; } = [];
     public List<string> ShelfFiles { get; set; } = [];
-}
-
-public sealed class WaterEntry
-{
-    public DateTime Time { get; set; } = DateTime.Now;
-    public int Milliliters { get; set; }
-}
-
-public sealed class IslandTask
-{
-    public Guid Id { get; set; } = Guid.NewGuid();
-    public string Title { get; set; } = "";
-    public DateTime? DueAt { get; set; }
-    public bool IsDone { get; set; }
-    public bool ReminderShown { get; set; }
-    public TaskRecurrence Recurrence { get; set; }
-    public int RecurrenceDayOfMonth { get; set; }
 }
 
