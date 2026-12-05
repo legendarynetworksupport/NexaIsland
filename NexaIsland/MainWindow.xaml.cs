@@ -15,6 +15,9 @@ using NexaIsland.Core.Lyrics;
 using NexaIsland.Services;
 using WinForms = System.Windows.Forms;
 using DrawingIcon = System.Drawing.Icon;
+using WpfPoint = System.Windows.Point;
+using WpfMouseEventArgs = System.Windows.Input.MouseEventArgs;
+using WpfDragEventArgs = System.Windows.DragEventArgs;
 
 namespace NexaIsland;
 
@@ -44,7 +47,7 @@ public partial class MainWindow : Window
     private DateTime? _focusEndsAt;
     private TimeSpan _focusPausedRemaining;
     private bool _focusIsBreak;
-    private Point _shelfDragStart;
+    private WpfPoint _shelfDragStart;
     private string _currentPage = "Music";
     private bool _updatingStartupCheck;
     private bool _loadingState;
@@ -176,7 +179,7 @@ public partial class MainWindow : Window
         else _mediaProgressTimer.Stop();
     }
 
-    private void Window_MouseEnter(object sender, MouseEventArgs e)
+    private void Window_MouseEnter(object sender, WpfMouseEventArgs e)
     {
         _collapseTimer.Stop();
         if (!_expanded)
@@ -186,7 +189,7 @@ public partial class MainWindow : Window
         }
     }
 
-    private void Window_MouseLeave(object sender, MouseEventArgs e)
+    private void Window_MouseLeave(object sender, WpfMouseEventArgs e)
     {
         _expandTimer.Stop();
         _collapseTimer.Stop();
@@ -244,7 +247,7 @@ public partial class MainWindow : Window
     {
         try
         {
-            using var stream = Application.GetResourceStream(new Uri("pack://application:,,,/Assets/nexa.ico")).Stream;
+            using var stream = System.Windows.Application.GetResourceStream(new Uri("pack://application:,,,/Assets/nexa.ico")).Stream;
             _tray = new WinForms.NotifyIcon
             {
                 Icon = new DrawingIcon(stream),
@@ -764,13 +767,13 @@ public partial class MainWindow : Window
         if (dialog.ShowDialog() == true) AddShelfFiles(dialog.FileNames);
     }
 
-    private void Window_DragOver(object sender, DragEventArgs e)
+    private void Window_DragOver(object sender, WpfDragEventArgs e)
     {
         e.Effects = e.Data.GetDataPresent(DataFormats.FileDrop) ? DragDropEffects.Copy : DragDropEffects.None;
         e.Handled = true;
     }
 
-    private void Window_Drop(object sender, DragEventArgs e)
+    private void Window_Drop(object sender, WpfDragEventArgs e)
     {
         if (e.Data.GetData(DataFormats.FileDrop) is string[] files) AddShelfFiles(files);
     }
@@ -805,7 +808,7 @@ public partial class MainWindow : Window
     }
 
     private void ShelfCard_MouseDown(object sender, MouseButtonEventArgs e) => _shelfDragStart = e.GetPosition(null);
-    private void ShelfCard_MouseMove(object sender, MouseEventArgs e)
+    private void ShelfCard_MouseMove(object sender, WpfMouseEventArgs e)
     {
         if (e.LeftButton != MouseButtonState.Pressed || sender is not Border border || border.Tag is not string path) return;
         var current = e.GetPosition(null);
