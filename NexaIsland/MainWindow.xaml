@@ -2,8 +2,8 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="Nexa Island" Width="460" Height="66"
-        WindowStyle="None" ResizeMode="NoResize" AllowsTransparency="True"
-        Background="Transparent" Topmost="True" ShowInTaskbar="False"
+        WindowStyle="None" ResizeMode="NoResize" AllowsTransparency="False"
+        Background="#01000000" Topmost="True" ShowInTaskbar="False"
         WindowStartupLocation="Manual" Loaded="Window_Loaded"
         MouseEnter="Window_MouseEnter" MouseLeave="Window_MouseLeave"
         AllowDrop="True" DragOver="Window_DragOver" Drop="Window_Drop">
@@ -225,6 +225,16 @@
                                 <CheckBox x:Name="StartupCheck" Content="Khởi động cùng Windows" Checked="Startup_Changed" Unchecked="Startup_Changed" />
                                 <CheckBox x:Name="FullscreenCheck" Content="Tự ẩn khi ứng dụng chạy toàn màn hình" Checked="Fullscreen_Changed" Unchecked="Fullscreen_Changed" />
                                 <TextBlock Text="Giao diện" Style="{StaticResource MutedText}" Margin="0,14,0,5" />
+                                <TextBlock Text="WinGlass · hiệu ứng kính" Foreground="#FFE6ECF6" Margin="0,0,0,5" />
+                                <ComboBox x:Name="GlassStyleCombo" Width="230" HorizontalAlignment="Left"
+                                          SelectedValuePath="Tag" SelectionChanged="GlassStyle_Changed"
+                                          Background="#FF202A3A" Foreground="#FFF4F7FC">
+                                    <ComboBoxItem Content="Acrylic · kính mờ" Tag="Acrylic" />
+                                    <ComboBoxItem Content="Mica · theo màu hình nền" Tag="Mica" />
+                                    <ComboBoxItem Content="Tắt hiệu ứng kính" Tag="None" />
+                                </ComboBox>
+                                <TextBlock x:Name="GlassStatusText" Text="Hiệu ứng kính đang được khởi tạo."
+                                           Style="{StaticResource MutedText}" TextWrapping="Wrap" Margin="0,5,0,8" />
                                 <TextBlock Text="Nền tối bán trong suốt · viền xanh dịu · không có animation chạy liên tục." Foreground="#FFE6ECF6" TextWrapping="Wrap" />
                                 <TextBlock Text="Dữ liệu và thiết lập được lưu tại %LOCALAPPDATA%\NexaIsland. Không có đăng nhập, quảng cáo hoặc phân tích sử dụng." Style="{StaticResource MutedText}" TextWrapping="Wrap" Margin="0,18,0,0" />
                                 <Button Content="Mở thư mục dữ liệu" HorizontalAlignment="Left" Click="OpenDataFolder_Click" Margin="0,12,0,0" />
