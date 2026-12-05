@@ -119,6 +119,7 @@
                                 <Border Background="#A51B2637" CornerRadius="14" Padding="16">
                                     <StackPanel HorizontalAlignment="Center">
                                         <TextBlock x:Name="FocusStatus" Text="Phiên làm việc" Style="{StaticResource MutedText}" />
+                                        <TextBlock x:Name="FocusCompletedCount" Text="Đã hoàn thành: 0 phiên" Style="{StaticResource MutedText}" />
                                         <TextBlock x:Name="FocusCountdown" Text="25:00" Foreground="#FFF4F7FC" FontSize="42" FontWeight="Light" Margin="0,8,0,12" />
                                         <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
                                             <Button x:Name="FocusStartButton" Content="Bắt đầu" Width="82" Click="FocusStart_Click" />

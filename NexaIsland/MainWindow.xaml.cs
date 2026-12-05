@@ -12,6 +12,7 @@ using System.Windows.Threading;
 using Microsoft.Win32;
 using NexaIsland.Models;
 using NexaIsland.Core.Lyrics;
+using NexaIsland.Core.Focus;
 using NexaIsland.Services;
 using WinForms = System.Windows.Forms;
 using DrawingIcon = System.Drawing.Icon;
@@ -53,9 +54,7 @@ public partial class MainWindow : Window
     private bool _lyricsLoading;
     private string _loadedLyricsTrack = "";
     private IReadOnlyList<LyricLine> _lyricLines = Array.Empty<LyricLine>();
-    private DateTime? _focusEndsAt;
-    private TimeSpan _focusPausedRemaining;
-    private bool _focusIsBreak;
+
     private WpfPoint _shelfDragStart;
     private string _currentPage = "Music";
     private bool _updatingStartupCheck;
@@ -107,6 +106,7 @@ public partial class MainWindow : Window
     {
         _loadingState = true;
         _state = _store.Load();
+        _state.FocusSession ??= new FocusSessionState();
         StartupCheck.IsChecked = _state.StartWithWindows;
         VersionLabel.Text = $"NEXA  ·  {AppVersion.Display}";
         FullscreenCheck.IsChecked = _state.HideInFullscreen;
@@ -129,15 +129,18 @@ public partial class MainWindow : Window
         UpdateShelfItems();
         UpdateSystemInfo();
         UpdateReminderTimer();
-        if (_state.HideInFullscreen) _fullscreenTimer.Start();
+        RestoreFocusSession();
+        if (_state.HideInFullscreen && !StartHidden) _fullscreenTimer.Start();
         if (StartHidden)
         {
             _hiddenByUser = true;
             Hide();
             Opacity = 1;
+            _fullscreenTimer.Stop();
         }
         await _media.StartAsync();
         UpdateMedia(_media.Current);
+        UpdatePageTimers();
     }
 
     private IntPtr WindowMessageHook(IntPtr hwnd, int message, IntPtr wParam, IntPtr lParam, ref bool handled)
@@ -178,14 +181,18 @@ public partial class MainWindow : Window
     private void SetExpanded(bool expanded)
     {
         _collapseTimer.Stop();
-        if (_expanded == expanded) return;
+        if (_expanded == expanded)
+        {
+            UpdatePageTimers();
+            return;
+        }
         _expanded = expanded;
         Width = expanded ? 760 : 460;
         Height = expanded ? 470 : 66;
         SetWindowPosition();
         ExpandedArea.Visibility = expanded ? Visibility.Visible : Visibility.Collapsed;
         if (expanded) SelectPage(_currentPage);
-        else _mediaProgressTimer.Stop();
+        UpdatePageTimers();
     }
 
     private void Window_MouseEnter(object sender, WpfMouseEventArgs e)
@@ -223,7 +230,9 @@ public partial class MainWindow : Window
             return;
         }
         _hiddenByUser = true;
+        _fullscreenTimer.Stop();
         Hide();
+        UpdatePageTimers();
     }
 
     private void Nav_Click(object sender, RoutedEventArgs e)
@@ -245,11 +254,38 @@ public partial class MainWindow : Window
         PageShelf.Visibility = page == "Shelf" ? Visibility.Visible : Visibility.Collapsed;
         PageSystem.Visibility = page == "System" ? Visibility.Visible : Visibility.Collapsed;
         PageSettings.Visibility = page == "Settings" ? Visibility.Visible : Visibility.Collapsed;
-        if (page == "Lyrics" && _lyricLines.Count > 0) _lyricsTimer.Start(); else _lyricsTimer.Stop();
-        if (page == "System") { UpdateSystemInfo(); _systemTimer.Start(); } else _systemTimer.Stop();
+        if (page == "System") UpdateSystemInfo();
         if (page == "Music") UpdateMedia(_media.Current);
-        if (_expanded && page == "Music" && _media.Current.IsPlaying) _mediaProgressTimer.Start();
+        UpdatePageTimers();
+    }
+
+    private void UpdatePageTimers()
+    {
+        var pageIsVisible = _expanded && IsVisible;
+        if (pageIsVisible && _currentPage == "Lyrics" && _lyricLines.Count > 0) _lyricsTimer.Start();
+        else _lyricsTimer.Stop();
+
+        if (pageIsVisible && _currentPage == "System") _systemTimer.Start();
+        else _systemTimer.Stop();
+
+        if (pageIsVisible && _currentPage == "Music" && _media.Current.IsPlaying) _mediaProgressTimer.Start();
         else _mediaProgressTimer.Stop();
+
+        UpdateFocusTimerCadence();
+    }
+
+    private void UpdateFocusTimerCadence()
+    {
+        _focusTimer.Stop();
+        if (!_state.FocusSession.EndsAtUtc.HasValue) return;
+
+        var remaining = FocusSessionClock.GetRemaining(
+            _state.FocusSession, DateTimeOffset.UtcNow,
+            TimeSpan.FromMinutes(ParseMinutes(FocusMinutesInput.Text, 25)));
+        _focusTimer.Interval = _expanded && IsVisible && _currentPage == "Focus"
+            ? TimeSpan.FromSeconds(1)
+            : (remaining > TimeSpan.FromSeconds(1) ? remaining : TimeSpan.FromSeconds(1));
+        _focusTimer.Start();
     }
 
     private void InitializeTray()
@@ -294,7 +330,9 @@ public partial class MainWindow : Window
         WindowState = WindowState.Normal;
         Topmost = true;
         Activate();
+        if (_state.HideInFullscreen) _fullscreenTimer.Start();
         SetExpanded(false);
+        UpdatePageTimers();
     }
 
     private void Window_Closing(object? sender, CancelEventArgs e)
@@ -606,73 +644,98 @@ public partial class MainWindow : Window
         LyricsList.ScrollIntoView(LyricsList.Items[index]);
     }
 
-    // Focus timer only ticks while an actual session is running.
+    private void RestoreFocusSession()
+    {
+        var transition = FocusSessionClock.Advance(
+            _state.FocusSession, DateTimeOffset.UtcNow,
+            TimeSpan.FromMinutes(ParseMinutes(BreakMinutesInput.Text, 5)));
+        NotifyFocusTransition(transition);
+        UpdateFocusStatus();
+        UpdateFocusCountdown();
+        UpdateFocusTimerCadence();
+        if (transition != FocusSessionTransition.None) SaveState();
+    }
+
     private void FocusStart_Click(object sender, RoutedEventArgs e)
     {
-        if (_focusEndsAt.HasValue) return;
-        if (_focusPausedRemaining > TimeSpan.Zero) _focusEndsAt = DateTime.Now + _focusPausedRemaining;
-        else
-        {
-            var focus = ParseMinutes(FocusMinutesInput.Text, 25);
-            var rest = ParseMinutes(BreakMinutesInput.Text, 5);
-            _state.FocusMinutes = focus; _state.BreakMinutes = rest; SaveState();
-            _focusIsBreak = false;
-            _focusEndsAt = DateTime.Now.AddMinutes(focus);
-        }
-        FocusStatus.Text = _focusIsBreak ? "Thời gian nghỉ" : "Đang tập trung";
-        _focusTimer.Start();
+        var focusMinutes = ParseMinutes(FocusMinutesInput.Text, 25);
+        _state.FocusMinutes = focusMinutes;
+        _state.BreakMinutes = ParseMinutes(BreakMinutesInput.Text, 5);
+        FocusSessionClock.Start(_state.FocusSession, DateTimeOffset.UtcNow, TimeSpan.FromMinutes(focusMinutes));
+        UpdateFocusStatus();
         UpdateFocusCountdown();
+        UpdateFocusTimerCadence();
+        SaveState();
     }
 
     private void FocusPause_Click(object sender, RoutedEventArgs e)
     {
-        if (_focusEndsAt.HasValue) _focusPausedRemaining = _focusEndsAt.Value - DateTime.Now;
-        _focusEndsAt = null;
-        _focusTimer.Stop();
-        FocusStatus.Text = "Đã tạm dừng";
+        FocusSessionClock.Pause(_state.FocusSession, DateTimeOffset.UtcNow);
+        UpdateFocusStatus();
         UpdateFocusCountdown();
+        UpdateFocusTimerCadence();
+        SaveState();
     }
 
     private void FocusReset_Click(object sender, RoutedEventArgs e)
     {
-        _focusTimer.Stop(); _focusEndsAt = null; _focusPausedRemaining = TimeSpan.Zero; _focusIsBreak = false;
-        FocusStatus.Text = "Phiên làm việc";
-        FocusCountdown.Text = $"{ParseMinutes(FocusMinutesInput.Text, 25):00}:00";
+        FocusSessionClock.Reset(_state.FocusSession);
+        UpdateFocusStatus();
+        UpdateFocusCountdown();
+        UpdateFocusTimerCadence();
+        SaveState();
     }
 
     private void FocusTimer_Tick(object? sender, EventArgs e)
     {
-        if (!_focusEndsAt.HasValue) { _focusTimer.Stop(); return; }
-        if (_focusEndsAt.Value <= DateTime.Now)
-        {
-            _focusTimer.Stop(); _focusEndsAt = null; _focusPausedRemaining = TimeSpan.Zero;
-            if (!_focusIsBreak)
-            {
-                _focusIsBreak = true;
-                FocusStatus.Text = "Đến giờ nghỉ";
-                Notify("Hoàn thành phiên tập trung", "Bạn có thể nghỉ ngắn trước phiên tiếp theo.");
-                _focusEndsAt = DateTime.Now.AddMinutes(ParseMinutes(BreakMinutesInput.Text, 5));
-                _focusTimer.Start();
-            }
-            else
-            {
-                _focusIsBreak = false;
-                FocusStatus.Text = "Đã hoàn thành chu kỳ";
-                Notify("Kết thúc thời gian nghỉ", "Sẵn sàng bắt đầu phiên tập trung tiếp theo.");
-            }
-        }
+        var transition = FocusSessionClock.Advance(
+            _state.FocusSession, DateTimeOffset.UtcNow,
+            TimeSpan.FromMinutes(ParseMinutes(BreakMinutesInput.Text, 5)));
+        NotifyFocusTransition(transition);
+        UpdateFocusStatus();
         UpdateFocusCountdown();
+        UpdateFocusTimerCadence();
+        if (transition != FocusSessionTransition.None) SaveState();
+    }
+
+    private void NotifyFocusTransition(FocusSessionTransition transition)
+    {
+        switch (transition)
+        {
+            case FocusSessionTransition.FocusCompleted:
+                Notify("Hoàn thành phiên tập trung", "Đã bắt đầu thời gian nghỉ ngắn.");
+                break;
+            case FocusSessionTransition.BreakCompleted:
+                Notify("Kết thúc thời gian nghỉ", "Sẵn sàng bắt đầu phiên tập trung tiếp theo.");
+                break;
+            case FocusSessionTransition.FocusAndBreakCompleted:
+                Notify("Đã hoàn thành chu kỳ", "Cả phiên tập trung và giờ nghỉ đã trôi qua khi Nexa không chạy.");
+                break;
+        }
+    }
+
+    private void UpdateFocusStatus()
+    {
+        var session = _state.FocusSession;
+        FocusStatus.Text = session.EndsAtUtc.HasValue
+            ? (session.IsBreak ? "Đang nghỉ" : "Đang tập trung")
+            : session.PausedRemainingTicks > 0
+                ? (session.IsBreak ? "Đã tạm dừng giờ nghỉ" : "Đã tạm dừng")
+                : session.CompletedFocusSessions > 0 ? "Đã hoàn thành chu kỳ" : "Phiên làm việc";
+        FocusStartButton.Content = session.PausedRemainingTicks > 0 ? "Tiếp tục" : "Bắt đầu";
+        FocusStartButton.IsEnabled = !session.EndsAtUtc.HasValue;
+        FocusCompletedCount.Text = $"Đã hoàn thành: {session.CompletedFocusSessions} phiên";
     }
 
     private void UpdateFocusCountdown()
     {
-        var remaining = _focusEndsAt.HasValue ? _focusEndsAt.Value - DateTime.Now : _focusPausedRemaining;
-        if (!_focusEndsAt.HasValue && remaining <= TimeSpan.Zero) remaining = TimeSpan.FromMinutes(ParseMinutes(FocusMinutesInput.Text, 25));
-        if (remaining < TimeSpan.Zero) remaining = TimeSpan.Zero;
+        var remaining = FocusSessionClock.GetRemaining(
+            _state.FocusSession, DateTimeOffset.UtcNow,
+            TimeSpan.FromMinutes(ParseMinutes(FocusMinutesInput.Text, 25)));
         FocusCountdown.Text = $"{(int)remaining.TotalMinutes:00}:{remaining.Seconds:00}";
     }
 
-    private static int ParseMinutes(string value, int fallback)
+    private static int ParseMinutes(string value, int fallback)    private static int ParseMinutes(string value, int fallback)
         => int.TryParse(value, out var n) ? Math.Clamp(n, 1, 180) : fallback;
 
     private static SolidColorBrush CreateFrozenBrush(byte red, byte green, byte blue)

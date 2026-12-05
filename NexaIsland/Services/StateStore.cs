@@ -121,6 +121,10 @@ public sealed class StateStore
         state.WaterEntries ??= [];
         state.Tasks ??= [];
         state.ShelfFiles ??= [];
+        state.FocusSession ??= new NexaIsland.Core.Focus.FocusSessionState();
+        state.FocusSession.CompletedFocusSessions = Math.Max(0, state.FocusSession.CompletedFocusSessions);
+        state.FocusSession.PausedRemainingTicks = Math.Clamp(
+            state.FocusSession.PausedRemainingTicks, 0, TimeSpan.FromHours(3).Ticks);
         state.WaterGoalMl = Math.Clamp(state.WaterGoalMl, 250, 10000);
         state.WaterBottleMl = Math.Clamp(state.WaterBottleMl, 50, 2000);
         state.FocusMinutes = Math.Clamp(state.FocusMinutes, 1, 180);
