@@ -15,7 +15,7 @@ Sau khi source được đưa lên GitHub:
 Khi push tag có dạng `vX.Y.Z`, workflow tạo GitHub Release với EXE, ZIP portable, installer và `SHA256SUMS.txt`. Ví dụ:
 
 ```bash
-git tag v0.2.0
+git tag v0.3.0
 git push origin v0.2.0
 ```
 
@@ -32,6 +32,7 @@ Không cần cài .NET Runtime trên máy người dùng vì bản phát hành l
 - Tập trung Pomodoro cơ bản, theo dõi nước, công việc đến hạn, File Shelf và trang hệ thống.
 - Cấu hình cục bộ; ghi JSON nguyên tử, giữ `.bak`, thử khôi phục khi file chính hỏng.
 - Log xoay vòng tại `%LOCALAPPDATA%\NexaIsland\logs`.
+- WinGlass: chọn Acrylic, Mica hoặc tắt hiệu ứng; native DWM backdrop trên Windows 11 build 22621+, nền bán trong suốt thay thế khi không được hỗ trợ.
 - CI chạy unit test Core trên Ubuntu, build/publish và smoke test EXE trên Windows runner, tạo ZIP/checksum/installer.
 
 ## Build trên Windows
