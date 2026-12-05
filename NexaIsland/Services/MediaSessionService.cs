@@ -179,7 +179,7 @@ public sealed class MediaSessionService : IDisposable
         }
     }
 
-    public async Task TogglePlayPauseAsync()    public async Task TogglePlayPauseAsync()
+    public async Task TogglePlayPauseAsync()
     {
         try { if (!_disposed && _session is not null) await _session.TryTogglePlayPauseAsync(); }
         catch (Exception ex) { CrashLogger.Write("Media", ex, "Play/pause command failed."); }

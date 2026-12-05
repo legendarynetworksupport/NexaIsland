@@ -90,7 +90,7 @@ public sealed class LyricsService
             Cache.TryRemove(oldest.Key, out _);
     }
 
-    private static async Task<IReadOnlyList<LyricLine>> SearchFallbackAsync(    private static async Task<IReadOnlyList<LyricLine>> SearchFallbackAsync(
+    private static async Task<IReadOnlyList<LyricLine>> SearchFallbackAsync(
         string title,
         string artist,
         string album,

@@ -781,7 +781,7 @@ public partial class MainWindow : Window
         FocusCountdown.Text = $"{(int)remaining.TotalMinutes:00}:{remaining.Seconds:00}";
     }
 
-    private static int ParseMinutes(string value, int fallback)    private static int ParseMinutes(string value, int fallback)
+    private static int ParseMinutes(string value, int fallback)
         => int.TryParse(value, out var n) ? Math.Clamp(n, 1, 180) : fallback;
 
     private static SolidColorBrush CreateFrozenBrush(byte red, byte green, byte blue)
