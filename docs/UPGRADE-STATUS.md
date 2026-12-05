@@ -1,6 +1,6 @@
 # Upgrade status against the supplied 1.0 specification
 
-This file distinguishes source changes from runtime verification. The current package is an intermediate **0.4.0 platform upgrade**, not the completed 1.0 product.
+This file distinguishes source changes from runtime verification. The current package is an intermediate **0.5.0 development increment**, not the completed 1.0 product.
 
 | Item | Status | What is present / what remains |
 |---|---|---|
@@ -15,14 +15,14 @@ This file distinguishes source changes from runtime verification. The current pa
 | B09 | Partially implemented | Basic file-drop support exists; collapsed-pill drag-enter expansion and transition to Shelf are missing. |
 | B10 | Partially implemented | UTC Focus deadlines persist and restore after restart; pause/resume, focus-to-break transitions and completed-session count are covered by Core tests. Detailed statistics and sounds remain. |
 | B11 | Improved | Local totals/reminders, undo for the most recent entry and a seven-day summary; bottle presets and a graphical history chart remain. |
-| B12 | Improved | Add/complete/delete/edit, due-time entry, All/Open/Done filters and a tested quick parser for date/time tokens; recurrence remains. |
+| B12 | Improved in source; CI pending | Add/complete/delete/edit, due-time entry, All/Open/Done filters, tested quick date/time tokens, and daily/weekly/monthly recurrence that keeps completed occurrences and creates the next future occurrence. |
 | B13 | Improved | File and folder paths are supported; executable/script confirmation remains; path checks and shell launching run away from the WPF dispatcher to avoid UI freezes on slow UNC targets. Shell icons and cancellable UNC resolution remain. |
 | B14 | Partially implemented | Basic battery/network/Caps Lock display and keyboard volume shortcuts; Core Audio endpoint volume and event-driven power/network updates are missing. |
 | B15 | Partially implemented | Schema marker, normalization, atomic replacement and `.bak` recovery; settings/data separation, debounce and migrations beyond schema 1 are missing. |
 | B16 | Partially implemented | LRC parser and fullscreen policy moved to Core; `MainWindow.xaml.cs` remains a large monolith and there is no full ViewModel/module architecture. |
 | B17 | Partially implemented | Existing settings controls retained; full vi/en localization, themes, global hotkeys, accessibility and visual polish are missing. |
 | B18 | Partially implemented | Timed pill status and tray balloon fallback; notification queue, quiet hours and Windows toast backend are missing. |
-| B19 | Partially implemented; CI verified | GitHub Actions run #26 passed .NET 10 Core tests, Windows publish, selected format checks, process smoke test, Inno Setup compilation and artifact upload; coverage reporting, signing and full release/tag QA remain. |
+| B19 | Partially implemented; CI verified | Main-branch GitHub Actions run #29 passed .NET 10 Core tests, Windows publish, selected format checks, process smoke test, Inno Setup compilation and artifact upload; the updated recurrence branch still requires its own green CI run. Coverage reporting, signing and full release/tag QA remain. |
 | B20 | Partially implemented | Startup checkbox re-entry guard, `--startup`, DPI/display handling and `ShowInTaskbar=False`; explicit extended styles and focus-stealing QA remain. |
 
 ## Verification performed
@@ -31,7 +31,7 @@ This file distinguishes source changes from runtime verification. The current pa
 - Parsed the 3 GitHub YAML files successfully.
 - Checked all 31 event-handler references in `MainWindow.xaml`; no missing handler names were found.
 - Checked every project-reference path; all referenced project files exist.
-- The current suite has **43 Core tests**; GitHub Actions run [#26](https://github.com/legendarynetworksupport/NexaIsland/actions/runs/47500301890) passed all 43.
+- The 0.4.0 main-branch baseline had **43 Core test cases**. The 0.5.0 recurrence change adds nine scheduler tests, bringing the branch source to **52 test cases**; its pull-request run is the verification source for this increment.
 - Verified the QUNS enum values against the Microsoft Win32 reference: `QUNS_BUSY=2`, D3D fullscreen `=3`, presentation mode `=4`, accepts notifications `=5`.
 - The same GitHub Actions run passed .NET 10 Windows self-contained publish, selected `dotnet format` checks, startup/single-instance process smoke test, Inno Setup compilation, ZIP/checksum assembly and artifact upload.
 
@@ -41,7 +41,7 @@ This file distinguishes source changes from runtime verification. The current pa
 
 - The authoring environment has no .NET SDK or interactive Windows desktop; local build/test and visual QA were not performed.
 - CI process smoke test does not confirm visual WPF rendering, WinGlass material appearance, DPI behavior, media controls, shutdown/sign-out behavior or installer install/uninstall behavior.
-- The artifact was uploaded to Actions run #8 and is available for 14 days; it is a CI build artifact, not a signed public release.
+- The previous main-branch artifact was uploaded by Actions run [#29](https://github.com/legendarynetworksupport/NexaIsland/actions/runs/47500866427); it is a CI build artifact, not a signed public release. The recurrence branch must produce its own artifact after its Windows job passes.
 
 ## Next work required before 1.0
 

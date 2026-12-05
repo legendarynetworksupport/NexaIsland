@@ -36,6 +36,9 @@ Run this checklist on Windows 10 build 19041+ and Windows 11. Record OS build, d
 - [ ] Verify the seven-day summary rolls over at local midnight.
 - [ ] Verify reminder behavior across midnight and overnight reminder windows.
 - [ ] Add/edit tasks, filter All/Open/Done, complete/delete; verify overdue reminders are grouped.
+- [ ] Create daily, weekly and monthly recurring tasks with a due date/time; verify the selected recurrence is retained when editing.
+- [ ] Complete a recurring task; verify the completed occurrence remains in Done and exactly one next future occurrence is created with the same due time.
+- [ ] Test monthly recurrence anchored on day 29/30/31 across February and verify the original anchor returns in later months.
 - [ ] Quick-add with `#today`, `#tomorrow`, `#yyyy-MM-dd` and `@HH:mm`; verify invalid tokens remain in the title.
 
 ## File Shelf and system
@@ -68,4 +71,4 @@ Run this checklist on Windows 10 build 19041+ and Windows 11. Record OS build, d
 ## Known limitations to expect in this development build
 
 - Mixed-DPI multi-monitor positioning, native WinGlass rendering and actual install/upgrade/uninstall need interactive Windows verification.
-- Full bilingual/theme settings, recurrence, graphical Focus/Water statistics, actual Core Audio endpoint volume, File Shelf shell icons/cancellable UNC resolution and Windows toast notifications remain incomplete.
+- Full bilingual/theme settings, graphical Focus/Water statistics, actual Core Audio endpoint volume, File Shelf shell icons/cancellable UNC resolution and Windows toast notifications remain incomplete.

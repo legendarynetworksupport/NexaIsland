@@ -1,4 +1,5 @@
 using NexaIsland.Core.Focus;
+using NexaIsland.Core.Tasks;
 namespace NexaIsland.Models;
 
 public sealed class IslandState
@@ -36,5 +37,7 @@ public sealed class IslandTask
     public DateTime? DueAt { get; set; }
     public bool IsDone { get; set; }
     public bool ReminderShown { get; set; }
+    public TaskRecurrence Recurrence { get; set; }
+    public int RecurrenceDayOfMonth { get; set; }
 }
 

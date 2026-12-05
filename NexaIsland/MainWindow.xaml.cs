@@ -853,7 +853,13 @@ public partial class MainWindow : Window
         }));
     }
 
-    // Tasks support quick date/time tokens, filtering and in-place editing.
+    // Tasks support quick date/time tokens, filtering, editing and recurrence.
+    private TaskRecurrence SelectedTaskRecurrence =>
+        Enum.TryParse<TaskRecurrence>(TaskRecurrenceCombo.SelectedValue?.ToString(), true, out var recurrence) &&
+        Enum.IsDefined(recurrence)
+            ? recurrence
+            : TaskRecurrence.None;
+
     private void AddTask_Click(object sender, RoutedEventArgs e)
     {
         var parsed = QuickTaskEntryParser.Parse(TaskInput.Text, DateTime.Now);
@@ -868,19 +874,45 @@ public partial class MainWindow : Window
             due = selectedDate.Date.Add(time.ToTimeSpan());
         }
 
+        var recurrence = SelectedTaskRecurrence;
+        if (recurrence != TaskRecurrence.None && due is null)
+        {
+            Notify("Thiếu ngày đến hạn", "Chọn ngày hoặc nhập #today / #tomorrow để thiết lập lịch lặp.");
+            return;
+        }
+
+        var existingTask = _editingTaskId is Guid existingId
+            ? _state.Tasks.FirstOrDefault(task => task.Id == existingId)
+            : null;
+        var recurrenceDayOfMonth = recurrence == TaskRecurrence.Monthly
+            ? existingTask is { Recurrence: TaskRecurrence.Monthly } &&
+              existingTask.DueAt?.Date == due?.Date &&
+              existingTask.RecurrenceDayOfMonth is >= 1 and <= 31
+                ? existingTask.RecurrenceDayOfMonth
+                : due!.Value.Day
+            : 0;
+
         if (_editingTaskId is Guid editingId)
         {
-            var existing = _state.Tasks.FirstOrDefault(task => task.Id == editingId);
+            var existing = existingTask;
             if (existing is not null)
             {
                 existing.Title = parsed.Title;
                 existing.DueAt = due;
                 existing.ReminderShown = false;
+                existing.Recurrence = recurrence;
+                existing.RecurrenceDayOfMonth = recurrenceDayOfMonth;
             }
         }
         else
         {
-            _state.Tasks.Insert(0, new IslandTask { Title = parsed.Title, DueAt = due });
+            _state.Tasks.Insert(0, new IslandTask
+            {
+                Title = parsed.Title,
+                DueAt = due,
+                Recurrence = recurrence,
+                RecurrenceDayOfMonth = recurrenceDayOfMonth
+            });
         }
 
         ClearTaskEditor();
@@ -899,6 +931,7 @@ public partial class MainWindow : Window
         TaskInput.Text = task.Title;
         TaskDueDate.SelectedDate = task.DueAt?.Date;
         TaskDueTimeInput.Text = task.DueAt?.ToString("HH:mm") ?? "17:00";
+        TaskRecurrenceCombo.SelectedValue = task.Recurrence.ToString();
         TaskSaveButton.Content = "Lưu";
         TaskCancelEditButton.Visibility = Visibility.Visible;
         TaskInput.Focus();
@@ -913,6 +946,7 @@ public partial class MainWindow : Window
         TaskInput.Clear();
         TaskDueDate.SelectedDate = null;
         TaskDueTimeInput.Text = "17:00";
+        TaskRecurrenceCombo.SelectedValue = TaskRecurrence.None.ToString();
         TaskSaveButton.Content = "Thêm";
         TaskCancelEditButton.Visibility = Visibility.Collapsed;
     }
@@ -970,7 +1004,13 @@ public partial class MainWindow : Window
             {
                 var dueText = new TextBlock
                 {
-                    Text = task.DueAt.Value.ToString("dd/MM HH:mm"),
+                    Text = task.DueAt.Value.ToString("dd/MM HH:mm") + (task.Recurrence switch
+                    {
+                        TaskRecurrence.Daily => " · Hằng ngày",
+                        TaskRecurrence.Weekly => " · Hằng tuần",
+                        TaskRecurrence.Monthly => " · Hằng tháng",
+                        _ => string.Empty
+                    }),
                     Foreground = new SolidColorBrush(Color.FromRgb(145, 162, 190)),
                     FontSize = 10,
                     VerticalAlignment = VerticalAlignment.Center,
@@ -1012,7 +1052,30 @@ public partial class MainWindow : Window
             var task = _state.Tasks.FirstOrDefault(item => item.Id == id);
             if (task is not null)
             {
-                task.IsDone = check.IsChecked == true;
+                var isDone = check.IsChecked == true;
+                if (isDone && !task.IsDone)
+                {
+                    task.IsDone = true;
+                    var nextDue = TaskRecurrenceScheduler.GetNextDue(
+                        task.DueAt, task.Recurrence, DateTime.Now, task.RecurrenceDayOfMonth);
+                    if (nextDue is DateTime nextOccurrence)
+                    {
+                        _state.Tasks.Insert(0, new IslandTask
+                        {
+                            Title = task.Title,
+                            DueAt = nextOccurrence,
+                            Recurrence = task.Recurrence,
+                            RecurrenceDayOfMonth = task.RecurrenceDayOfMonth
+                        });
+                        Notify("Đã tạo lịch lặp tiếp theo",
+                            $"{task.Title} · {nextOccurrence:dd/MM/yyyy HH:mm}");
+                    }
+                }
+                else
+                {
+                    task.IsDone = isDone;
+                }
+
                 SaveState();
                 UpdateTaskItems();
                 UpdateReminderTimer();
@@ -1032,7 +1095,7 @@ public partial class MainWindow : Window
         }
     }
 
-    // File shelf stores paths only; it never copies or moves the source files.    // File shelf stores paths only; it never copies or moves the source files.
+    // File shelf stores paths only; it never copies or moves the source files.
     private void AddFiles_Click(object sender, RoutedEventArgs e)
     {
         var dialog = new OpenFileDialog { Multiselect = true, Title = "Chọn file để ghim vào File Shelf" };
