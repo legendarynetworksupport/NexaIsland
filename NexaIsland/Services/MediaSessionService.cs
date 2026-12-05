@@ -18,6 +18,7 @@ public sealed class MediaSnapshot : EventArgs
 public sealed class MediaSessionService : IDisposable
 {
     private readonly SemaphoreSlim _refreshGate = new(1, 1);
+    private int _refreshPending;
     private GlobalSystemMediaTransportControlsSessionManager? _manager;
     private GlobalSystemMediaTransportControlsSession? _session;
     private TimeSpan _lastTimelinePosition;
@@ -95,10 +96,36 @@ public sealed class MediaSessionService : IDisposable
     public async Task RefreshAsync()
     {
         if (_disposed) return;
-        await _refreshGate.WaitAsync();
+        if (!await _refreshGate.WaitAsync(0))
+        {
+            // Windows may raise multiple timeline/media notifications in a burst.
+            // Keep just one pending refresh instead of queueing every intermediate event.
+            Interlocked.Exchange(ref _refreshPending, 1);
+            return;
+        }
+
         try
         {
-            if (_disposed) return;
+            do
+            {
+                Interlocked.Exchange(ref _refreshPending, 0);
+                await RefreshCoreAsync();
+            }
+            while (!_disposed && Interlocked.Exchange(ref _refreshPending, 0) == 1);
+        }
+        finally
+        {
+            _refreshGate.Release();
+            if (!_disposed && Interlocked.Exchange(ref _refreshPending, 0) == 1)
+                _ = RefreshAsync();
+        }
+    }
+
+    private async Task RefreshCoreAsync()
+    {
+        if (_disposed) return;
+        try
+        {
             var next = _manager?.GetCurrentSession();
             if (!ReferenceEquals(next, _session))
             {
@@ -150,13 +177,9 @@ public sealed class MediaSessionService : IDisposable
         {
             CrashLogger.Write("Media", ex, "Could not refresh the active media session.");
         }
-        finally
-        {
-            _refreshGate.Release();
-        }
     }
 
-    public async Task TogglePlayPauseAsync()
+    public async Task TogglePlayPauseAsync()    public async Task TogglePlayPauseAsync()
     {
         try { if (!_disposed && _session is not null) await _session.TryTogglePlayPauseAsync(); }
         catch (Exception ex) { CrashLogger.Write("Media", ex, "Play/pause command failed."); }
@@ -188,7 +211,19 @@ public sealed class MediaSessionService : IDisposable
 
     private void Publish(MediaSnapshot snapshot)
     {
+        var previous = Current;
         Current = snapshot;
+
+        // Playback position is extrapolated by CurrentPosition and the visible-page
+        // timer. Position-only updates do not need another WPF layout/dispatcher pass.
+        if (previous.Title == snapshot.Title &&
+            previous.Artist == snapshot.Artist &&
+            previous.Album == snapshot.Album &&
+            previous.IsPlaying == snapshot.IsPlaying &&
+            previous.Duration == snapshot.Duration &&
+            previous.Source == snapshot.Source)
+            return;
+
         Changed?.Invoke(this, snapshot);
     }
 

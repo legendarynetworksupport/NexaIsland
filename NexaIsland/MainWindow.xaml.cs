@@ -503,8 +503,7 @@ public partial class MainWindow : Window
         MediaDuration.Text = duration > 0 ? FormatTime(snapshot.Duration) : "0:00";
         if (!_notificationActive)
             CompactStatus.Text = snapshot.IsPlaying ? $"♫ {Shorten(snapshot.Title, 30)}" : "Ready · nhẹ và gọn";
-        if (_expanded && _currentPage == "Music" && snapshot.IsPlaying) _mediaProgressTimer.Start();
-        else _mediaProgressTimer.Stop();
+        UpdatePageTimers();
         var key = snapshot.Title + "|" + snapshot.Artist;
         if (_lyricsLoading && _requestedLyricsTrack.Length > 0 && _requestedLyricsTrack != key)
             _lyricsCancellation?.Cancel();
@@ -521,7 +520,7 @@ public partial class MainWindow : Window
 
     private void UpdateMediaProgress()
     {
-        if (!_expanded || _currentPage != "Music" || !_media.Current.IsPlaying)
+        if (!_expanded || !IsVisible || _currentPage != "Music" || !_media.Current.IsPlaying)
         {
             _mediaProgressTimer.Stop();
             return;
@@ -1151,18 +1150,20 @@ public partial class MainWindow : Window
 
     private void FullscreenTimer_Tick(object? sender, EventArgs e)
     {
-        if (!_state.HideInFullscreen) return;
+        if (!_state.HideInFullscreen || _hiddenByUser) return;
         var fullscreen = WinInterop.IsForegroundFullscreen();
         if (fullscreen && IsVisible)
         {
             _hiddenByFullscreen = true;
             Hide();
+            UpdatePageTimers();
         }
         else if (!fullscreen && _hiddenByFullscreen && !_hiddenByUser && !IsVisible)
         {
             _hiddenByFullscreen = false;
             Show();
             Topmost = true;
+            UpdatePageTimers();
         }
     }
 
