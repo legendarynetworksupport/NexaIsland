@@ -1,6 +1,6 @@
 # Nexa Island
 
-A lightweight Dynamic Island-style desktop companion for Windows 10 (build 19041+) and Windows 11, built with WPF and .NET 8. This source package is an **intermediate 0.3.0 platform upgrade**, not a certified 1.0 release. Manual QA on real Windows devices is still required.
+A lightweight Dynamic Island-style desktop companion for Windows 10 (build 19041+) and Windows 11, built with WPF and .NET 10. This source package is an **intermediate 0.4.0 platform upgrade**, not a certified 1.0 release. Manual QA on real Windows devices is still required.
 
 ## Get a build
 
@@ -30,7 +30,7 @@ Pushing a `vX.Y.Z` tag creates a GitHub Release containing the EXE, portable ZIP
 
 ## Build locally
 
-Requirements per the supplied specification: Windows 10 build 19041+, .NET 8 SDK and Inno Setup 6 (only if building the installer manually). **Lifecycle warning:** Microsoft ended .NET 8 support on November 10, 2026. This branch retains .NET 8 to honor the original specification, but a separate framework upgrade should be validated before a long-term production release.
+Requirements per the supplied specification: Windows 10 build 19041+, .NET 10 SDK and Inno Setup 6 (only if building the installer manually). **Lifecycle warning:** Microsoft ended .NET 10 support on November 10, 2026. This branch retains .NET 10 to honor the original specification, but a separate framework upgrade should be validated before a long-term production release.
 
 ```powershell
 Set-ExecutionPolicy -Scope Process Bypass

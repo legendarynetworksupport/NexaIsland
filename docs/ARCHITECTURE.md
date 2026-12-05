@@ -8,7 +8,7 @@ NexaIsland (WPF / Windows)
   ├── Models (persisted application state)
   └── references NexaIsland.Core
 
-NexaIsland.Core (.NET 8)
+NexaIsland.Core (.NET 10)
   └── pure application logic; no WPF or Windows references
 
 NexaIsland.Core.Tests
@@ -23,7 +23,7 @@ The current release continues to read `%LOCALAPPDATA%\NexaIsland\settings.json` 
 
 ## Platform boundary
 
-Windows-only services remain in `NexaIsland/Services`. `WinInterop` wraps the current P/Invoke calls and falls back safely when an API is unavailable. The application targets `net8.0-windows10.0.19041.0`, `win-x64`, self-contained and single-file. Trimming and invariant globalization remain disabled.
+Windows-only services remain in `NexaIsland/Services`. `WinInterop` wraps the current P/Invoke calls and falls back safely when an API is unavailable. The application targets `net10.0-windows10.0.19041.0`, `win-x64`, self-contained and single-file. Trimming and invariant globalization remain disabled.
 
 ## Build and validation
 

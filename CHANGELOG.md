@@ -2,6 +2,19 @@
 
 All notable changes to this project are documented here.
 
+## [0.4.0] - 2026-12-05
+
+### Platform
+- Retargeted the application, Core library and tests to .NET 10 LTS.
+- Pinned SDK resolution to .NET 10 and updated CI to build/test with the supported LTS toolchain.
+
+### Added
+- Added a pure-Core Focus session clock with UTC deadlines, pause/resume, completion transitions and restart-safe state.
+- Added a quick task-entry parser for `#today`, `#tomorrow`, ISO dates and `@HH:mm` due-time tokens, with unit tests.
+
+### In progress
+- The first-release foundation continues in the next development milestone. Full interactive Windows QA and performance baselines are still required before v1.0.0.
+
 ## [0.3.0] - 2026-12-05
 
 ### Fixed

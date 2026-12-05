@@ -1,5 +1,5 @@
 param(
-    [string]$Version = '0.3.0',
+    [string]$Version = '0.4.0',
     [string]$InformationalVersion = ''
 )
 
@@ -10,14 +10,14 @@ $output = Join-Path $PSScriptRoot 'publish'
 Write-Host "Building Nexa Island $Version for Windows x64..." -ForegroundColor Cyan
 $dotnet = Get-Command dotnet -ErrorAction SilentlyContinue
 if (-not $dotnet) {
-    throw '.NET 8 SDK is not installed. Install it from https://dotnet.microsoft.com/download/dotnet/8.0'
+    throw '.NET 10 SDK is not installed. Install it from https://dotnet.microsoft.com/download/dotnet/8.0'
 }
 if (-not (Test-Path $project)) {
     throw "Project file not found: $project"
 }
 $sdkVersion = (& dotnet --version).Trim()
-if (-not $sdkVersion.StartsWith('8.', [StringComparison]::Ordinal)) {
-    throw "Nexa Island targets .NET 8, but the active SDK is $sdkVersion. Install/select an 8.0 SDK."
+if (-not $sdkVersion.StartsWith('10.', [StringComparison]::Ordinal)) {
+    throw "Nexa Island targets .NET 10, but the active SDK is $sdkVersion. Install/select a 10.0 SDK."
 }
 if ($Version -notmatch '^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$') {
     throw "Version '$Version' is not a valid three-part semantic version."

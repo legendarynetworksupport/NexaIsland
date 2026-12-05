@@ -1,6 +1,6 @@
 # Nexa Island
 
-Dynamic Island gọn nhẹ cho Windows 10 (build 19041 trở lên) và Windows 11, viết bằng WPF/.NET 8. Bản source này là **bản nâng cấp nền tảng 0.3.0**, chưa được chứng nhận là bản 1.0 hoàn thiện; các hạng mục QA trên Windows thật vẫn cần thực hiện.
+Dynamic Island gọn nhẹ cho Windows 10 (build 19041 trở lên) và Windows 11, viết bằng WPF/.NET 10. Bản source này là **nền tảng nâng cấp 0.4.0**, chưa được chứng nhận là bản 1.0 hoàn thiện; các hạng mục QA trên Windows thật vẫn cần thực hiện.
 
 ## Tải bản chạy thử
 
@@ -37,7 +37,7 @@ Không cần cài .NET Runtime trên máy người dùng vì bản phát hành l
 
 ## Build trên Windows
 
-Yêu cầu theo đặc tả hiện tại: Windows 10 build 19041 trở lên, .NET 8 SDK và (nếu muốn tạo installer thủ công) Inno Setup 6. **Lưu ý:** Microsoft đã kết thúc hỗ trợ .NET 8 vào ngày 10/11/2026; bản này vẫn giữ .NET 8 để tuân thủ prompt gốc, nhưng cần một đợt nâng cấp framework riêng trước khi phát hành sản phẩm dài hạn.
+Yêu cầu theo đặc tả hiện tại: Windows 10 build 19041 trở lên, .NET 10 SDK và (nếu muốn tạo installer thủ công) Inno Setup 6. **Lưu ý:** Microsoft đã kết thúc hỗ trợ .NET 10 vào ngày 10/11/2026; bản này vẫn giữ .NET 10 để tuân thủ prompt gốc, nhưng cần một đợt nâng cấp framework riêng trước khi phát hành sản phẩm dài hạn.
 
 ```powershell
 Set-ExecutionPolicy -Scope Process Bypass
@@ -55,7 +55,7 @@ dotnet test tests/NexaIsland.Core.Tests/NexaIsland.Core.Tests.csproj --configura
 ## Cấu trúc source
 
 - `NexaIsland/`: ứng dụng WPF/Windows.
-- `NexaIsland.Core/`: logic thuần .NET 8, không phụ thuộc WPF/Windows.
+- `NexaIsland.Core/`: logic thuần .NET 10, không phụ thuộc WPF/Windows.
 - `tests/NexaIsland.Core.Tests/`: unit test cho Core.
 - `.github/workflows/windows-build.yml`: CI và release pipeline.
 - `installer/nexa.iss`: cấu hình Inno Setup.
