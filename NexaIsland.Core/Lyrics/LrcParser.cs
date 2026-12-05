@@ -51,7 +51,7 @@ public static partial class LrcParser
             if (matches.Count == 0)
                 continue;
 
-            var text = line[ matches[^1].Index + matches[^1].Length.. ].Trim();
+            var text = line[(matches[^1].Index + matches[^1].Length)..].Trim();
             if (text.Length == 0)
                 text = "♪";
 

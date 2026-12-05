@@ -6,6 +6,7 @@ public sealed class IslandState
     public bool StartWithWindows { get; set; }
     public bool HideInFullscreen { get; set; } = true;
     public string LastPage { get; set; } = "Music";
+    public string GlassStyle { get; set; } = "Acrylic";
     public bool WaterRemindersEnabled { get; set; }
     public int WaterGoalMl { get; set; } = 2000;
     public int WaterBottleMl { get; set; } = 250;

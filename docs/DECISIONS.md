@@ -32,12 +32,26 @@ The workflow action major tags were checked against their upstream GitHub releas
 
 The workflow gives `contents: read` to build/test jobs and `contents: write` only to the tag-triggered release job.
 
-### Not verified in this environment
+### Verification boundaries
 
-- No .NET SDK is installed in the authoring environment; `dotnet build` and `dotnet test` could not be run locally.
-- No Windows desktop is available here; WPF startup, visual behavior, DPI changes, tray behavior and installer install/uninstall have not been manually tested.
-- The GitHub Actions workflow has not run because no repository remote or GitHub credentials were supplied.
-- A short process-liveness smoke test on `windows-latest` is not a substitute for testing WPF visual behavior or Windows shutdown/session-ending behavior on an interactive desktop.
+- No .NET SDK or interactive Windows desktop is installed in the authoring environment, so local `dotnet build`, local `dotnet test` and manual WPF testing were not available here.
+- GitHub Actions run [#8](https://github.com/legendarynetworksupport/NexaIsland/actions/runs/47497304374) completed successfully on 2026-12-05: all 28 Core tests passed; Windows self-contained WPF publish, selected `dotnet format` checks, startup/single-instance smoke test, Inno Setup compilation, portable ZIP/checksum creation and artifact upload all passed.
+- The uploaded `NexaIsland-win-x64` artifact is available from that run for 14 days. The workflow's process smoke test does not verify visual rendering or user interaction.
+- Still requires interactive Windows QA: WinGlass Acrylic/Mica appearance, Windows 10 fallback, DPI/multiple monitors, tray/menu, media controls, sign-out/shutdown, and actually installing/upgrading/uninstalling the generated setup package.
+
+## 2026-12-05 — WinGlass and CI repair (0.3.0)
+
+- The first Actions run failed because `LrcParser.cs` used an invalid expression combining an integer and a range. The source now uses a parenthesized range start; the subsequent Ubuntu Core test job passed.
+- The first workflow had no packaging/upload steps after installing Inno Setup. The revised workflow now creates the portable ZIP, standalone EXE, per-user installer, SHA256 manifest, and uploads one `NexaIsland-win-x64` artifact. Tag builds have a separate least-privilege release job.
+- Added `global.json` with .NET SDK 8.0.400 and `latestFeature` roll-forward, so the installed .NET 8 patch SDK is selected even on hosted runners that also contain .NET 10/11.
+- Added a WinGlass selector with Acrylic, Mica, and Off options. On Windows 11 build 22621+, it requests `DWMSBT_TRANSIENTWINDOW` (Desktop Acrylic) or `DWMSBT_MAINWINDOW` (Mica) using `DwmSetWindowAttribute(DWMWA_SYSTEMBACKDROP_TYPE)`; Windows 10 and unsupported configurations retain a readable translucent fallback. The choice is stored in existing settings JSON.
+- The app window uses a non-layered WPF HWND to allow DWM backdrops. Verify its appearance on Windows 11 and fallback readability on Windows 10; native backdrop behavior is not visually certified by the non-interactive CI runner.
+- The Actions smoke check starts the published app in startup-hidden mode, launches it a second time to verify single-instance behavior, confirms the second process exits while the first remains alive, then stops the first process.
+
+### Current Actions verification
+- The first run exposed CS0019 in the LRC parser. The next Windows publish exposed missing `System.IO`/`System.Net.Http` imports, WPF/WinForms type-name ambiguities and invalid `DispatcherTimer.Priority` initializers. These errors were fixed on `codex/fix-ci-and-glass`.
+- The final branch run [#8](https://github.com/legendarynetworksupport/NexaIsland/actions/runs/47497304374), commit `ca489f8`, completed with conclusion `success`: Core tests passed (28/28); Windows WPF publish passed; selected formatting checks passed; EXE startup and single-instance smoke test passed; Inno Setup compiled; portable ZIP, standalone EXE and SHA256 manifest were assembled; artifact upload succeeded.
+- This verifies the build and automated process smoke check, not full interactive UI behavior. Do not tag this intermediate package as `v1.0.0`.
 
 ## Framework lifecycle warning (checked 2026-12-05)
 

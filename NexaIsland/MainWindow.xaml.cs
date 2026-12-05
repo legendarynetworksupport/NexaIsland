@@ -15,6 +15,18 @@ using NexaIsland.Core.Lyrics;
 using NexaIsland.Services;
 using WinForms = System.Windows.Forms;
 using DrawingIcon = System.Drawing.Icon;
+using Button = System.Windows.Controls.Button;
+using CheckBox = System.Windows.Controls.CheckBox;
+using Color = System.Windows.Media.Color;
+using OpenFileDialog = Microsoft.Win32.OpenFileDialog;
+using DataFormats = System.Windows.DataFormats;
+using DragDropEffects = System.Windows.DragDropEffects;
+using DataObject = System.Windows.DataObject;
+using MessageBox = System.Windows.MessageBox;
+using WpfPoint = System.Windows.Point;
+using WpfMouseEventArgs = System.Windows.Input.MouseEventArgs;
+using WpfDragEventArgs = System.Windows.DragEventArgs;
+using System.Net.Http;
 
 namespace NexaIsland;
 
@@ -44,7 +56,7 @@ public partial class MainWindow : Window
     private DateTime? _focusEndsAt;
     private TimeSpan _focusPausedRemaining;
     private bool _focusIsBreak;
-    private Point _shelfDragStart;
+    private WpfPoint _shelfDragStart;
     private string _currentPage = "Music";
     private bool _updatingStartupCheck;
     private bool _loadingState;
@@ -62,28 +74,28 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
-        _expandTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(120), Priority = DispatcherPriority.Background };
+        _expandTimer = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromMilliseconds(120) };
         _expandTimer.Tick += (_, _) => { _expandTimer.Stop(); SetExpanded(true); };
-        _collapseTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(450), Priority = DispatcherPriority.Background };
+        _collapseTimer = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromMilliseconds(450) };
         _collapseTimer.Tick += (_, _) => { _collapseTimer.Stop(); if (!IsMouseOver) SetExpanded(false); };
-        _mediaProgressTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1), Priority = DispatcherPriority.Background };
+        _mediaProgressTimer = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromSeconds(1) };
         _mediaProgressTimer.Tick += (_, _) => UpdateMediaProgress();
-        _notificationTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(4), Priority = DispatcherPriority.Background };
+        _notificationTimer = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromSeconds(4) };
         _notificationTimer.Tick += (_, _) =>
         {
             _notificationTimer.Stop();
             _notificationActive = false;
             CompactStatus.Text = _media.Current.IsPlaying ? $"♫ {Shorten(_media.Current.Title, 30)}" : "Ready · nhẹ và gọn";
         };
-        _focusTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1), Priority = DispatcherPriority.Background };
+        _focusTimer = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromSeconds(1) };
         _focusTimer.Tick += FocusTimer_Tick;
-        _reminderTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(30), Priority = DispatcherPriority.Background };
+        _reminderTimer = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromSeconds(30) };
         _reminderTimer.Tick += ReminderTimer_Tick;
-        _fullscreenTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(2), Priority = DispatcherPriority.Background };
+        _fullscreenTimer = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromSeconds(2) };
         _fullscreenTimer.Tick += FullscreenTimer_Tick;
-        _lyricsTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(500), Priority = DispatcherPriority.Background };
+        _lyricsTimer = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromMilliseconds(500) };
         _lyricsTimer.Tick += LyricsTimer_Tick;
-        _systemTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(12), Priority = DispatcherPriority.Background };
+        _systemTimer = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromSeconds(12) };
         _systemTimer.Tick += (_, _) => UpdateSystemInfo();
         Closing += Window_Closing;
         _media.Changed += Media_Changed;
@@ -99,6 +111,8 @@ public partial class MainWindow : Window
         VersionLabel.Text = $"NEXA  ·  {AppVersion.Display}";
         FullscreenCheck.IsChecked = _state.HideInFullscreen;
         WaterReminderCheck.IsChecked = _state.WaterRemindersEnabled;
+        GlassStyleCombo.SelectedValue = IsValidGlassStyle(_state.GlassStyle) ? _state.GlassStyle : "Acrylic";
+        _state.GlassStyle = GlassStyleCombo.SelectedValue?.ToString() ?? "Acrylic";
         _loadingState = false;
         FocusMinutesInput.Text = _state.FocusMinutes.ToString();
         BreakMinutesInput.Text = _state.BreakMinutes.ToString();
@@ -106,6 +120,7 @@ public partial class MainWindow : Window
         _currentPage = IsValidPage(_state.LastPage) ? _state.LastPage : "Music";
         SetWindowPosition();
         var windowHandle = new WindowInteropHelper(this).Handle;
+        ApplyGlassStyle();
         _windowSource = HwndSource.FromHwnd(windowHandle);
         _windowSource?.AddHook(WindowMessageHook);
         InitializeTray();
@@ -173,7 +188,7 @@ public partial class MainWindow : Window
         else _mediaProgressTimer.Stop();
     }
 
-    private void Window_MouseEnter(object sender, MouseEventArgs e)
+    private void Window_MouseEnter(object sender, WpfMouseEventArgs e)
     {
         _collapseTimer.Stop();
         if (!_expanded)
@@ -183,7 +198,7 @@ public partial class MainWindow : Window
         }
     }
 
-    private void Window_MouseLeave(object sender, MouseEventArgs e)
+    private void Window_MouseLeave(object sender, WpfMouseEventArgs e)
     {
         _expandTimer.Stop();
         _collapseTimer.Stop();
@@ -241,7 +256,7 @@ public partial class MainWindow : Window
     {
         try
         {
-            using var stream = Application.GetResourceStream(new Uri("pack://application:,,,/Assets/nexa.ico")).Stream;
+            using var stream = System.Windows.Application.GetResourceStream(new Uri("pack://application:,,,/Assets/nexa.ico")).Stream;
             _tray = new WinForms.NotifyIcon
             {
                 Icon = new DrawingIcon(stream),
@@ -761,13 +776,13 @@ public partial class MainWindow : Window
         if (dialog.ShowDialog() == true) AddShelfFiles(dialog.FileNames);
     }
 
-    private void Window_DragOver(object sender, DragEventArgs e)
+    private void Window_DragOver(object sender, WpfDragEventArgs e)
     {
         e.Effects = e.Data.GetDataPresent(DataFormats.FileDrop) ? DragDropEffects.Copy : DragDropEffects.None;
         e.Handled = true;
     }
 
-    private void Window_Drop(object sender, DragEventArgs e)
+    private void Window_Drop(object sender, WpfDragEventArgs e)
     {
         if (e.Data.GetData(DataFormats.FileDrop) is string[] files) AddShelfFiles(files);
     }
@@ -802,7 +817,7 @@ public partial class MainWindow : Window
     }
 
     private void ShelfCard_MouseDown(object sender, MouseButtonEventArgs e) => _shelfDragStart = e.GetPosition(null);
-    private void ShelfCard_MouseMove(object sender, MouseEventArgs e)
+    private void ShelfCard_MouseMove(object sender, WpfMouseEventArgs e)
     {
         if (e.LeftButton != MouseButtonState.Pressed || sender is not Border border || border.Tag is not string path) return;
         var current = e.GetPosition(null);
@@ -935,6 +950,49 @@ public partial class MainWindow : Window
             Topmost = true;
         }
     }
+
+    private void GlassStyle_Changed(object sender, SelectionChangedEventArgs e)
+    {
+        if (!IsLoaded || _loadingState) return;
+
+        var selectedStyle = GlassStyleCombo.SelectedValue?.ToString();
+        if (!IsValidGlassStyle(selectedStyle)) return;
+
+        _state.GlassStyle = selectedStyle!;
+        ApplyGlassStyle();
+        SaveState();
+    }
+
+    private void ApplyGlassStyle()
+    {
+        var style = IsValidGlassStyle(_state.GlassStyle) ? _state.GlassStyle : "Acrylic";
+        var handle = new WindowInteropHelper(this).Handle;
+        var nativeBackdropApplied = GlassBackdropService.TryApply(handle, style);
+
+        // Native DWM materials need a non-layered HWND. The window uses a normal
+        // DWM-composited surface; this subtle tint leaves the system material visible.
+        var alpha = style switch
+        {
+            "Acrylic" when nativeBackdropApplied => (byte)0x28,
+            "Mica" when nativeBackdropApplied => (byte)0x35,
+            "Acrylic" => (byte)0xE0,
+            "Mica" => (byte)0xE9,
+            _ => (byte)0xE9
+        };
+        Shell.Background = new SolidColorBrush(Color.FromArgb(alpha, 22, 29, 42));
+
+        GlassStatusText.Text = style switch
+        {
+            "Acrylic" when nativeBackdropApplied => "Đã yêu cầu Desktop Acrylic từ Windows 11 22H2+. Kết quả còn tùy cài đặt hiệu ứng trong suốt của hệ thống.",
+            "Mica" when nativeBackdropApplied => "Đã yêu cầu Mica từ Windows 11 22H2+. Windows 10 dùng nền màu thay thế.",
+            "Acrylic" => "Windows không hỗ trợ DWM Acrylic trong cấu hình này; đang dùng nền kính bán trong suốt thay thế.",
+            "Mica" => "Windows không hỗ trợ DWM Mica trong cấu hình này; đang dùng nền bán trong suốt thay thế.",
+            _ => "Hiệu ứng kính đã tắt."
+        };
+    }
+
+    private static bool IsValidGlassStyle(string? style)
+        => style is "Acrylic" or "Mica" or "None";
 
     private void OpenDataFolder_Click(object sender, RoutedEventArgs e)
     {

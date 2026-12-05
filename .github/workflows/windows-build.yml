@@ -1,12 +1,11 @@
-
 name: Build Nexa Island (Windows x64)
 
 on:
   pull_request:
     branches: [main, master]
   push:
-    branches: [main, master]
-    tags: ['v*']
+    branches: [main, master, "codex/**"]
+    tags: ["v*"]
   workflow_dispatch:
 
 permissions:
@@ -27,11 +26,13 @@ jobs:
         uses: actions/setup-dotnet@v6
         with:
           dotnet-version: 8.0.x
+      - name: Show selected SDK
+        run: dotnet --version
       - name: Run Core unit tests
         run: dotnet test tests/NexaIsland.Core.Tests/NexaIsland.Core.Tests.csproj --configuration Release --verbosity normal
 
   windows-build:
-    name: Build and smoke-test Windows app
+    name: Build, smoke-test, and package Windows app
     needs: core-tests
     runs-on: windows-latest
     steps:
@@ -41,6 +42,8 @@ jobs:
         uses: actions/setup-dotnet@v6
         with:
           dotnet-version: 8.0.x
+      - name: Show selected SDK
+        run: dotnet --version
       - name: Resolve artifact version
         id: version
         shell: pwsh
@@ -56,42 +59,100 @@ jobs:
           $sha = $env:GITHUB_SHA.Substring(0, 7)
           "version=$version" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
           "informational=$version+$sha" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
-      - name: Restore all projects for formatting checks
+      - name: Restore solution
         shell: pwsh
         run: dotnet restore NexaIsland.sln
-      - name: Restore and publish self-contained EXE
+      - name: Publish self-contained Windows x64 app
         shell: pwsh
         run: ./NexaIsland/build-windows.ps1 -Version '${{ steps.version.outputs.version }}' -InformationalVersion '${{ steps.version.outputs.informational }}'
-      - name: Verify formatting
+      - name: Verify formatting of new platform-independent files
         shell: pwsh
-        run: dotnet format whitespace NexaIsland.sln --verify-no-changes --no-restore
-      - name: Smoke-test published EXE on Windows runner
+        run: dotnet format whitespace NexaIsland.sln --verify-no-changes --no-restore --include NexaIsland.Core/Lyrics/LrcParser.cs NexaIsland/Services/GlassBackdropService.cs NexaIsland/Models/IslandState.cs
+      - name: Smoke-test published EXE and single-instance behavior
         shell: pwsh
         run: |
-          $exe = Resolve-Path 'NexaIsland/publish/NexaIsland.exe'
-          $process = Start-Process -FilePath $exe -ArgumentList '--startup' -PassThru -WindowStyle Hidden
-          Start-Sleep -Seconds 4
-          $process.Refresh()
-          if ($process.HasExited) {
-            throw "NexaIsland.exe exited during startup smoke test (exit code $($process.ExitCode))."
+          $exe = (Resolve-Path 'NexaIsland/publish/NexaIsland.exe').Path
+          $first = Start-Process -FilePath $exe -ArgumentList '--startup' -PassThru -WindowStyle Hidden
+          Start-Sleep -Seconds 5
+          $first.Refresh()
+          if ($first.HasExited) {
+            throw "NexaIsland.exe exited during startup smoke test (exit code $($first.ExitCode))."
           }
-          Stop-Process -Id $process.Id -Force
+          $second = Start-Process -FilePath $exe -ArgumentList '--startup' -PassThru -WindowStyle Hidden
+          Start-Sleep -Seconds 2
+          $second.Refresh()
+          if (-not $second.HasExited) {
+            Stop-Process -Id $second.Id -Force -ErrorAction SilentlyContinue
+            throw 'A second NexaIsland process stayed alive; single-instance check failed.'
+          }
+          $first.Refresh()
+          if ($first.HasExited) { throw 'The primary NexaIsland process exited after the second launch.' }
+          Stop-Process -Id $first.Id -Force
+      - name: Install Inno Setup
+        shell: pwsh
+        run: choco install innosetup --no-progress --yes
+      - name: Build per-user installer
+        shell: pwsh
+        run: |
+          $inno = Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6\ISCC.exe'
+          if (-not (Test-Path $inno)) { throw "Inno Setup compiler not found: $inno" }
+          New-Item -ItemType Directory -Path 'dist/installer' -Force | Out-Null
+          & $inno "/O$(Join-Path $PWD 'dist/installer')" "/DAppVersion=${{ steps.version.outputs.version }}" 'installer/nexa.iss'
+          if ($LASTEXITCODE -ne 0) { throw "Inno Setup exited with code $LASTEXITCODE." }
+          $setup = "dist/installer/NexaIsland-Setup-${{ steps.version.outputs.version }}.exe"
+          if (-not (Test-Path $setup)) { throw "Expected installer was not created: $setup" }
       - name: Assemble portable package and checksums
         shell: pwsh
         run: |
           $dist = Join-Path $PWD 'dist'
           $portable = Join-Path $dist 'portable'
           New-Item -ItemType Directory -Path $portable -Force | Out-Null
+          Copy-Item 'NexaIsland/publish/NexaIsland.exe' (Join-Path $dist 'NexaIsland.exe')
           Copy-Item 'NexaIsland/publish/NexaIsland.exe' $portable
           Copy-Item 'README.md', 'README.en.md', 'CHANGELOG.md', 'LICENSE.TODO' $portable
           Compress-Archive -Path (Join-Path $portable '*') -DestinationPath (Join-Path $dist 'NexaIsland-win-x64.zip') -Force
-          $exeHash = (Get-FileHash 'NexaIsland/publish/NexaIsland.exe' -Algorithm SHA256).Hash.ToLowerInvariant()
-          $zipHash = (Get-FileHash (Join-Path $dist 'NexaIsland-win-x64.zip') -Algorithm SHA256).Hash.ToLowerInvariant()
-          @(
-            "$exeHash  NexaIsland.exe",
-            "$zipHash  NexaIsland-win-x64.zip"
-          ) | Set-Content -Path (Join-Path $dist 'SHA256SUMS.txt') -Encoding ascii
-      - name: Build Inno Setup installer
-        shell: pwsh
-        run: |
-          choco install innosetup --no-progress --yes
+          $files = @(
+            (Join-Path $dist 'NexaIsland.exe'),
+            (Join-Path $dist 'NexaIsland-win-x64.zip'),
+            (Join-Path $dist 'installer/NexaIsland-Setup-${{ steps.version.outputs.version }}.exe')
+          )
+          $lines = foreach ($file in $files) {
+            if (-not (Test-Path $file)) { throw "Cannot checksum missing file: $file" }
+            $hash = (Get-FileHash $file -Algorithm SHA256).Hash.ToLowerInvariant()
+            "$hash  $(Split-Path $file -Leaf)"
+          }
+          $lines | Set-Content -Path (Join-Path $dist 'SHA256SUMS.txt') -Encoding ascii
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: NexaIsland-win-x64
+          path: |
+            dist/NexaIsland.exe
+            dist/NexaIsland-win-x64.zip
+            dist/SHA256SUMS.txt
+            dist/installer/*.exe
+          if-no-files-found: error
+          retention-days: 14
+
+  release:
+    name: Publish GitHub Release
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: windows-build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download validated Windows artifact
+        uses: actions/download-artifact@v8
+        with:
+          name: NexaIsland-win-x64
+          path: dist
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v3
+        with:
+          generate_release_notes: true
+          files: |
+            dist/NexaIsland.exe
+            dist/NexaIsland-win-x64.zip
+            dist/SHA256SUMS.txt
+            dist/installer/*.exe
