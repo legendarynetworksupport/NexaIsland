@@ -39,6 +39,20 @@ The workflow gives `contents: read` to build/test jobs and `contents: write` onl
 - The GitHub Actions workflow has not run because no repository remote or GitHub credentials were supplied.
 - A short process-liveness smoke test on `windows-latest` is not a substitute for testing WPF visual behavior or Windows shutdown/session-ending behavior on an interactive desktop.
 
+## 2026-12-05 — WinGlass and CI repair (0.3.0)
+
+- The first Actions run failed because `LrcParser.cs` used an invalid expression combining an integer and a range. The source now uses a parenthesized range start; the subsequent Ubuntu Core test job passed.
+- The first workflow had no packaging/upload steps after installing Inno Setup. The revised workflow now creates the portable ZIP, standalone EXE, per-user installer, SHA256 manifest, and uploads one `NexaIsland-win-x64` artifact. Tag builds have a separate least-privilege release job.
+- Added `global.json` with .NET SDK 8.0.400 and `latestFeature` roll-forward, so the installed .NET 8 patch SDK is selected even on hosted runners that also contain .NET 10/11.
+- Added a WinGlass selector with Acrylic, Mica, and Off options. On Windows 11 build 22621+, it requests `DWMSBT_TRANSIENTWINDOW` (Desktop Acrylic) or `DWMSBT_MAINWINDOW` (Mica) using `DwmSetWindowAttribute(DWMWA_SYSTEMBACKDROP_TYPE)`; Windows 10 and unsupported configurations retain a readable translucent fallback. The choice is stored in existing settings JSON.
+- The app window uses a non-layered WPF HWND to allow DWM backdrops. Verify its appearance on Windows 11 and ensure fallback readability on Windows 10; native backdrop behavior is not visually certified by the non-interactive CI runner.
+- The Actions smoke check starts the published app in startup-hidden mode, launches it a second time to verify single-instance behavior, confirms the second process exits while the first remains alive, then stops the first process.
+
+### Current Actions verification
+- The first Core job failed on commit `81ffa5e` with compiler error CS0019 in `LrcParser.cs`.
+- After the parser correction on branch `codex/fix-ci-and-glass`, the Ubuntu Core tests completed successfully.
+- The Windows build, WPF compilation, smoke test, Inno Setup package and artifact upload must all complete successfully before merging this branch or tagging a release.
+
 ## Framework lifecycle warning (checked 2026-12-05)
 
 The supplied specification explicitly requires .NET 8, so this source still targets `net8.0-windows10.0.19041.0`. Microsoft ended .NET 8 support on 2026-11-10; it no longer receives security servicing or technical support. This is a deliberate compatibility choice to honor the supplied prompt, not a recommendation for a new long-lived release. Before calling the product production-ready, schedule and validate a separate retargeting effort to a currently supported LTS framework (Microsoft lists .NET 10 LTS through November 2028). Reference: https://dotnet.microsoft.com/en-us/platform/support/policy. Do not silently retarget this branch because the user-provided specification sets .NET 8 as an invariant.
