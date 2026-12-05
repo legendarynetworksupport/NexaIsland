@@ -13,6 +13,7 @@ using Microsoft.Win32;
 using NexaIsland.Models;
 using NexaIsland.Core.Lyrics;
 using NexaIsland.Core.Focus;
+using NexaIsland.Core.Tasks;
 using NexaIsland.Services;
 using WinForms = System.Windows.Forms;
 using DrawingIcon = System.Drawing.Icon;
@@ -52,6 +53,7 @@ public partial class MainWindow : Window
     private bool _hiddenByFullscreen;
     private bool _expanded;
     private bool _lyricsLoading;
+    private Guid? _editingTaskId;
     private string _loadedLyricsTrack = "";
     private IReadOnlyList<LyricLine> _lyricLines = Array.Empty<LyricLine>();
 
