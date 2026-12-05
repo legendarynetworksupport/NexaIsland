@@ -1095,7 +1095,7 @@ public partial class MainWindow : Window
         }
     }
 
-    // File shelf stores paths only; it never copies or moves the source files.    // File shelf stores paths only; it never copies or moves the source files.
+    // File shelf stores paths only; it never copies or moves the source files.
     private void AddFiles_Click(object sender, RoutedEventArgs e)
     {
         var dialog = new OpenFileDialog { Multiselect = true, Title = "Chọn file để ghim vào File Shelf" };

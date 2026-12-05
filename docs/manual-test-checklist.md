@@ -71,4 +71,4 @@ Run this checklist on Windows 10 build 19041+ and Windows 11. Record OS build, d
 ## Known limitations to expect in this development build
 
 - Mixed-DPI multi-monitor positioning, native WinGlass rendering and actual install/upgrade/uninstall need interactive Windows verification.
-- Full bilingual/theme settings, recurrence, graphical Focus/Water statistics, actual Core Audio endpoint volume, File Shelf shell icons/cancellable UNC resolution and Windows toast notifications remain incomplete.
+- Full bilingual/theme settings, graphical Focus/Water statistics, actual Core Audio endpoint volume, File Shelf shell icons/cancellable UNC resolution and Windows toast notifications remain incomplete.
