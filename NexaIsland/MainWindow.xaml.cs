@@ -780,47 +780,170 @@ public partial class MainWindow : Window
         if (WaterGoalInput is not null) WaterGoalInput.Text = _state.WaterGoalMl.ToString();
     }
 
-    // Tasks with optional due-date notifications.
+    // Tasks support quick date/time tokens, filtering and in-place editing.
     private void AddTask_Click(object sender, RoutedEventArgs e)
     {
-        var title = TaskInput.Text.Trim();
-        if (title.Length == 0) return;
-        DateTime? due = TaskDueDate.SelectedDate?.Date.AddHours(17);
-        _state.Tasks.Insert(0, new IslandTask { Title = title, DueAt = due });
-        TaskInput.Clear(); TaskDueDate.SelectedDate = null;
-        SaveState(); UpdateTaskItems(); UpdateReminderTimer();
+        var parsed = QuickTaskEntryParser.Parse(TaskInput.Text, DateTime.Now);
+        if (parsed.Title.Length == 0) return;
+
+        DateTime? due = parsed.DueAt;
+        if (TaskDueDate.SelectedDate is DateTime selectedDate)
+        {
+            var time = parsed.TimeOfDay ??
+                (QuickTaskEntryParser.TryParseTime(TaskDueTimeInput.Text, out var enteredTime)
+                    ? enteredTime : new TimeOnly(17, 0));
+            due = selectedDate.Date.Add(time.ToTimeSpan());
+        }
+
+        if (_editingTaskId is Guid editingId)
+        {
+            var existing = _state.Tasks.FirstOrDefault(task => task.Id == editingId);
+            if (existing is not null)
+            {
+                existing.Title = parsed.Title;
+                existing.DueAt = due;
+                existing.ReminderShown = false;
+            }
+        }
+        else
+        {
+            _state.Tasks.Insert(0, new IslandTask { Title = parsed.Title, DueAt = due });
+        }
+
+        ClearTaskEditor();
+        SaveState();
+        UpdateTaskItems();
+        UpdateReminderTimer();
+    }
+
+    private void EditTask_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button button || button.Tag is not Guid id) return;
+        var task = _state.Tasks.FirstOrDefault(item => item.Id == id);
+        if (task is null) return;
+
+        _editingTaskId = id;
+        TaskInput.Text = task.Title;
+        TaskDueDate.SelectedDate = task.DueAt?.Date;
+        TaskDueTimeInput.Text = task.DueAt?.ToString("HH:mm") ?? "17:00";
+        TaskSaveButton.Content = "Lưu";
+        TaskCancelEditButton.Visibility = Visibility.Visible;
+        TaskInput.Focus();
+        TaskInput.CaretIndex = TaskInput.Text.Length;
+    }
+
+    private void CancelTaskEdit_Click(object sender, RoutedEventArgs e) => ClearTaskEditor();
+
+    private void ClearTaskEditor()
+    {
+        _editingTaskId = null;
+        TaskInput.Clear();
+        TaskDueDate.SelectedDate = null;
+        TaskDueTimeInput.Text = "17:00";
+        TaskSaveButton.Content = "Thêm";
+        TaskCancelEditButton.Visibility = Visibility.Collapsed;
+    }
+
+    private void TaskFilter_Changed(object sender, SelectionChangedEventArgs e)
+    {
+        if (IsLoaded) UpdateTaskItems();
     }
 
     private void UpdateTaskItems()
     {
         TaskItems.Children.Clear();
-        foreach (var task in _state.Tasks)
+        var filter = TaskFilterCombo.SelectedValue?.ToString() ?? "All";
+        var tasks = _state.Tasks.Where(task => filter switch
+        {
+            "Open" => !task.IsDone,
+            "Done" => task.IsDone,
+            _ => true
+        }).ToArray();
+
+        foreach (var task in tasks)
         {
             var row = new DockPanel { Margin = new Thickness(0, 3, 0, 3), LastChildFill = false };
-            var remove = new Button { Content = "×", Width = 32, Padding = new Thickness(5, 4, 5, 4), Tag = task.Id, ToolTip = "Xóa công việc" };
+            var remove = new Button
+            {
+                Content = "×", Width = 30, Padding = new Thickness(4),
+                Tag = task.Id, ToolTip = "Xóa công việc"
+            };
             remove.Click += RemoveTask_Click;
             DockPanel.SetDock(remove, Dock.Right);
             row.Children.Add(remove);
-            var check = new CheckBox { Content = new TextBlock { Text = task.Title, TextWrapping = TextWrapping.Wrap }, IsChecked = task.IsDone, Foreground = new SolidColorBrush(Color.FromRgb(236, 241, 249)), VerticalAlignment = VerticalAlignment.Center, Tag = task.Id };
-            check.Checked += TaskCheck_Changed; check.Unchecked += TaskCheck_Changed;
+
+            var edit = new Button
+            {
+                Content = "Sửa", Width = 42, Padding = new Thickness(3),
+                Tag = task.Id, ToolTip = "Sửa công việc"
+            };
+            edit.Click += EditTask_Click;
+            DockPanel.SetDock(edit, Dock.Right);
+            row.Children.Add(edit);
+
+            var check = new CheckBox
+            {
+                Content = new TextBlock { Text = task.Title, TextWrapping = TextWrapping.Wrap },
+                IsChecked = task.IsDone,
+                Foreground = new SolidColorBrush(Color.FromRgb(236, 241, 249)),
+                VerticalAlignment = VerticalAlignment.Center,
+                Tag = task.Id
+            };
+            check.Checked += TaskCheck_Changed;
+            check.Unchecked += TaskCheck_Changed;
             row.Children.Add(check);
+
             if (task.DueAt.HasValue)
             {
-                var due = new TextBlock { Text = task.DueAt.Value.ToString("dd/MM HH:mm"), Foreground = new SolidColorBrush(Color.FromRgb(145, 162, 190)), FontSize = 10, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 0, 0, 0) };
-                DockPanel.SetDock(due, Dock.Right); row.Children.Add(due);
+                var dueText = new TextBlock
+                {
+                    Text = task.DueAt.Value.ToString("dd/MM HH:mm"),
+                    Foreground = new SolidColorBrush(Color.FromRgb(145, 162, 190)),
+                    FontSize = 10,
+                    VerticalAlignment = VerticalAlignment.Center,
+                    Margin = new Thickness(8, 0, 0, 0)
+                };
+                DockPanel.SetDock(dueText, Dock.Right);
+                row.Children.Add(dueText);
             }
-            var card = new Border { Background = new SolidColorBrush(Color.FromArgb(110, 32, 43, 61)), CornerRadius = new CornerRadius(9), Padding = new Thickness(8, 3, 5, 3), Child = row };
+
+            var card = new Border
+            {
+                Background = new SolidColorBrush(Color.FromArgb(110, 32, 43, 61)),
+                CornerRadius = new CornerRadius(9),
+                Padding = new Thickness(8, 3, 5, 3),
+                Child = row
+            };
             TaskItems.Children.Add(card);
         }
-        if (_state.Tasks.Count == 0) TaskItems.Children.Add(new TextBlock { Text = "Chưa có công việc. Thêm một việc nhỏ để bắt đầu.", Foreground = new SolidColorBrush(Color.FromRgb(154, 169, 193)), Margin = new Thickness(3, 12, 0, 0), TextWrapping = TextWrapping.Wrap });
+
+        if (tasks.Length == 0)
+        {
+            var message = _state.Tasks.Count == 0
+                ? "Chưa có công việc. Thêm một việc nhỏ để bắt đầu."
+                : "Không có công việc trong bộ lọc này.";
+            TaskItems.Children.Add(new TextBlock
+            {
+                Text = message,
+                Foreground = new SolidColorBrush(Color.FromRgb(154, 169, 193)),
+                Margin = new Thickness(3, 12, 0, 0),
+                TextWrapping = TextWrapping.Wrap
+            });
+        }
     }
 
     private void TaskCheck_Changed(object sender, RoutedEventArgs e)
     {
         if (sender is CheckBox check && check.Tag is Guid id)
         {
-            var task = _state.Tasks.FirstOrDefault(x => x.Id == id);
-            if (task is not null) { task.IsDone = check.IsChecked == true; SaveState(); UpdateTaskItems(); UpdateReminderTimer(); }
+            var task = _state.Tasks.FirstOrDefault(item => item.Id == id);
+            if (task is not null)
+            {
+                task.IsDone = check.IsChecked == true;
+                SaveState();
+                UpdateTaskItems();
+                UpdateReminderTimer();
+            }
         }
     }
 
@@ -828,11 +951,15 @@ public partial class MainWindow : Window
     {
         if (sender is Button button && button.Tag is Guid id)
         {
-            _state.Tasks.RemoveAll(x => x.Id == id); SaveState(); UpdateTaskItems(); UpdateReminderTimer();
+            _state.Tasks.RemoveAll(task => task.Id == id);
+            if (_editingTaskId == id) ClearTaskEditor();
+            SaveState();
+            UpdateTaskItems();
+            UpdateReminderTimer();
         }
     }
 
-    // File shelf stores paths only; it never copies or moves the source files.
+    // File shelf stores paths only; it never copies or moves the source files.    // File shelf stores paths only; it never copies or moves the source files.
     private void AddFiles_Click(object sender, RoutedEventArgs e)
     {
         var dialog = new OpenFileDialog { Multiselect = true, Title = "Chọn file để ghim vào File Shelf" };
