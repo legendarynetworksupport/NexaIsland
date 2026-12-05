@@ -121,6 +121,7 @@ public sealed class StateStore
         state.WaterEntries ??= [];
         state.Tasks ??= [];
         state.ShelfFiles ??= [];
+        state.PreferredMonitorDeviceName ??= "";
         state.FocusSession ??= new NexaIsland.Core.Focus.FocusSessionState();
         state.FocusSession.CompletedFocusSessions = Math.Max(0, state.FocusSession.CompletedFocusSessions);
         state.FocusSession.PausedRemainingTicks = Math.Clamp(

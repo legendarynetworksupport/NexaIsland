@@ -8,6 +8,7 @@ public sealed class IslandState
     public bool HideInFullscreen { get; set; } = true;
     public string LastPage { get; set; } = "Music";
     public string GlassStyle { get; set; } = "Acrylic";
+    public string PreferredMonitorDeviceName { get; set; } = "";
     public FocusSessionState FocusSession { get; set; } = new();
     public bool WaterRemindersEnabled { get; set; }
     public int WaterGoalMl { get; set; } = 2000;

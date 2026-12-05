@@ -113,6 +113,7 @@ public partial class MainWindow : Window
         WaterReminderCheck.IsChecked = _state.WaterRemindersEnabled;
         GlassStyleCombo.SelectedValue = IsValidGlassStyle(_state.GlassStyle) ? _state.GlassStyle : "Acrylic";
         _state.GlassStyle = GlassStyleCombo.SelectedValue?.ToString() ?? "Acrylic";
+        PopulateMonitorSelector();
         _loadingState = false;
         FocusMinutesInput.Text = _state.FocusMinutes.ToString();
         BreakMinutesInput.Text = _state.BreakMinutes.ToString();
@@ -153,19 +154,65 @@ public partial class MainWindow : Window
 
     private void SystemEvents_DisplaySettingsChanged(object? sender, EventArgs e)
     {
-        if (!Dispatcher.HasShutdownStarted)
-            Dispatcher.BeginInvoke(new Action(SetWindowPosition), DispatcherPriority.Loaded);
+        if (Dispatcher.HasShutdownStarted) return;
+        Dispatcher.BeginInvoke(new Action(() =>
+        {
+            PopulateMonitorSelector();
+            SetWindowPosition();
+        }), DispatcherPriority.Loaded);
+    }
+
+    private void PopulateMonitorSelector()
+    {
+        if (MonitorCombo is null) return;
+
+        var screens = WinForms.Screen.AllScreens;
+        MonitorCombo.Items.Clear();
+        ComboBoxItem? selected = null;
+        foreach (var screen in screens)
+        {
+            var item = new ComboBoxItem
+            {
+                Content = $"{screen.DeviceName} · {screen.Bounds.Width} × {screen.Bounds.Height}",
+                Tag = screen.DeviceName
+            };
+            MonitorCombo.Items.Add(item);
+            if (string.Equals(screen.DeviceName, _state.PreferredMonitorDeviceName, StringComparison.OrdinalIgnoreCase))
+                selected = item;
+        }
+
+        selected ??= MonitorCombo.Items.OfType<ComboBoxItem>().FirstOrDefault(item =>
+            string.Equals(item.Tag as string, WinForms.Screen.PrimaryScreen?.DeviceName, StringComparison.OrdinalIgnoreCase))
+            ?? MonitorCombo.Items.OfType<ComboBoxItem>().FirstOrDefault();
+
+        MonitorCombo.SelectedItem = selected;
+        if (selected?.Tag is string deviceName)
+            _state.PreferredMonitorDeviceName = deviceName;
+    }
+
+    private void Monitor_Changed(object sender, SelectionChangedEventArgs e)
+    {
+        if (!IsLoaded || _loadingState ||
+            MonitorCombo.SelectedItem is not ComboBoxItem item ||
+            item.Tag is not string deviceName)
+            return;
+
+        _state.PreferredMonitorDeviceName = deviceName;
+        SetWindowPosition();
+        SaveState();
     }
 
     private void SetWindowPosition()
     {
         try
         {
-            var screen = WinForms.Screen.PrimaryScreen;
+            var screen = WinForms.Screen.AllScreens.FirstOrDefault(candidate =>
+                string.Equals(candidate.DeviceName, _state.PreferredMonitorDeviceName, StringComparison.OrdinalIgnoreCase))
+                ?? WinForms.Screen.PrimaryScreen;
             if (screen is null) return;
-            var handle = new WindowInteropHelper(this).Handle;
-            var scale = WinInterop.GetDpiScale(handle);
+
             var bounds = screen.WorkingArea;
+            var scale = WinInterop.GetDpiScaleForBounds(bounds);
             var width = bounds.Width / scale.X;
             Left = bounds.Left / scale.X + Math.Max(0, (width - Width) / 2);
             Top = bounds.Top / scale.Y;
@@ -178,7 +225,7 @@ public partial class MainWindow : Window
         }
     }
 
-    private void SetExpanded(bool expanded)
+    private void SetExpanded(bool expanded)    private void SetExpanded(bool expanded)
     {
         _collapseTimer.Stop();
         if (_expanded == expanded)
@@ -1003,9 +1050,29 @@ public partial class MainWindow : Window
 
     private void AddShelfFiles(IEnumerable<string> files)
     {
-        foreach (var file in files.Where(File.Exists))
-            if (!_state.ShelfFiles.Contains(file, StringComparer.OrdinalIgnoreCase)) _state.ShelfFiles.Insert(0, file);
-        SaveState(); UpdateShelfItems();
+        var changed = false;
+        foreach (var path in files.Where(path => !string.IsNullOrWhiteSpace(path)))
+        {
+            if (_state.ShelfFiles.Contains(path, StringComparer.OrdinalIgnoreCase)) continue;
+            _state.ShelfFiles.Insert(0, path);
+            changed = true;
+        }
+
+        if (!changed) return;
+        SaveState();
+        UpdateShelfItems();
+    }
+
+    private void AddFolder_Click(object sender, RoutedEventArgs e)
+    {
+        using var dialog = new WinForms.FolderBrowserDialog
+        {
+            Description = "Chọn thư mục để ghim vào File Shelf",
+            UseDescriptionForTitle = true,
+            ShowNewFolderButton = false
+        };
+        if (dialog.ShowDialog() == WinForms.DialogResult.OK)
+            AddShelfFiles([dialog.SelectedPath]);
     }
 
     private void UpdateShelfItems()
@@ -1020,7 +1087,10 @@ public partial class MainWindow : Window
             var open = new Button { Content = "Mở", Tag = path, Margin = new Thickness(3), Padding = new Thickness(8, 5, 8, 5) };
             open.Click += OpenShelf_Click;
             DockPanel.SetDock(open, Dock.Right); row.Children.Add(open);
-            var label = new TextBlock { Text = Path.GetFileName(path), Foreground = new SolidColorBrush(Color.FromRgb(228, 235, 246)), VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis, ToolTip = path, Margin = new Thickness(7, 0, 5, 0) };
+            var trimmedPath = path.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+            var displayName = Path.GetFileName(trimmedPath);
+            if (string.IsNullOrWhiteSpace(displayName)) displayName = path;
+            var label = new TextBlock { Text = displayName, Foreground = new SolidColorBrush(Color.FromRgb(228, 235, 246)), VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis, ToolTip = path, Margin = new Thickness(7, 0, 5, 0) };
             row.Children.Add(label);
             var card = new Border { Background = new SolidColorBrush(Color.FromArgb(110, 32, 43, 61)), CornerRadius = new CornerRadius(9), Padding = new Thickness(4), Margin = new Thickness(0, 3, 0, 3), Child = row, Tag = path };
             card.PreviewMouseLeftButtonDown += ShelfCard_MouseDown;
@@ -1036,41 +1106,46 @@ public partial class MainWindow : Window
         if (e.LeftButton != MouseButtonState.Pressed || sender is not Border border || border.Tag is not string path) return;
         var current = e.GetPosition(null);
         if (Math.Abs(current.X - _shelfDragStart.X) < SystemParameters.MinimumHorizontalDragDistance && Math.Abs(current.Y - _shelfDragStart.Y) < SystemParameters.MinimumVerticalDragDistance) return;
-        if (File.Exists(path)) DragDrop.DoDragDrop(border, new DataObject(DataFormats.FileDrop, new[] { path }), DragDropEffects.Copy);
+        DragDrop.DoDragDrop(border, new DataObject(DataFormats.FileDrop, new[] { path }), DragDropEffects.Copy);
     }
 
-    private void OpenShelf_Click(object sender, RoutedEventArgs e)
+    private async void OpenShelf_Click(object sender, RoutedEventArgs e)
     {
         if (sender is not Button button || button.Tag is not string path) return;
+
+        var extension = Path.GetExtension(path.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar));
+        var executableExtensions = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+            { ".exe", ".bat", ".cmd", ".ps1", ".vbs", ".js", ".msi", ".lnk", ".scr", ".com" };
+        if (executableExtensions.Contains(extension))
+        {
+            var answer = MessageBox.Show(
+                $"Bạn sắp mở một tệp có thể thực thi:\n\n{path}\n\nChỉ tiếp tục nếu bạn tin tưởng tệp này.",
+                "Xác nhận mở tệp", MessageBoxButton.YesNo, MessageBoxImage.Warning);
+            if (answer != MessageBoxResult.Yes) return;
+        }
+
         try
         {
-            if (!File.Exists(path) && !Directory.Exists(path))
+            // File.Exists/Directory.Exists and ShellExecute may block on a disconnected
+            // network share. Run both off the WPF dispatcher to keep input responsive.
+            var opened = await Task.Run(() =>
             {
+                if (!File.Exists(path) && !Directory.Exists(path)) return false;
+                Process.Start(new ProcessStartInfo(path) { UseShellExecute = true });
+                return true;
+            });
+
+            if (!opened)
                 Notify("Không tìm thấy mục File Shelf", "Đường dẫn có thể đã bị di chuyển hoặc xóa.");
-                return;
-            }
-
-            var extension = Path.GetExtension(path);
-            var executableExtensions = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
-                { ".exe", ".bat", ".cmd", ".ps1", ".vbs", ".js", ".msi", ".lnk", ".scr", ".com" };
-            if (executableExtensions.Contains(extension))
-            {
-                var answer = MessageBox.Show(
-                    $"Bạn sắp mở một tệp có thể thực thi:\n\n{path}\n\nChỉ tiếp tục nếu bạn tin tưởng tệp này.",
-                    "Xác nhận mở tệp", MessageBoxButton.YesNo, MessageBoxImage.Warning);
-                if (answer != MessageBoxResult.Yes) return;
-            }
-
-            Process.Start(new ProcessStartInfo(path) { UseShellExecute = true });
         }
         catch (Exception ex)
         {
             CrashLogger.Write("FileShelf", ex, $"Could not open shelf item: {Path.GetFileName(path)}");
-            Notify("Không mở được tệp", ex.Message);
+            Notify("Không mở được mục File Shelf", ex.Message);
         }
     }
 
-    private void RemoveShelf_Click(object sender, RoutedEventArgs e)
+    private void RemoveShelf_Click    private void RemoveShelf_Click(object sender, RoutedEventArgs e)
     {
         if (sender is Button button && button.Tag is string path) { _state.ShelfFiles.Remove(path); SaveState(); UpdateShelfItems(); }
     }
