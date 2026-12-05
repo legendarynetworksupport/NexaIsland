@@ -6,18 +6,17 @@ namespace NexaIsland.Core.Tasks;
 public sealed record QuickTaskEntry(string Title, DateTime? DueAt, TimeOnly? TimeOfDay);
 
 /// <summary>
-/// Parses small, explicit date/time tokens from a task title:
-/// #today, #tomorrow, #yyyy-MM-dd and @HH:mm.
-/// Unrecognized text is preserved and never silently discarded.
+/// Parses explicit date/time tokens from a task title: #today, #tomorrow,
+/// #yyyy-MM-dd and @HH:mm. Unrecognized text is preserved as part of the title.
 /// </summary>
-public static partial class QuickTaskEntryParser
+public static class QuickTaskEntryParser
 {
     private static readonly Regex DateToken = new(
-        @"(?<!\\S)#(?<date>today|tomorrow|\\d{4}-\\d{2}-\\d{2})(?!\\S)",
+        @"(?<!\S)#(?<date>today|tomorrow|\d{4}-\d{2}-\d{2})(?!\S)",
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.Compiled);
 
     private static readonly Regex TimeToken = new(
-        @"(?<!\\S)@(?<time>\\d{1,2}:\\d{2})(?!\\S)",
+        @"(?<!\S)@(?<time>\d{1,2}:\d{2})(?!\S)",
         RegexOptions.CultureInvariant | RegexOptions.Compiled);
 
     public static QuickTaskEntry Parse(string? input, DateTime localNow)
@@ -47,8 +46,7 @@ public static partial class QuickTaskEntryParser
 
         if (timeMatch.Success)
         {
-            if (!TimeOnly.TryParseExact(timeMatch.Groups["time"].Value,
-                    ["H:mm", "HH:mm"], CultureInfo.InvariantCulture, DateTimeStyles.None, out var parsedTime))
+            if (!TryParseTime(timeMatch.Groups["time"].Value, out var parsedTime))
                 return new QuickTaskEntry(original, null, null);
             time = parsedTime;
         }
@@ -59,16 +57,15 @@ public static partial class QuickTaskEntryParser
         if (dateMatch.Success || timeMatch.Success)
         {
             var title = original;
-            if (dateMatch.Success) title = title.Remove(dateMatch.Index, dateMatch.Length);
-            if (timeMatch.Success)
-            {
-                // DateToken removal may have shifted the time token's index.
-                var currentTimeMatch = TimeToken.Match(title);
-                if (currentTimeMatch.Success)
-                    title = title.Remove(currentTimeMatch.Index, currentTimeMatch.Length);
-            }
+            if (dateMatch.Success)
+                title = title.Remove(dateMatch.Index, dateMatch.Length);
 
-            title = Regex.Replace(title, @"\\s{2,}", " ").Trim();
+            // Re-run the time match after removing the date token because its index may shift.
+            var currentTimeMatch = TimeToken.Match(title);
+            if (currentTimeMatch.Success)
+                title = title.Remove(currentTimeMatch.Index, currentTimeMatch.Length);
+
+            title = Regex.Replace(title, @"\s{2,}", " ").Trim();
             if (title.Length == 0)
                 return new QuickTaskEntry(original, null, null);
 
@@ -82,7 +79,14 @@ public static partial class QuickTaskEntryParser
     public static bool TryParseTime(string? value, out TimeOnly time)
     {
         time = default;
-        return TimeOnly.TryParseExact(value?.Trim(), ["H:mm", "HH:mm"],
-            CultureInfo.InvariantCulture, DateTimeStyles.None, out time);
+        var parts = value?.Trim().Split(':');
+        if (parts is not { Length: 2 } ||
+            !int.TryParse(parts[0], NumberStyles.None, CultureInfo.InvariantCulture, out var hour) ||
+            !int.TryParse(parts[1], NumberStyles.None, CultureInfo.InvariantCulture, out var minute) ||
+            hour is < 0 or > 23 || minute is < 0 or > 59)
+            return false;
+
+        time = new TimeOnly(hour, minute);
+        return true;
     }
 }
