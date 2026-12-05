@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Net.Http;
 using System.Net;
 using System.Net.Http.Headers;
@@ -8,7 +9,10 @@ namespace NexaIsland.Services;
 
 public sealed class LyricsService
 {
+    private sealed record CacheEntry(DateTimeOffset CachedAtUtc, DateTimeOffset ExpiresAtUtc, IReadOnlyList<LyricLine> Lines);
     private static readonly HttpClient Client = CreateClient();
+    private static readonly ConcurrentDictionary<string, CacheEntry> Cache = new(StringComparer.OrdinalIgnoreCase);
+    private const int MaximumCacheEntries = 64;
 
     private static HttpClient CreateClient()
     {
@@ -26,23 +30,64 @@ public sealed class LyricsService
     {
         if (string.IsNullOrWhiteSpace(title)) return Array.Empty<LyricLine>();
 
+        var cacheKey = BuildCacheKey(title, artist, album, duration);
+        if (Cache.TryGetValue(cacheKey, out var cached))
+        {
+            if (cached.ExpiresAtUtc > DateTimeOffset.UtcNow)
+                return cached.Lines;
+            Cache.TryRemove(cacheKey, out _);
+        }
+
         var getUrl = $"https://lrclib.net/api/get?track_name={Uri.EscapeDataString(title)}&artist_name={Uri.EscapeDataString(artist ?? string.Empty)}";
         if (!string.IsNullOrWhiteSpace(album))
             getUrl += $"&album_name={Uri.EscapeDataString(album)}";
         if (duration is { TotalSeconds: > 0 } trackDuration)
             getUrl += $"&duration={(int)Math.Round(trackDuration.TotalSeconds, MidpointRounding.AwayFromZero)}";
 
+        IReadOnlyList<LyricLine> result;
         using var response = await SendWithSingleRetryAsync(getUrl, cancellationToken);
         if (response.StatusCode == HttpStatusCode.NotFound)
-            return await SearchFallbackAsync(title, artist, album, duration, cancellationToken);
+        {
+            result = await SearchFallbackAsync(title, artist, album, duration, cancellationToken);
+        }
+        else
+        {
+            response.EnsureSuccessStatusCode();
+            await using var stream = await response.Content.ReadAsStreamAsync(cancellationToken);
+            using var json = await JsonDocument.ParseAsync(stream, cancellationToken: cancellationToken);
+            result = json.RootElement.TryGetProperty("syncedLyrics", out var value) &&
+                     value.ValueKind == JsonValueKind.String
+                ? LrcParser.Parse(value.GetString())
+                : Array.Empty<LyricLine>();
+        }
 
-        response.EnsureSuccessStatusCode();
-        await using var stream = await response.Content.ReadAsStreamAsync(cancellationToken);
-        using var json = await JsonDocument.ParseAsync(stream, cancellationToken: cancellationToken);
-        if (!json.RootElement.TryGetProperty("syncedLyrics", out var value) || value.ValueKind != JsonValueKind.String)
-            return Array.Empty<LyricLine>();
+        StoreCache(cacheKey, result);
+        return result;
+    }
 
-        return LrcParser.Parse(value.GetString());
+    private static string BuildCacheKey(string title, string artist, string album, TimeSpan? duration)
+        => string.Join("\u001f", new[]
+        {
+            title.Trim(), artist.Trim(), album.Trim(),
+            duration is { TotalSeconds: > 0 } value
+                ? ((int)Math.Round(value.TotalSeconds, MidpointRounding.AwayFromZero)).ToString()
+                : string.Empty
+        });
+
+    private static void StoreCache(string key, IReadOnlyList<LyricLine> lines)
+    {
+        var now = DateTimeOffset.UtcNow;
+        var ttl = lines.Count > 0 ? TimeSpan.FromMinutes(15) : TimeSpan.FromMinutes(2);
+        Cache[key] = new CacheEntry(now, now.Add(ttl), lines.ToArray());
+
+        if (Cache.Count <= MaximumCacheEntries) return;
+        foreach (var expired in Cache.Where(pair => pair.Value.ExpiresAtUtc <= now).ToArray())
+            Cache.TryRemove(expired.Key, out _);
+
+        var excess = Cache.Count - MaximumCacheEntries;
+        if (excess <= 0) return;
+        foreach (var oldest in Cache.OrderBy(pair => pair.Value.CachedAtUtc).Take(excess).ToArray())
+            Cache.TryRemove(oldest.Key, out _);
     }
 
     private static async Task<IReadOnlyList<LyricLine>> SearchFallbackAsync(

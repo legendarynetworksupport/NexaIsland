@@ -6,10 +6,10 @@
 
 - Added `NexaIsland.Core` for the LRC parser and a separate xUnit test project. Core remains platform-independent.
 - Kept the existing WPF app and persisted settings schema compatible with the 0.1.0 JSON file; added `SchemaVersion` defaulting to 0 for older files and migrated it to 1.
-- Retained the existing WPF/.NET 8/Windows x64/self-contained/single-file approach. `PublishTrimmed` and `InvariantGlobalization` are explicitly disabled in the build script.
+- Retained the existing WPF/Windows x64/self-contained/single-file approach at that milestone. The initial package targeted .NET 8; it was subsequently retargeted to .NET 10 LTS in the 0.4.0 foundation branch. `PublishTrimmed` and `InvariantGlobalization` remain disabled in the build script.
 - Added one process mutex plus an activation event; second launches signal the existing process. The activation listener starts after the first window is shown, so startup signals are retained by the auto-reset event. `--startup` hides before media initialization and does not intentionally activate the window.
 - Added rotating logs (1 MiB × 3) and AppDomain, dispatcher and unobserved-task exception handlers. Dispatcher-fatal failures are logged and the app shuts down rather than continuing in an unknown UI state.
-- Added Per-Monitor V2 DPI-awareness declarations and response to WM_DPICHANGED / display-settings events. Initial placement still uses the primary monitor work area and a queried DPI scale; full monitor selection/drag-position persistence remains open.
+- Added Per-Monitor V2 DPI-awareness declarations and response to WM_DPICHANGED / display-settings events. Initial 0.2 implementation used the primary monitor; 0.4.0 adds a saved monitor selector and target-monitor DPI lookup, with mixed-DPI placement still awaiting manual verification.
 - Fullscreen logic excludes shell desktop/tray windows and checks Windows notification state before using rectangle coverage as a fallback. `FullscreenPolicy` is pure Core code and has tests for QUNS_BUSY=2, D3D fullscreen=3, presentation=4 and accepts-notifications=5. This corrects an enum-value mistake found during API verification against the Microsoft Win32 reference (https://learn.microsoft.com/en-us/windows/win32/api/shellapi/ne-shellapi-query_user_notification_state).
 - Added `.bak` settings recovery and single-instance smoke test; no destructive migration is intended.
 - Extracted the LRC parser. Tests cover empty/null input, fractions, multiple timestamps, metadata, offsets, sorting and invalid seconds.
@@ -53,9 +53,22 @@ The workflow gives `contents: read` to build/test jobs and `contents: write` onl
 - The final branch run [#8](https://github.com/legendarynetworksupport/NexaIsland/actions/runs/47497304374), commit `ca489f8`, completed with conclusion `success`: Core tests passed (28/28); Windows WPF publish passed; selected formatting checks passed; EXE startup and single-instance smoke test passed; Inno Setup compiled; portable ZIP, standalone EXE and SHA256 manifest were assembled; artifact upload succeeded.
 - This verifies the build and automated process smoke check, not full interactive UI behavior. Do not tag this intermediate package as `v1.0.0`.
 
-## Framework lifecycle warning (checked 2026-12-05)
+## Framework lifecycle decision (checked 2026-12-05)
 
-The supplied specification explicitly requires .NET 8, so this source still targets `net8.0-windows10.0.19041.0`. Microsoft ended .NET 8 support on 2026-11-10; it no longer receives security servicing or technical support. This is a deliberate compatibility choice to honor the supplied prompt, not a recommendation for a new long-lived release. Before calling the product production-ready, schedule and validate a separate retargeting effort to a currently supported LTS framework (Microsoft lists .NET 10 LTS through November 2028). Reference: https://dotnet.microsoft.com/en-us/platform/support/policy. Do not silently retarget this branch because the user-provided specification sets .NET 8 as an invariant.
+The 0.4.0 foundation migrates the WPF app, Core library, tests, SDK pin and CI runners to .NET 10 LTS. Microsoft lists .NET 10 LTS through November 14, 2028; .NET 8 ended support on November 10, 2026. This avoids starting the first release on an unsupported runtime. Keep .NET 10 servicing updates current. Reference: https://dotnet.microsoft.com/en-us/platform/support/policy.
+
+## 2026-12-05 — First-release foundation and performance work (0.4.0)
+
+- Retargeted the app, Core and test projects to `net10.0-windows10.0.19041.0` / `net10.0`; `global.json`, Windows/Linux setup-dotnet jobs and build script now target .NET 10 SDK.
+- Added a UTC deadline-based Focus session clock and persisted Focus state. The app restores running/paused/expired Focus and Break phases after restart. The Focus countdown timer only runs every second while the Focus page is visible; while collapsed/hidden it is scheduled for the next deadline.
+- Added quick task tokens (`#today`, `#tomorrow`, `#yyyy-MM-dd`, `@HH:mm`), edit and status filter UI.
+- Added Water undo and a seven-day rollup.
+- Added monitor selection persisted by display device name and target-monitor effective DPI lookup; mixed-DPI placement still needs desktop QA.
+- File Shelf now accepts directories and runs existence checks/ShellExecute off the WPF dispatcher so a slow or disconnected UNC path cannot block input/rendering.
+- Media event bursts are coalesced to a single active refresh plus one pending refresh. Position-only timeline updates do not trigger redundant WPF metadata/layout events.
+- Lyrics lookup results are cached in memory with a 64-entry maximum, 15-minute positive TTL and 2-minute empty-result TTL.
+- Added `tools/Measure-NexaIsland.ps1` and `docs/performance.md` for repeatable CPU, working-set, private-bytes, handle and thread sampling. No performance target is marked achieved until interactive measurements are recorded on real Windows machines.
+- These additions do not complete the full v1.0 spec: module/ViewModel separation, settings/data migration, complete bilingual/themes, Core Audio endpoint volume, shell icons, cancellable UNC behavior, recurrence, richer statistics, toast notifications, accessibility, coverage and interactive Windows QA remain.
 
 ## Remaining 1.0 decisions / work
 

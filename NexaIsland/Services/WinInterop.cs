@@ -66,6 +66,9 @@ public static class WinInterop
     [DllImport("user32.dll")]
     private static extern IntPtr MonitorFromWindow(IntPtr hwnd, uint flags);
 
+    [DllImport("user32.dll")]
+    private static extern IntPtr MonitorFromRect(ref RECT rect, uint flags);
+
     [DllImport("shcore.dll")]
     private static extern int GetDpiForMonitor(IntPtr hmonitor, uint dpiType, out uint dpiX, out uint dpiY);
 
@@ -118,6 +121,39 @@ public static class WinInterop
             return (1d, 1d);
         }
         catch (Exception ex) { CrashLogger.Write("WinInterop", ex, "Could not query monitor DPI; using 96 DPI."); }
+        return (1d, 1d);
+    }
+
+    /// <summary>Returns effective DPI for the monitor containing the given physical bounds.</summary>
+    public static (double X, double Y) GetDpiScaleForBounds(System.Drawing.Rectangle bounds)
+    {
+        try
+        {
+            var rect = new RECT
+            {
+                Left = bounds.Left,
+                Top = bounds.Top,
+                Right = bounds.Right,
+                Bottom = bounds.Bottom
+            };
+            var monitor = MonitorFromRect(ref rect, MonitorDefaultToNearest);
+            if (monitor != IntPtr.Zero &&
+                GetDpiForMonitor(monitor, DpiTypeEffective, out var dpiX, out var dpiY) == 0)
+                return (Math.Max(1, dpiX) / 96d, Math.Max(1, dpiY) / 96d);
+        }
+        catch (DllNotFoundException)
+        {
+            return (1d, 1d);
+        }
+        catch (EntryPointNotFoundException)
+        {
+            return (1d, 1d);
+        }
+        catch (Exception ex)
+        {
+            CrashLogger.Write("WinInterop", ex, "Could not query target-monitor DPI; using 96 DPI.");
+        }
+
         return (1d, 1d);
     }
 

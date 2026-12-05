@@ -12,6 +12,8 @@ using System.Windows.Threading;
 using Microsoft.Win32;
 using NexaIsland.Models;
 using NexaIsland.Core.Lyrics;
+using NexaIsland.Core.Focus;
+using NexaIsland.Core.Tasks;
 using NexaIsland.Services;
 using WinForms = System.Windows.Forms;
 using DrawingIcon = System.Drawing.Icon;
@@ -51,11 +53,10 @@ public partial class MainWindow : Window
     private bool _hiddenByFullscreen;
     private bool _expanded;
     private bool _lyricsLoading;
+    private Guid? _editingTaskId;
     private string _loadedLyricsTrack = "";
     private IReadOnlyList<LyricLine> _lyricLines = Array.Empty<LyricLine>();
-    private DateTime? _focusEndsAt;
-    private TimeSpan _focusPausedRemaining;
-    private bool _focusIsBreak;
+
     private WpfPoint _shelfDragStart;
     private string _currentPage = "Music";
     private bool _updatingStartupCheck;
@@ -107,12 +108,14 @@ public partial class MainWindow : Window
     {
         _loadingState = true;
         _state = _store.Load();
+        _state.FocusSession ??= new FocusSessionState();
         StartupCheck.IsChecked = _state.StartWithWindows;
         VersionLabel.Text = $"NEXA  ·  {AppVersion.Display}";
         FullscreenCheck.IsChecked = _state.HideInFullscreen;
         WaterReminderCheck.IsChecked = _state.WaterRemindersEnabled;
         GlassStyleCombo.SelectedValue = IsValidGlassStyle(_state.GlassStyle) ? _state.GlassStyle : "Acrylic";
         _state.GlassStyle = GlassStyleCombo.SelectedValue?.ToString() ?? "Acrylic";
+        PopulateMonitorSelector();
         _loadingState = false;
         FocusMinutesInput.Text = _state.FocusMinutes.ToString();
         BreakMinutesInput.Text = _state.BreakMinutes.ToString();
@@ -129,15 +132,18 @@ public partial class MainWindow : Window
         UpdateShelfItems();
         UpdateSystemInfo();
         UpdateReminderTimer();
-        if (_state.HideInFullscreen) _fullscreenTimer.Start();
+        RestoreFocusSession();
+        if (_state.HideInFullscreen && !StartHidden) _fullscreenTimer.Start();
         if (StartHidden)
         {
             _hiddenByUser = true;
             Hide();
             Opacity = 1;
+            _fullscreenTimer.Stop();
         }
         await _media.StartAsync();
         UpdateMedia(_media.Current);
+        UpdatePageTimers();
     }
 
     private IntPtr WindowMessageHook(IntPtr hwnd, int message, IntPtr wParam, IntPtr lParam, ref bool handled)
@@ -150,19 +156,65 @@ public partial class MainWindow : Window
 
     private void SystemEvents_DisplaySettingsChanged(object? sender, EventArgs e)
     {
-        if (!Dispatcher.HasShutdownStarted)
-            Dispatcher.BeginInvoke(new Action(SetWindowPosition), DispatcherPriority.Loaded);
+        if (Dispatcher.HasShutdownStarted) return;
+        Dispatcher.BeginInvoke(new Action(() =>
+        {
+            PopulateMonitorSelector();
+            SetWindowPosition();
+        }), DispatcherPriority.Loaded);
+    }
+
+    private void PopulateMonitorSelector()
+    {
+        if (MonitorCombo is null) return;
+
+        var screens = WinForms.Screen.AllScreens;
+        MonitorCombo.Items.Clear();
+        ComboBoxItem? selected = null;
+        foreach (var screen in screens)
+        {
+            var item = new ComboBoxItem
+            {
+                Content = $"{screen.DeviceName} · {screen.Bounds.Width} × {screen.Bounds.Height}",
+                Tag = screen.DeviceName
+            };
+            MonitorCombo.Items.Add(item);
+            if (string.Equals(screen.DeviceName, _state.PreferredMonitorDeviceName, StringComparison.OrdinalIgnoreCase))
+                selected = item;
+        }
+
+        selected ??= MonitorCombo.Items.OfType<ComboBoxItem>().FirstOrDefault(item =>
+            string.Equals(item.Tag as string, WinForms.Screen.PrimaryScreen?.DeviceName, StringComparison.OrdinalIgnoreCase))
+            ?? MonitorCombo.Items.OfType<ComboBoxItem>().FirstOrDefault();
+
+        MonitorCombo.SelectedItem = selected;
+        if (selected?.Tag is string deviceName)
+            _state.PreferredMonitorDeviceName = deviceName;
+    }
+
+    private void Monitor_Changed(object sender, SelectionChangedEventArgs e)
+    {
+        if (!IsLoaded || _loadingState ||
+            MonitorCombo.SelectedItem is not ComboBoxItem item ||
+            item.Tag is not string deviceName)
+            return;
+
+        _state.PreferredMonitorDeviceName = deviceName;
+        SetWindowPosition();
+        SaveState();
     }
 
     private void SetWindowPosition()
     {
         try
         {
-            var screen = WinForms.Screen.PrimaryScreen;
+            var screen = WinForms.Screen.AllScreens.FirstOrDefault(candidate =>
+                string.Equals(candidate.DeviceName, _state.PreferredMonitorDeviceName, StringComparison.OrdinalIgnoreCase))
+                ?? WinForms.Screen.PrimaryScreen;
             if (screen is null) return;
-            var handle = new WindowInteropHelper(this).Handle;
-            var scale = WinInterop.GetDpiScale(handle);
+
             var bounds = screen.WorkingArea;
+            var scale = WinInterop.GetDpiScaleForBounds(bounds);
             var width = bounds.Width / scale.X;
             Left = bounds.Left / scale.X + Math.Max(0, (width - Width) / 2);
             Top = bounds.Top / scale.Y;
@@ -178,14 +230,18 @@ public partial class MainWindow : Window
     private void SetExpanded(bool expanded)
     {
         _collapseTimer.Stop();
-        if (_expanded == expanded) return;
+        if (_expanded == expanded)
+        {
+            UpdatePageTimers();
+            return;
+        }
         _expanded = expanded;
         Width = expanded ? 760 : 460;
         Height = expanded ? 470 : 66;
         SetWindowPosition();
         ExpandedArea.Visibility = expanded ? Visibility.Visible : Visibility.Collapsed;
         if (expanded) SelectPage(_currentPage);
-        else _mediaProgressTimer.Stop();
+        UpdatePageTimers();
     }
 
     private void Window_MouseEnter(object sender, WpfMouseEventArgs e)
@@ -223,7 +279,9 @@ public partial class MainWindow : Window
             return;
         }
         _hiddenByUser = true;
+        _fullscreenTimer.Stop();
         Hide();
+        UpdatePageTimers();
     }
 
     private void Nav_Click(object sender, RoutedEventArgs e)
@@ -245,11 +303,38 @@ public partial class MainWindow : Window
         PageShelf.Visibility = page == "Shelf" ? Visibility.Visible : Visibility.Collapsed;
         PageSystem.Visibility = page == "System" ? Visibility.Visible : Visibility.Collapsed;
         PageSettings.Visibility = page == "Settings" ? Visibility.Visible : Visibility.Collapsed;
-        if (page == "Lyrics" && _lyricLines.Count > 0) _lyricsTimer.Start(); else _lyricsTimer.Stop();
-        if (page == "System") { UpdateSystemInfo(); _systemTimer.Start(); } else _systemTimer.Stop();
+        if (page == "System") UpdateSystemInfo();
         if (page == "Music") UpdateMedia(_media.Current);
-        if (_expanded && page == "Music" && _media.Current.IsPlaying) _mediaProgressTimer.Start();
+        UpdatePageTimers();
+    }
+
+    private void UpdatePageTimers()
+    {
+        var pageIsVisible = _expanded && IsVisible;
+        if (pageIsVisible && _currentPage == "Lyrics" && _lyricLines.Count > 0) _lyricsTimer.Start();
+        else _lyricsTimer.Stop();
+
+        if (pageIsVisible && _currentPage == "System") _systemTimer.Start();
+        else _systemTimer.Stop();
+
+        if (pageIsVisible && _currentPage == "Music" && _media.Current.IsPlaying) _mediaProgressTimer.Start();
         else _mediaProgressTimer.Stop();
+
+        UpdateFocusTimerCadence();
+    }
+
+    private void UpdateFocusTimerCadence()
+    {
+        _focusTimer.Stop();
+        if (!_state.FocusSession.EndsAtUtc.HasValue) return;
+
+        var remaining = FocusSessionClock.GetRemaining(
+            _state.FocusSession, DateTimeOffset.UtcNow,
+            TimeSpan.FromMinutes(ParseMinutes(FocusMinutesInput.Text, 25)));
+        _focusTimer.Interval = _expanded && IsVisible && _currentPage == "Focus"
+            ? TimeSpan.FromSeconds(1)
+            : (remaining > TimeSpan.FromSeconds(1) ? remaining : TimeSpan.FromSeconds(1));
+        _focusTimer.Start();
     }
 
     private void InitializeTray()
@@ -294,7 +379,9 @@ public partial class MainWindow : Window
         WindowState = WindowState.Normal;
         Topmost = true;
         Activate();
+        if (_state.HideInFullscreen) _fullscreenTimer.Start();
         SetExpanded(false);
+        UpdatePageTimers();
     }
 
     private void Window_Closing(object? sender, CancelEventArgs e)
@@ -465,8 +552,7 @@ public partial class MainWindow : Window
         MediaDuration.Text = duration > 0 ? FormatTime(snapshot.Duration) : "0:00";
         if (!_notificationActive)
             CompactStatus.Text = snapshot.IsPlaying ? $"♫ {Shorten(snapshot.Title, 30)}" : "Ready · nhẹ và gọn";
-        if (_expanded && _currentPage == "Music" && snapshot.IsPlaying) _mediaProgressTimer.Start();
-        else _mediaProgressTimer.Stop();
+        UpdatePageTimers();
         var key = snapshot.Title + "|" + snapshot.Artist;
         if (_lyricsLoading && _requestedLyricsTrack.Length > 0 && _requestedLyricsTrack != key)
             _lyricsCancellation?.Cancel();
@@ -483,7 +569,7 @@ public partial class MainWindow : Window
 
     private void UpdateMediaProgress()
     {
-        if (!_expanded || _currentPage != "Music" || !_media.Current.IsPlaying)
+        if (!_expanded || !IsVisible || _currentPage != "Music" || !_media.Current.IsPlaying)
         {
             _mediaProgressTimer.Stop();
             return;
@@ -606,69 +692,94 @@ public partial class MainWindow : Window
         LyricsList.ScrollIntoView(LyricsList.Items[index]);
     }
 
-    // Focus timer only ticks while an actual session is running.
+    private void RestoreFocusSession()
+    {
+        var transition = FocusSessionClock.Advance(
+            _state.FocusSession, DateTimeOffset.UtcNow,
+            TimeSpan.FromMinutes(ParseMinutes(BreakMinutesInput.Text, 5)));
+        NotifyFocusTransition(transition);
+        UpdateFocusStatus();
+        UpdateFocusCountdown();
+        UpdateFocusTimerCadence();
+        if (transition != FocusSessionTransition.None) SaveState();
+    }
+
     private void FocusStart_Click(object sender, RoutedEventArgs e)
     {
-        if (_focusEndsAt.HasValue) return;
-        if (_focusPausedRemaining > TimeSpan.Zero) _focusEndsAt = DateTime.Now + _focusPausedRemaining;
-        else
-        {
-            var focus = ParseMinutes(FocusMinutesInput.Text, 25);
-            var rest = ParseMinutes(BreakMinutesInput.Text, 5);
-            _state.FocusMinutes = focus; _state.BreakMinutes = rest; SaveState();
-            _focusIsBreak = false;
-            _focusEndsAt = DateTime.Now.AddMinutes(focus);
-        }
-        FocusStatus.Text = _focusIsBreak ? "Thời gian nghỉ" : "Đang tập trung";
-        _focusTimer.Start();
+        var focusMinutes = ParseMinutes(FocusMinutesInput.Text, 25);
+        _state.FocusMinutes = focusMinutes;
+        _state.BreakMinutes = ParseMinutes(BreakMinutesInput.Text, 5);
+        FocusSessionClock.Start(_state.FocusSession, DateTimeOffset.UtcNow, TimeSpan.FromMinutes(focusMinutes));
+        UpdateFocusStatus();
         UpdateFocusCountdown();
+        UpdateFocusTimerCadence();
+        SaveState();
     }
 
     private void FocusPause_Click(object sender, RoutedEventArgs e)
     {
-        if (_focusEndsAt.HasValue) _focusPausedRemaining = _focusEndsAt.Value - DateTime.Now;
-        _focusEndsAt = null;
-        _focusTimer.Stop();
-        FocusStatus.Text = "Đã tạm dừng";
+        FocusSessionClock.Pause(_state.FocusSession, DateTimeOffset.UtcNow);
+        UpdateFocusStatus();
         UpdateFocusCountdown();
+        UpdateFocusTimerCadence();
+        SaveState();
     }
 
     private void FocusReset_Click(object sender, RoutedEventArgs e)
     {
-        _focusTimer.Stop(); _focusEndsAt = null; _focusPausedRemaining = TimeSpan.Zero; _focusIsBreak = false;
-        FocusStatus.Text = "Phiên làm việc";
-        FocusCountdown.Text = $"{ParseMinutes(FocusMinutesInput.Text, 25):00}:00";
+        FocusSessionClock.Reset(_state.FocusSession);
+        UpdateFocusStatus();
+        UpdateFocusCountdown();
+        UpdateFocusTimerCadence();
+        SaveState();
     }
 
     private void FocusTimer_Tick(object? sender, EventArgs e)
     {
-        if (!_focusEndsAt.HasValue) { _focusTimer.Stop(); return; }
-        if (_focusEndsAt.Value <= DateTime.Now)
-        {
-            _focusTimer.Stop(); _focusEndsAt = null; _focusPausedRemaining = TimeSpan.Zero;
-            if (!_focusIsBreak)
-            {
-                _focusIsBreak = true;
-                FocusStatus.Text = "Đến giờ nghỉ";
-                Notify("Hoàn thành phiên tập trung", "Bạn có thể nghỉ ngắn trước phiên tiếp theo.");
-                _focusEndsAt = DateTime.Now.AddMinutes(ParseMinutes(BreakMinutesInput.Text, 5));
-                _focusTimer.Start();
-            }
-            else
-            {
-                _focusIsBreak = false;
-                FocusStatus.Text = "Đã hoàn thành chu kỳ";
-                Notify("Kết thúc thời gian nghỉ", "Sẵn sàng bắt đầu phiên tập trung tiếp theo.");
-            }
-        }
+        var transition = FocusSessionClock.Advance(
+            _state.FocusSession, DateTimeOffset.UtcNow,
+            TimeSpan.FromMinutes(ParseMinutes(BreakMinutesInput.Text, 5)));
+        NotifyFocusTransition(transition);
+        UpdateFocusStatus();
         UpdateFocusCountdown();
+        UpdateFocusTimerCadence();
+        if (transition != FocusSessionTransition.None) SaveState();
+    }
+
+    private void NotifyFocusTransition(FocusSessionTransition transition)
+    {
+        switch (transition)
+        {
+            case FocusSessionTransition.FocusCompleted:
+                Notify("Hoàn thành phiên tập trung", "Đã bắt đầu thời gian nghỉ ngắn.");
+                break;
+            case FocusSessionTransition.BreakCompleted:
+                Notify("Kết thúc thời gian nghỉ", "Sẵn sàng bắt đầu phiên tập trung tiếp theo.");
+                break;
+            case FocusSessionTransition.FocusAndBreakCompleted:
+                Notify("Đã hoàn thành chu kỳ", "Cả phiên tập trung và giờ nghỉ đã trôi qua khi Nexa không chạy.");
+                break;
+        }
+    }
+
+    private void UpdateFocusStatus()
+    {
+        var session = _state.FocusSession;
+        FocusStatus.Text = session.EndsAtUtc.HasValue
+            ? (session.IsBreak ? "Đang nghỉ" : "Đang tập trung")
+            : session.PausedRemainingTicks > 0
+                ? (session.IsBreak ? "Đã tạm dừng giờ nghỉ" : "Đã tạm dừng")
+                : session.CompletedFocusSessions > 0 ? "Đã hoàn thành chu kỳ" : "Phiên làm việc";
+        FocusStartButton.Content = session.PausedRemainingTicks > 0 ? "Tiếp tục" : "Bắt đầu";
+        FocusStartButton.IsEnabled = !session.EndsAtUtc.HasValue;
+        FocusCompletedCount.Text = $"Đã hoàn thành: {session.CompletedFocusSessions} phiên";
     }
 
     private void UpdateFocusCountdown()
     {
-        var remaining = _focusEndsAt.HasValue ? _focusEndsAt.Value - DateTime.Now : _focusPausedRemaining;
-        if (!_focusEndsAt.HasValue && remaining <= TimeSpan.Zero) remaining = TimeSpan.FromMinutes(ParseMinutes(FocusMinutesInput.Text, 25));
-        if (remaining < TimeSpan.Zero) remaining = TimeSpan.Zero;
+        var remaining = FocusSessionClock.GetRemaining(
+            _state.FocusSession, DateTimeOffset.UtcNow,
+            TimeSpan.FromMinutes(ParseMinutes(FocusMinutesInput.Text, 25)));
         FocusCountdown.Text = $"{(int)remaining.TotalMinutes:00}:{remaining.Seconds:00}";
     }
 
@@ -693,6 +804,17 @@ public partial class MainWindow : Window
         }
     }
 
+    private void UndoLastWater_Click(object sender, RoutedEventArgs e)
+    {
+        var latest = _state.WaterEntries.OrderByDescending(entry => entry.Time).FirstOrDefault();
+        if (latest is null) return;
+
+        _state.WaterEntries.Remove(latest);
+        SaveState();
+        UpdateWaterView();
+        UpdateReminderTimer();
+    }
+
     private void SaveWaterGoal_Click(object sender, RoutedEventArgs e)
     {
         _state.WaterGoalMl = int.TryParse(WaterGoalInput.Text, out var goal) ? Math.Clamp(goal, 250, 10000) : 2000;
@@ -710,54 +832,191 @@ public partial class MainWindow : Window
 
     private void UpdateWaterView()
     {
-        var total = _state.WaterEntries.Where(x => x.Time.Date == DateTime.Today).Sum(x => x.Milliliters);
+        var today = DateTime.Today;
+        var total = _state.WaterEntries.Where(entry => entry.Time.Date == today).Sum(entry => entry.Milliliters);
         WaterAmount.Text = $"{total:N0} ml";
         WaterProgressText.Text = $"Mục tiêu hôm nay: {_state.WaterGoalMl:N0} ml · {Math.Min(100, (int)(100.0 * total / Math.Max(1, _state.WaterGoalMl)))}%";
         WaterProgress.Value = Math.Min(100, 100.0 * total / Math.Max(1, _state.WaterGoalMl));
+        UndoWaterButton.IsEnabled = _state.WaterEntries.Count > 0;
         if (WaterGoalInput is not null) WaterGoalInput.Text = _state.WaterGoalMl.ToString();
+
+        var firstDay = today.AddDays(-6);
+        var totalsByDay = _state.WaterEntries
+            .Where(entry => entry.Time.Date >= firstDay && entry.Time.Date <= today)
+            .GroupBy(entry => entry.Time.Date)
+            .ToDictionary(group => group.Key, group => group.Sum(entry => entry.Milliliters));
+        WaterHistoryText.Text = string.Join("   ·   ", Enumerable.Range(0, 7).Select(offset =>
+        {
+            var date = firstDay.AddDays(offset);
+            var dayTotal = totalsByDay.GetValueOrDefault(date);
+            return $"{date:dd/MM}: {dayTotal:N0} ml";
+        }));
     }
 
-    // Tasks with optional due-date notifications.
+    // Tasks support quick date/time tokens, filtering and in-place editing.
     private void AddTask_Click(object sender, RoutedEventArgs e)
     {
-        var title = TaskInput.Text.Trim();
-        if (title.Length == 0) return;
-        DateTime? due = TaskDueDate.SelectedDate?.Date.AddHours(17);
-        _state.Tasks.Insert(0, new IslandTask { Title = title, DueAt = due });
-        TaskInput.Clear(); TaskDueDate.SelectedDate = null;
-        SaveState(); UpdateTaskItems(); UpdateReminderTimer();
+        var parsed = QuickTaskEntryParser.Parse(TaskInput.Text, DateTime.Now);
+        if (parsed.Title.Length == 0) return;
+
+        DateTime? due = parsed.DueAt;
+        if (TaskDueDate.SelectedDate is DateTime selectedDate)
+        {
+            var time = parsed.TimeOfDay ??
+                (QuickTaskEntryParser.TryParseTime(TaskDueTimeInput.Text, out var enteredTime)
+                    ? enteredTime : new TimeOnly(17, 0));
+            due = selectedDate.Date.Add(time.ToTimeSpan());
+        }
+
+        if (_editingTaskId is Guid editingId)
+        {
+            var existing = _state.Tasks.FirstOrDefault(task => task.Id == editingId);
+            if (existing is not null)
+            {
+                existing.Title = parsed.Title;
+                existing.DueAt = due;
+                existing.ReminderShown = false;
+            }
+        }
+        else
+        {
+            _state.Tasks.Insert(0, new IslandTask { Title = parsed.Title, DueAt = due });
+        }
+
+        ClearTaskEditor();
+        SaveState();
+        UpdateTaskItems();
+        UpdateReminderTimer();
+    }
+
+    private void EditTask_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button button || button.Tag is not Guid id) return;
+        var task = _state.Tasks.FirstOrDefault(item => item.Id == id);
+        if (task is null) return;
+
+        _editingTaskId = id;
+        TaskInput.Text = task.Title;
+        TaskDueDate.SelectedDate = task.DueAt?.Date;
+        TaskDueTimeInput.Text = task.DueAt?.ToString("HH:mm") ?? "17:00";
+        TaskSaveButton.Content = "Lưu";
+        TaskCancelEditButton.Visibility = Visibility.Visible;
+        TaskInput.Focus();
+        TaskInput.CaretIndex = TaskInput.Text.Length;
+    }
+
+    private void CancelTaskEdit_Click(object sender, RoutedEventArgs e) => ClearTaskEditor();
+
+    private void ClearTaskEditor()
+    {
+        _editingTaskId = null;
+        TaskInput.Clear();
+        TaskDueDate.SelectedDate = null;
+        TaskDueTimeInput.Text = "17:00";
+        TaskSaveButton.Content = "Thêm";
+        TaskCancelEditButton.Visibility = Visibility.Collapsed;
+    }
+
+    private void TaskFilter_Changed(object sender, SelectionChangedEventArgs e)
+    {
+        if (IsLoaded) UpdateTaskItems();
     }
 
     private void UpdateTaskItems()
     {
         TaskItems.Children.Clear();
-        foreach (var task in _state.Tasks)
+        var filter = TaskFilterCombo.SelectedValue?.ToString() ?? "All";
+        var tasks = _state.Tasks.Where(task => filter switch
+        {
+            "Open" => !task.IsDone,
+            "Done" => task.IsDone,
+            _ => true
+        }).ToArray();
+
+        foreach (var task in tasks)
         {
             var row = new DockPanel { Margin = new Thickness(0, 3, 0, 3), LastChildFill = false };
-            var remove = new Button { Content = "×", Width = 32, Padding = new Thickness(5, 4, 5, 4), Tag = task.Id, ToolTip = "Xóa công việc" };
+            var remove = new Button
+            {
+                Content = "×", Width = 30, Padding = new Thickness(4),
+                Tag = task.Id, ToolTip = "Xóa công việc"
+            };
             remove.Click += RemoveTask_Click;
             DockPanel.SetDock(remove, Dock.Right);
             row.Children.Add(remove);
-            var check = new CheckBox { Content = new TextBlock { Text = task.Title, TextWrapping = TextWrapping.Wrap }, IsChecked = task.IsDone, Foreground = new SolidColorBrush(Color.FromRgb(236, 241, 249)), VerticalAlignment = VerticalAlignment.Center, Tag = task.Id };
-            check.Checked += TaskCheck_Changed; check.Unchecked += TaskCheck_Changed;
+
+            var edit = new Button
+            {
+                Content = "Sửa", Width = 42, Padding = new Thickness(3),
+                Tag = task.Id, ToolTip = "Sửa công việc"
+            };
+            edit.Click += EditTask_Click;
+            DockPanel.SetDock(edit, Dock.Right);
+            row.Children.Add(edit);
+
+            var check = new CheckBox
+            {
+                Content = new TextBlock { Text = task.Title, TextWrapping = TextWrapping.Wrap },
+                IsChecked = task.IsDone,
+                Foreground = new SolidColorBrush(Color.FromRgb(236, 241, 249)),
+                VerticalAlignment = VerticalAlignment.Center,
+                Tag = task.Id
+            };
+            check.Checked += TaskCheck_Changed;
+            check.Unchecked += TaskCheck_Changed;
             row.Children.Add(check);
+
             if (task.DueAt.HasValue)
             {
-                var due = new TextBlock { Text = task.DueAt.Value.ToString("dd/MM HH:mm"), Foreground = new SolidColorBrush(Color.FromRgb(145, 162, 190)), FontSize = 10, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 0, 0, 0) };
-                DockPanel.SetDock(due, Dock.Right); row.Children.Add(due);
+                var dueText = new TextBlock
+                {
+                    Text = task.DueAt.Value.ToString("dd/MM HH:mm"),
+                    Foreground = new SolidColorBrush(Color.FromRgb(145, 162, 190)),
+                    FontSize = 10,
+                    VerticalAlignment = VerticalAlignment.Center,
+                    Margin = new Thickness(8, 0, 0, 0)
+                };
+                DockPanel.SetDock(dueText, Dock.Right);
+                row.Children.Add(dueText);
             }
-            var card = new Border { Background = new SolidColorBrush(Color.FromArgb(110, 32, 43, 61)), CornerRadius = new CornerRadius(9), Padding = new Thickness(8, 3, 5, 3), Child = row };
+
+            var card = new Border
+            {
+                Background = new SolidColorBrush(Color.FromArgb(110, 32, 43, 61)),
+                CornerRadius = new CornerRadius(9),
+                Padding = new Thickness(8, 3, 5, 3),
+                Child = row
+            };
             TaskItems.Children.Add(card);
         }
-        if (_state.Tasks.Count == 0) TaskItems.Children.Add(new TextBlock { Text = "Chưa có công việc. Thêm một việc nhỏ để bắt đầu.", Foreground = new SolidColorBrush(Color.FromRgb(154, 169, 193)), Margin = new Thickness(3, 12, 0, 0), TextWrapping = TextWrapping.Wrap });
+
+        if (tasks.Length == 0)
+        {
+            var message = _state.Tasks.Count == 0
+                ? "Chưa có công việc. Thêm một việc nhỏ để bắt đầu."
+                : "Không có công việc trong bộ lọc này.";
+            TaskItems.Children.Add(new TextBlock
+            {
+                Text = message,
+                Foreground = new SolidColorBrush(Color.FromRgb(154, 169, 193)),
+                Margin = new Thickness(3, 12, 0, 0),
+                TextWrapping = TextWrapping.Wrap
+            });
+        }
     }
 
     private void TaskCheck_Changed(object sender, RoutedEventArgs e)
     {
         if (sender is CheckBox check && check.Tag is Guid id)
         {
-            var task = _state.Tasks.FirstOrDefault(x => x.Id == id);
-            if (task is not null) { task.IsDone = check.IsChecked == true; SaveState(); UpdateTaskItems(); UpdateReminderTimer(); }
+            var task = _state.Tasks.FirstOrDefault(item => item.Id == id);
+            if (task is not null)
+            {
+                task.IsDone = check.IsChecked == true;
+                SaveState();
+                UpdateTaskItems();
+                UpdateReminderTimer();
+            }
         }
     }
 
@@ -765,11 +1024,15 @@ public partial class MainWindow : Window
     {
         if (sender is Button button && button.Tag is Guid id)
         {
-            _state.Tasks.RemoveAll(x => x.Id == id); SaveState(); UpdateTaskItems(); UpdateReminderTimer();
+            _state.Tasks.RemoveAll(task => task.Id == id);
+            if (_editingTaskId == id) ClearTaskEditor();
+            SaveState();
+            UpdateTaskItems();
+            UpdateReminderTimer();
         }
     }
 
-    // File shelf stores paths only; it never copies or moves the source files.
+    // File shelf stores paths only; it never copies or moves the source files.    // File shelf stores paths only; it never copies or moves the source files.
     private void AddFiles_Click(object sender, RoutedEventArgs e)
     {
         var dialog = new OpenFileDialog { Multiselect = true, Title = "Chọn file để ghim vào File Shelf" };
@@ -789,9 +1052,29 @@ public partial class MainWindow : Window
 
     private void AddShelfFiles(IEnumerable<string> files)
     {
-        foreach (var file in files.Where(File.Exists))
-            if (!_state.ShelfFiles.Contains(file, StringComparer.OrdinalIgnoreCase)) _state.ShelfFiles.Insert(0, file);
-        SaveState(); UpdateShelfItems();
+        var changed = false;
+        foreach (var path in files.Where(path => !string.IsNullOrWhiteSpace(path)))
+        {
+            if (_state.ShelfFiles.Contains(path, StringComparer.OrdinalIgnoreCase)) continue;
+            _state.ShelfFiles.Insert(0, path);
+            changed = true;
+        }
+
+        if (!changed) return;
+        SaveState();
+        UpdateShelfItems();
+    }
+
+    private void AddFolder_Click(object sender, RoutedEventArgs e)
+    {
+        using var dialog = new WinForms.FolderBrowserDialog
+        {
+            Description = "Chọn thư mục để ghim vào File Shelf",
+            UseDescriptionForTitle = true,
+            ShowNewFolderButton = false
+        };
+        if (dialog.ShowDialog() == WinForms.DialogResult.OK)
+            AddShelfFiles([dialog.SelectedPath]);
     }
 
     private void UpdateShelfItems()
@@ -806,7 +1089,10 @@ public partial class MainWindow : Window
             var open = new Button { Content = "Mở", Tag = path, Margin = new Thickness(3), Padding = new Thickness(8, 5, 8, 5) };
             open.Click += OpenShelf_Click;
             DockPanel.SetDock(open, Dock.Right); row.Children.Add(open);
-            var label = new TextBlock { Text = Path.GetFileName(path), Foreground = new SolidColorBrush(Color.FromRgb(228, 235, 246)), VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis, ToolTip = path, Margin = new Thickness(7, 0, 5, 0) };
+            var trimmedPath = path.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+            var displayName = Path.GetFileName(trimmedPath);
+            if (string.IsNullOrWhiteSpace(displayName)) displayName = path;
+            var label = new TextBlock { Text = displayName, Foreground = new SolidColorBrush(Color.FromRgb(228, 235, 246)), VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis, ToolTip = path, Margin = new Thickness(7, 0, 5, 0) };
             row.Children.Add(label);
             var card = new Border { Background = new SolidColorBrush(Color.FromArgb(110, 32, 43, 61)), CornerRadius = new CornerRadius(9), Padding = new Thickness(4), Margin = new Thickness(0, 3, 0, 3), Child = row, Tag = path };
             card.PreviewMouseLeftButtonDown += ShelfCard_MouseDown;
@@ -822,37 +1108,42 @@ public partial class MainWindow : Window
         if (e.LeftButton != MouseButtonState.Pressed || sender is not Border border || border.Tag is not string path) return;
         var current = e.GetPosition(null);
         if (Math.Abs(current.X - _shelfDragStart.X) < SystemParameters.MinimumHorizontalDragDistance && Math.Abs(current.Y - _shelfDragStart.Y) < SystemParameters.MinimumVerticalDragDistance) return;
-        if (File.Exists(path)) DragDrop.DoDragDrop(border, new DataObject(DataFormats.FileDrop, new[] { path }), DragDropEffects.Copy);
+        DragDrop.DoDragDrop(border, new DataObject(DataFormats.FileDrop, new[] { path }), DragDropEffects.Copy);
     }
 
-    private void OpenShelf_Click(object sender, RoutedEventArgs e)
+    private async void OpenShelf_Click(object sender, RoutedEventArgs e)
     {
         if (sender is not Button button || button.Tag is not string path) return;
+
+        var extension = Path.GetExtension(path.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar));
+        var executableExtensions = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+            { ".exe", ".bat", ".cmd", ".ps1", ".vbs", ".js", ".msi", ".lnk", ".scr", ".com" };
+        if (executableExtensions.Contains(extension))
+        {
+            var answer = MessageBox.Show(
+                $"Bạn sắp mở một tệp có thể thực thi:\n\n{path}\n\nChỉ tiếp tục nếu bạn tin tưởng tệp này.",
+                "Xác nhận mở tệp", MessageBoxButton.YesNo, MessageBoxImage.Warning);
+            if (answer != MessageBoxResult.Yes) return;
+        }
+
         try
         {
-            if (!File.Exists(path) && !Directory.Exists(path))
+            // File.Exists/Directory.Exists and ShellExecute may block on a disconnected
+            // network share. Run both off the WPF dispatcher to keep input responsive.
+            var opened = await Task.Run(() =>
             {
+                if (!File.Exists(path) && !Directory.Exists(path)) return false;
+                Process.Start(new ProcessStartInfo(path) { UseShellExecute = true });
+                return true;
+            });
+
+            if (!opened)
                 Notify("Không tìm thấy mục File Shelf", "Đường dẫn có thể đã bị di chuyển hoặc xóa.");
-                return;
-            }
-
-            var extension = Path.GetExtension(path);
-            var executableExtensions = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
-                { ".exe", ".bat", ".cmd", ".ps1", ".vbs", ".js", ".msi", ".lnk", ".scr", ".com" };
-            if (executableExtensions.Contains(extension))
-            {
-                var answer = MessageBox.Show(
-                    $"Bạn sắp mở một tệp có thể thực thi:\n\n{path}\n\nChỉ tiếp tục nếu bạn tin tưởng tệp này.",
-                    "Xác nhận mở tệp", MessageBoxButton.YesNo, MessageBoxImage.Warning);
-                if (answer != MessageBoxResult.Yes) return;
-            }
-
-            Process.Start(new ProcessStartInfo(path) { UseShellExecute = true });
         }
         catch (Exception ex)
         {
             CrashLogger.Write("FileShelf", ex, $"Could not open shelf item: {Path.GetFileName(path)}");
-            Notify("Không mở được tệp", ex.Message);
+            Notify("Không mở được mục File Shelf", ex.Message);
         }
     }
 
@@ -936,18 +1227,20 @@ public partial class MainWindow : Window
 
     private void FullscreenTimer_Tick(object? sender, EventArgs e)
     {
-        if (!_state.HideInFullscreen) return;
+        if (!_state.HideInFullscreen || _hiddenByUser) return;
         var fullscreen = WinInterop.IsForegroundFullscreen();
         if (fullscreen && IsVisible)
         {
             _hiddenByFullscreen = true;
             Hide();
+            UpdatePageTimers();
         }
         else if (!fullscreen && _hiddenByFullscreen && !_hiddenByUser && !IsVisible)
         {
             _hiddenByFullscreen = false;
             Show();
             Topmost = true;
+            UpdatePageTimers();
         }
     }
 
