@@ -24,6 +24,9 @@ public static class TaskRecurrenceScheduler
             return null;
 
         var due = dueAt.Value;
+        if (due > completedAt)
+            return due;
+
         var anchorDay = monthDay is >= 1 and <= 31 ? monthDay : due.Day;
 
         try

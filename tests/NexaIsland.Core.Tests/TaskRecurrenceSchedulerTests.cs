@@ -68,5 +68,38 @@ public sealed class TaskRecurrenceSchedulerTests
 
         Assert.Null(TaskRecurrenceScheduler.GetNextDue(due, TaskRecurrence.None, completed));
         Assert.Null(TaskRecurrenceScheduler.GetNextDue(null, TaskRecurrence.Daily, completed));
+
+    [Fact]
+    public void DailyRecurrenceKeepsTheFirstOccurrenceWhenCompletedEarly()
+    {
+        var due = new DateTime(2026, 12, 10, 9, 0, 0);
+        var completed = new DateTime(2026, 12, 5, 10, 0, 0);
+
+        var next = TaskRecurrenceScheduler.GetNextDue(due, TaskRecurrence.Daily, completed);
+
+        Assert.Equal(due, next);
+    }
+
+    [Fact]
+    public void WeeklyRecurrenceKeepsTheFirstOccurrenceWhenCompletedEarly()
+    {
+        var due = new DateTime(2026, 12, 8, 9, 0, 0);
+        var completed = new DateTime(2026, 12, 5, 10, 0, 0);
+
+        var next = TaskRecurrenceScheduler.GetNextDue(due, TaskRecurrence.Weekly, completed);
+
+        Assert.Equal(due, next);
+    }
+
+    [Fact]
+    public void MonthlyRecurrenceKeepsTheFirstOccurrenceWhenCompletedEarly()
+    {
+        var due = new DateTime(2027, 1, 31, 9, 0, 0);
+        var completed = new DateTime(2027, 1, 5, 10, 0, 0);
+
+        var next = TaskRecurrenceScheduler.GetNextDue(due, TaskRecurrence.Monthly, completed, monthDay: 31);
+
+        Assert.Equal(due, next);
+    }
     }
 }
