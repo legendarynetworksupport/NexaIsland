@@ -1,0 +1,239 @@
+<Window x:Class="NexaIsland.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Nexa Island" Width="460" Height="66"
+        WindowStyle="None" ResizeMode="NoResize" AllowsTransparency="True"
+        Background="Transparent" Topmost="True" ShowInTaskbar="False"
+        WindowStartupLocation="Manual" Loaded="Window_Loaded"
+        MouseEnter="Window_MouseEnter" MouseLeave="Window_MouseLeave"
+        AllowDrop="True" DragOver="Window_DragOver" Drop="Window_Drop">
+    <Window.Resources>
+        <Style TargetType="TextBlock" x:Key="MutedText">
+            <Setter Property="Foreground" Value="#FF9BAAC0" />
+            <Setter Property="FontSize" Value="11" />
+        </Style>
+        <Style TargetType="TextBlock" x:Key="SectionTitle">
+            <Setter Property="Foreground" Value="#FFF4F7FC" />
+            <Setter Property="FontSize" Value="17" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Margin" Value="0,0,0,12" />
+        </Style>
+        <Style TargetType="Button" BasedOn="{StaticResource PillButton}" />
+        <Style TargetType="ListBox">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Foreground" Value="#FFF4F7FC" />
+            <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled" />
+        </Style>
+    </Window.Resources>
+
+    <Border x:Name="Shell" Background="#E9161D2A" BorderBrush="#665B79B9" BorderThickness="1"
+            CornerRadius="24" Padding="12" SnapsToDevicePixels="True">
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="42" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+
+            <!-- Compact pill / top bar -->
+            <Grid Grid.Row="0" MouseLeftButtonDown="Header_MouseLeftButtonDown">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <Border Width="28" Height="28" CornerRadius="10" Background="#FF253653" BorderBrush="#FF526FA8" BorderThickness="1" VerticalAlignment="Center">
+                    <TextBlock Text="N" Foreground="#FFBFD0FF" FontSize="15" FontWeight="Bold" VerticalAlignment="Center" HorizontalAlignment="Center" />
+                </Border>
+                <StackPanel Grid.Column="1" Margin="10,0,8,0" VerticalAlignment="Center">
+                    <TextBlock Text="NEXA ISLAND" Foreground="#FFF4F7FC" FontSize="11" FontWeight="Bold" />
+                    <TextBlock x:Name="CompactStatus" Text="Ready · nhẹ và gọn" Style="{StaticResource MutedText}" />
+                </StackPanel>
+                <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Button Content="⋯" Width="34" Height="30" Padding="0" Click="ExpandToggle_Click" ToolTip="Mở bảng điều khiển" />
+                    <Button Content="×" Width="30" Height="30" Padding="0" Click="Hide_Click" ToolTip="Ẩn xuống khay hệ thống" />
+                </StackPanel>
+            </Grid>
+
+            <!-- Expanded workspace -->
+            <Grid x:Name="ExpandedArea" Grid.Row="1" Visibility="Collapsed" Margin="0,10,0,0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="116" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <Border Grid.Column="0" Background="#72232D40" CornerRadius="15" Padding="6" Margin="0,0,10,0">
+                    <StackPanel>
+                        <Button Content="♫  Nhạc" Tag="Music" Click="Nav_Click" />
+                        <Button Content="≋  Lời bài hát" Tag="Lyrics" Click="Nav_Click" />
+                        <Button Content="◷  Tập trung" Tag="Focus" Click="Nav_Click" />
+                        <Button Content="水  Nước" Tag="Water" Click="Nav_Click" />
+                        <Button Content="✓  Công việc" Tag="Tasks" Click="Nav_Click" />
+                        <Button Content="▣  File Shelf" Tag="Shelf" Click="Nav_Click" />
+                        <Button Content="⌁  Hệ thống" Tag="System" Click="Nav_Click" />
+                        <Button Content="⚙  Cài đặt" Tag="Settings" Click="Nav_Click" />
+                        <TextBlock x:Name="VersionLabel" Text="NEXA  ·  0.2.0" Style="{StaticResource MutedText}" Margin="8,14,0,0" />
+                    </StackPanel>
+                </Border>
+                <Border Grid.Column="1" Background="#55232D40" CornerRadius="15" Padding="16">
+                    <Grid>
+                        <!-- Music -->
+                        <Grid x:Name="PageMusic">
+                            <StackPanel>
+                                <TextBlock Text="Đang phát" Style="{StaticResource SectionTitle}" />
+                                <Border Background="#A51B2637" CornerRadius="14" Padding="14">
+                                    <StackPanel>
+                                        <TextBlock x:Name="TrackTitle" Text="Chưa có nội dung đang phát" Foreground="#FFF5F7FB" FontSize="17" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                                        <TextBlock x:Name="TrackArtist" Text="Mở Spotify, trình duyệt hoặc trình phát nhạc" Style="{StaticResource MutedText}" Margin="0,5,0,10" />
+                                        <TextBlock x:Name="PlaybackSource" Text="Windows Media Session" Style="{StaticResource MutedText}" />
+                                        <Slider x:Name="SeekSlider" Minimum="0" Maximum="100" Value="0" Margin="0,8,0,2" PreviewMouseLeftButtonUp="SeekSlider_MouseLeftButtonUp" />
+                                        <DockPanel>
+                                            <TextBlock x:Name="MediaPosition" Text="0:00" Style="{StaticResource MutedText}" />
+                                            <TextBlock x:Name="MediaDuration" Text="0:00" Style="{StaticResource MutedText}" DockPanel.Dock="Right" />
+                                        </DockPanel>
+                                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,10,0,0">
+                                            <Button Content="|◀" Width="52" Click="Previous_Click" />
+                                            <Button x:Name="PlayPauseButton" Content="▶ / Ⅱ" Width="74" Click="PlayPause_Click" />
+                                            <Button Content="▶|" Width="52" Click="Next_Click" />
+                                        </StackPanel>
+                                    </StackPanel>
+                                </Border>
+                                <TextBlock Text="Điều khiển qua Windows Media Session. Một số trình phát có thể không cung cấp đủ metadata." Style="{StaticResource MutedText}" TextWrapping="Wrap" Margin="2,12,2,0" />
+                            </StackPanel>
+                        </Grid>
+
+                        <!-- Lyrics -->
+                        <Grid x:Name="PageLyrics" Visibility="Collapsed">
+                            <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                            <StackPanel>
+                                <TextBlock Text="Lời bài hát" Style="{StaticResource SectionTitle}" />
+                                <TextBlock x:Name="LyricsStatus" Text="Tải lời đồng bộ cho bài đang phát." Style="{StaticResource MutedText}" />
+                            </StackPanel>
+                            <ListBox x:Name="LyricsList" Grid.Row="1" Margin="0,8,0,8" />
+                            <Button Grid.Row="2" Content="Tải lời bài hát đồng bộ" HorizontalAlignment="Left" Click="LoadLyrics_Click" />
+                        </Grid>
+
+                        <!-- Focus -->
+                        <Grid x:Name="PageFocus" Visibility="Collapsed">
+                            <StackPanel>
+                                <TextBlock Text="Tập trung" Style="{StaticResource SectionTitle}" />
+                                <Border Background="#A51B2637" CornerRadius="14" Padding="16">
+                                    <StackPanel HorizontalAlignment="Center">
+                                        <TextBlock x:Name="FocusStatus" Text="Phiên làm việc" Style="{StaticResource MutedText}" />
+                                        <TextBlock x:Name="FocusCountdown" Text="25:00" Foreground="#FFF4F7FC" FontSize="42" FontWeight="Light" Margin="0,8,0,12" />
+                                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                                            <Button x:Name="FocusStartButton" Content="Bắt đầu" Width="82" Click="FocusStart_Click" />
+                                            <Button Content="Tạm dừng" Width="82" Click="FocusPause_Click" />
+                                            <Button Content="Đặt lại" Width="74" Click="FocusReset_Click" />
+                                        </StackPanel>
+                                    </StackPanel>
+                                </Border>
+                                <TextBlock Text="Thời lượng phiên" Style="{StaticResource MutedText}" Margin="0,14,0,5" />
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBox x:Name="FocusMinutesInput" Width="70" Text="25" />
+                                    <TextBlock Text="phút tập trung" Style="{StaticResource MutedText}" VerticalAlignment="Center" Margin="8,0" />
+                                    <TextBox x:Name="BreakMinutesInput" Width="60" Text="5" />
+                                    <TextBlock Text="phút nghỉ" Style="{StaticResource MutedText}" VerticalAlignment="Center" Margin="8,0" />
+                                </StackPanel>
+                            </StackPanel>
+                        </Grid>
+
+                        <!-- Water -->
+                        <Grid x:Name="PageWater" Visibility="Collapsed">
+                            <StackPanel>
+                                <TextBlock Text="Theo dõi nước uống" Style="{StaticResource SectionTitle}" />
+                                <Border Background="#A51B2637" CornerRadius="14" Padding="14">
+                                    <StackPanel>
+                                        <TextBlock x:Name="WaterAmount" Text="0 ml" FontSize="28" Foreground="#FFF4F7FC" FontWeight="SemiBold" />
+                                        <TextBlock x:Name="WaterProgressText" Text="Mục tiêu hôm nay: 2.000 ml" Style="{StaticResource MutedText}" Margin="0,4,0,8" />
+                                        <ProgressBar x:Name="WaterProgress" Minimum="0" Maximum="100" Height="7" />
+                                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,12,0,0">
+                                            <Button Content="+150 ml" Tag="150" Click="AddWater_Click" />
+                                            <Button Content="+250 ml" Tag="250" Click="AddWater_Click" />
+                                            <Button Content="+500 ml" Tag="500" Click="AddWater_Click" />
+                                        </StackPanel>
+                                    </StackPanel>
+                                </Border>
+                                <TextBlock Text="Mục tiêu hằng ngày (ml)" Style="{StaticResource MutedText}" Margin="0,13,0,5" />
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBox x:Name="WaterGoalInput" Width="95" Text="2000" />
+                                    <Button Content="Lưu mục tiêu" Click="SaveWaterGoal_Click" />
+                                </StackPanel>
+                                <CheckBox x:Name="WaterReminderCheck" Content="Nhắc mình uống nước mỗi 60 phút" Checked="WaterReminder_Changed" Unchecked="WaterReminder_Changed" />
+                            </StackPanel>
+                        </Grid>
+
+                        <!-- Tasks -->
+                        <Grid x:Name="PageTasks" Visibility="Collapsed">
+                            <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                            <StackPanel>
+                                <TextBlock Text="Công việc" Style="{StaticResource SectionTitle}" />
+                                <DockPanel>
+                                    <Button Content="Thêm" DockPanel.Dock="Right" Click="AddTask_Click" />
+                                    <TextBox x:Name="TaskInput" Text="" ToolTip="Nhập công việc..." />
+                                </DockPanel>
+                                <DatePicker x:Name="TaskDueDate" Margin="0,7,0,0" SelectedDate="{x:Null}" />
+                            </StackPanel>
+                            <ScrollViewer Grid.Row="1" Margin="0,10,0,0" VerticalScrollBarVisibility="Auto">
+                                <StackPanel x:Name="TaskItems" />
+                            </ScrollViewer>
+                            <TextBlock Grid.Row="2" Text="Dữ liệu lưu trên máy này, không cần tài khoản." Style="{StaticResource MutedText}" Margin="0,10,0,0" />
+                        </Grid>
+
+                        <!-- Shelf -->
+                        <Grid x:Name="PageShelf" Visibility="Collapsed">
+                            <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                            <StackPanel>
+                                <TextBlock Text="File Shelf" Style="{StaticResource SectionTitle}" />
+                                <TextBlock Text="Kéo file vào cửa sổ để ghim tạm. File gốc không bị di chuyển." Style="{StaticResource MutedText}" TextWrapping="Wrap" />
+                            </StackPanel>
+                            <ScrollViewer Grid.Row="1" Margin="0,12,0,10" VerticalScrollBarVisibility="Auto">
+                                <StackPanel x:Name="ShelfItems" />
+                            </ScrollViewer>
+                            <Button Grid.Row="2" Content="Chọn file..." HorizontalAlignment="Left" Click="AddFiles_Click" />
+                        </Grid>
+
+                        <!-- System -->
+                        <Grid x:Name="PageSystem" Visibility="Collapsed">
+                            <StackPanel>
+                                <TextBlock Text="Trạng thái hệ thống" Style="{StaticResource SectionTitle}" />
+                                <Border Background="#A51B2637" CornerRadius="14" Padding="14">
+                                    <StackPanel>
+                                        <DockPanel Margin="0,4"><TextBlock Text="Pin" Style="{StaticResource MutedText}"/><TextBlock x:Name="BatteryValue" Text="Đang kiểm tra..." Foreground="#FFF4F7FC" DockPanel.Dock="Right"/></DockPanel>
+                                        <DockPanel Margin="0,4"><TextBlock Text="Mạng" Style="{StaticResource MutedText}"/><TextBlock x:Name="NetworkValue" Text="Đang kiểm tra..." Foreground="#FFF4F7FC" DockPanel.Dock="Right"/></DockPanel>
+                                        <DockPanel Margin="0,4"><TextBlock Text="Caps Lock" Style="{StaticResource MutedText}"/><TextBlock x:Name="CapsValue" Text="—" Foreground="#FFF4F7FC" DockPanel.Dock="Right"/></DockPanel>
+                                        <DockPanel Margin="0,4"><TextBlock Text="Bàn phím của cửa sổ trước" Style="{StaticResource MutedText}"/><TextBlock x:Name="KeyboardValue" Text="—" Foreground="#FFF4F7FC" DockPanel.Dock="Right"/></DockPanel>
+                                    </StackPanel>
+                                </Border>
+                                <TextBlock Text="Điều khiển nhanh" Style="{StaticResource MutedText}" Margin="0,13,0,4" />
+                                <StackPanel Orientation="Horizontal">
+                                    <Button Content="Âm lượng −" Click="VolumeDown_Click" />
+                                    <Button Content="Tắt tiếng" Click="VolumeMute_Click" />
+                                    <Button Content="Âm lượng +" Click="VolumeUp_Click" />
+                                </StackPanel>
+                                <StackPanel Orientation="Horizontal">
+                                    <Button Content="Cài đặt âm thanh" Click="OpenSoundSettings_Click" />
+                                    <Button Content="Cài đặt màn hình" Click="OpenDisplaySettings_Click" />
+                                </StackPanel>
+                                <TextBlock Text="Độ sáng và trạng thái tai nghe phụ thuộc driver/thiết bị; Nexa mở trang cài đặt Windows thay vì dùng vòng lặp thăm dò nặng." Style="{StaticResource MutedText}" TextWrapping="Wrap" Margin="2,10,2,0" />
+                            </StackPanel>
+                        </Grid>
+
+                        <!-- Settings -->
+                        <Grid x:Name="PageSettings" Visibility="Collapsed">
+                            <StackPanel>
+                                <TextBlock Text="Cài đặt" Style="{StaticResource SectionTitle}" />
+                                <CheckBox x:Name="StartupCheck" Content="Khởi động cùng Windows" Checked="Startup_Changed" Unchecked="Startup_Changed" />
+                                <CheckBox x:Name="FullscreenCheck" Content="Tự ẩn khi ứng dụng chạy toàn màn hình" Checked="Fullscreen_Changed" Unchecked="Fullscreen_Changed" />
+                                <TextBlock Text="Giao diện" Style="{StaticResource MutedText}" Margin="0,14,0,5" />
+                                <TextBlock Text="Nền tối bán trong suốt · viền xanh dịu · không có animation chạy liên tục." Foreground="#FFE6ECF6" TextWrapping="Wrap" />
+                                <TextBlock Text="Dữ liệu và thiết lập được lưu tại %LOCALAPPDATA%\NexaIsland. Không có đăng nhập, quảng cáo hoặc phân tích sử dụng." Style="{StaticResource MutedText}" TextWrapping="Wrap" Margin="0,18,0,0" />
+                                <Button Content="Mở thư mục dữ liệu" HorizontalAlignment="Left" Click="OpenDataFolder_Click" Margin="0,12,0,0" />
+                                <Button Content="Thoát Nexa Island" HorizontalAlignment="Left" Click="Quit_Click" />
+                            </StackPanel>
+                        </Grid>
+                    </Grid>
+                </Border>
+            </Grid>
+        </Grid>
+    </Border>
+</Window>

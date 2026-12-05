@@ -1,0 +1,32 @@
+# Nexa Island architecture (interim)
+
+## Current dependency direction
+
+```text
+NexaIsland (WPF / Windows)
+  ├── Services (WinRT media, Win32 interop, storage, LRCLIB)
+  ├── Models (persisted application state)
+  └── references NexaIsland.Core
+
+NexaIsland.Core (.NET 8)
+  └── pure application logic; no WPF or Windows references
+
+NexaIsland.Core.Tests
+  └── tests NexaIsland.Core on Windows and Linux
+```
+
+`NexaIsland.Core` currently contains the LRC parser and immutable lyric-line model. Other domain logic still resides in the WPF project and should be extracted incrementally. The existing `MainWindow.xaml.cs` remains the primary composition/UI class; a full View/ViewModel/module split is not yet complete.
+
+## Persistence
+
+The current release continues to read `%LOCALAPPDATA%\NexaIsland\settings.json` for backward compatibility. `StateStore` normalizes null/invalid collections and basic numeric ranges, writes a flushed temp file, atomically replaces the old file, and retains `settings.json.bak`. Files without `SchemaVersion` are treated as schema 0 and migrated to schema 1 without renaming the existing user data file.
+
+## Platform boundary
+
+Windows-only services remain in `NexaIsland/Services`. `WinInterop` wraps the current P/Invoke calls and falls back safely when an API is unavailable. The application targets `net8.0-windows10.0.19041.0`, `win-x64`, self-contained and single-file. Trimming and invariant globalization remain disabled.
+
+## Build and validation
+
+- Linux CI: `dotnet test` for `NexaIsland.Core.Tests`.
+- Windows CI: publish WPF as self-contained single-file, start the EXE in hidden startup mode for a brief process-liveness smoke test, create portable ZIP and checksums, and compile the Inno Setup installer.
+- Manual desktop QA is still necessary for input/focus behavior, actual DPI transitions, monitor changes, media sessions, shutdown, volume integration and visual quality.

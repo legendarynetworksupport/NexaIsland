@@ -1,0 +1,8 @@
+Nexa Island license decision required.
+
+The repository owner must choose and approve a license before publishing a 1.0 release. Candidate licenses include:
+- MIT: permissive, short, and allows redistribution with attribution/copyright notice.
+- Apache-2.0: permissive with an explicit patent grant and additional notice requirements.
+- GPL-3.0: copyleft; derivative distributions must comply with GPL terms.
+
+No license has been selected by the project owner. Do not treat this file as a software license.

@@ -1,0 +1,957 @@
+using System.Collections.ObjectModel;
+using System.ComponentModel;
+using System.Diagnostics;
+using System.IO;
+using System.Net.NetworkInformation;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Media;
+using System.Windows.Interop;
+using System.Windows.Threading;
+using Microsoft.Win32;
+using NexaIsland.Models;
+using NexaIsland.Core.Lyrics;
+using NexaIsland.Services;
+using WinForms = System.Windows.Forms;
+using DrawingIcon = System.Drawing.Icon;
+
+namespace NexaIsland;
+
+public partial class MainWindow : Window
+{
+    private readonly StateStore _store = new();
+    private readonly LyricsService _lyricsService = new();
+    private readonly MediaSessionService _media = new();
+    private readonly DispatcherTimer _expandTimer;
+    private readonly DispatcherTimer _collapseTimer;
+    private readonly DispatcherTimer _mediaProgressTimer;
+    private readonly DispatcherTimer _notificationTimer;
+    private readonly DispatcherTimer _focusTimer;
+    private readonly DispatcherTimer _reminderTimer;
+    private readonly DispatcherTimer _fullscreenTimer;
+    private readonly DispatcherTimer _lyricsTimer;
+    private readonly DispatcherTimer _systemTimer;
+    private WinForms.NotifyIcon? _tray;
+    private IslandState _state = new();
+    private bool _reallyExit;
+    private bool _hiddenByUser;
+    private bool _hiddenByFullscreen;
+    private bool _expanded;
+    private bool _lyricsLoading;
+    private string _loadedLyricsTrack = "";
+    private IReadOnlyList<LyricLine> _lyricLines = Array.Empty<LyricLine>();
+    private DateTime? _focusEndsAt;
+    private TimeSpan _focusPausedRemaining;
+    private bool _focusIsBreak;
+    private Point _shelfDragStart;
+    private string _currentPage = "Music";
+    private bool _updatingStartupCheck;
+    private bool _loadingState;
+    private bool _notificationActive;
+    private bool _cleanedUp;
+    private int _previousLyricIndex = -1;
+    private CancellationTokenSource? _lyricsCancellation;
+    private string _requestedLyricsTrack = "";
+    private HwndSource? _windowSource;
+    private static readonly SolidColorBrush LyricNormalBrush = CreateFrozenBrush(220, 229, 243);
+    private static readonly SolidColorBrush LyricCurrentBrush = CreateFrozenBrush(151, 180, 255);
+
+    public bool StartHidden { get; set; }
+
+    public MainWindow()
+    {
+        InitializeComponent();
+        _expandTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(120), Priority = DispatcherPriority.Background };
+        _expandTimer.Tick += (_, _) => { _expandTimer.Stop(); SetExpanded(true); };
+        _collapseTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(450), Priority = DispatcherPriority.Background };
+        _collapseTimer.Tick += (_, _) => { _collapseTimer.Stop(); if (!IsMouseOver) SetExpanded(false); };
+        _mediaProgressTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1), Priority = DispatcherPriority.Background };
+        _mediaProgressTimer.Tick += (_, _) => UpdateMediaProgress();
+        _notificationTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(4), Priority = DispatcherPriority.Background };
+        _notificationTimer.Tick += (_, _) =>
+        {
+            _notificationTimer.Stop();
+            _notificationActive = false;
+            CompactStatus.Text = _media.Current.IsPlaying ? $"♫ {Shorten(_media.Current.Title, 30)}" : "Ready · nhẹ và gọn";
+        };
+        _focusTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1), Priority = DispatcherPriority.Background };
+        _focusTimer.Tick += FocusTimer_Tick;
+        _reminderTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(30), Priority = DispatcherPriority.Background };
+        _reminderTimer.Tick += ReminderTimer_Tick;
+        _fullscreenTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(2), Priority = DispatcherPriority.Background };
+        _fullscreenTimer.Tick += FullscreenTimer_Tick;
+        _lyricsTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(500), Priority = DispatcherPriority.Background };
+        _lyricsTimer.Tick += LyricsTimer_Tick;
+        _systemTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(12), Priority = DispatcherPriority.Background };
+        _systemTimer.Tick += (_, _) => UpdateSystemInfo();
+        Closing += Window_Closing;
+        _media.Changed += Media_Changed;
+        SystemEvents.SessionEnding += SystemEvents_SessionEnding;
+        SystemEvents.DisplaySettingsChanged += SystemEvents_DisplaySettingsChanged;
+    }
+
+    private async void Window_Loaded(object sender, RoutedEventArgs e)
+    {
+        _loadingState = true;
+        _state = _store.Load();
+        StartupCheck.IsChecked = _state.StartWithWindows;
+        VersionLabel.Text = $"NEXA  ·  {AppVersion.Display}";
+        FullscreenCheck.IsChecked = _state.HideInFullscreen;
+        WaterReminderCheck.IsChecked = _state.WaterRemindersEnabled;
+        _loadingState = false;
+        FocusMinutesInput.Text = _state.FocusMinutes.ToString();
+        BreakMinutesInput.Text = _state.BreakMinutes.ToString();
+        WaterGoalInput.Text = _state.WaterGoalMl.ToString();
+        _currentPage = IsValidPage(_state.LastPage) ? _state.LastPage : "Music";
+        SetWindowPosition();
+        var windowHandle = new WindowInteropHelper(this).Handle;
+        _windowSource = HwndSource.FromHwnd(windowHandle);
+        _windowSource?.AddHook(WindowMessageHook);
+        InitializeTray();
+        UpdateWaterView();
+        UpdateTaskItems();
+        UpdateShelfItems();
+        UpdateSystemInfo();
+        UpdateReminderTimer();
+        if (_state.HideInFullscreen) _fullscreenTimer.Start();
+        if (StartHidden)
+        {
+            _hiddenByUser = true;
+            Hide();
+            Opacity = 1;
+        }
+        await _media.StartAsync();
+        UpdateMedia(_media.Current);
+    }
+
+    private IntPtr WindowMessageHook(IntPtr hwnd, int message, IntPtr wParam, IntPtr lParam, ref bool handled)
+    {
+        const int WmDpiChanged = 0x02E0;
+        if (message == WmDpiChanged)
+            Dispatcher.BeginInvoke(new Action(SetWindowPosition), DispatcherPriority.Loaded);
+        return IntPtr.Zero;
+    }
+
+    private void SystemEvents_DisplaySettingsChanged(object? sender, EventArgs e)
+    {
+        if (!Dispatcher.HasShutdownStarted)
+            Dispatcher.BeginInvoke(new Action(SetWindowPosition), DispatcherPriority.Loaded);
+    }
+
+    private void SetWindowPosition()
+    {
+        try
+        {
+            var screen = WinForms.Screen.PrimaryScreen;
+            if (screen is null) return;
+            var handle = new WindowInteropHelper(this).Handle;
+            var scale = WinInterop.GetDpiScale(handle);
+            var bounds = screen.WorkingArea;
+            var width = bounds.Width / scale.X;
+            Left = bounds.Left / scale.X + Math.Max(0, (width - Width) / 2);
+            Top = bounds.Top / scale.Y;
+        }
+        catch (Exception ex)
+        {
+            CrashLogger.Write("WindowPosition", ex, "Falling back to WPF primary screen metrics.");
+            Left = Math.Max(0, (SystemParameters.PrimaryScreenWidth - Width) / 2);
+            Top = 0;
+        }
+    }
+
+    private void SetExpanded(bool expanded)
+    {
+        _collapseTimer.Stop();
+        if (_expanded == expanded) return;
+        _expanded = expanded;
+        Width = expanded ? 760 : 460;
+        Height = expanded ? 470 : 66;
+        SetWindowPosition();
+        ExpandedArea.Visibility = expanded ? Visibility.Visible : Visibility.Collapsed;
+        if (expanded) SelectPage(_currentPage);
+        else _mediaProgressTimer.Stop();
+    }
+
+    private void Window_MouseEnter(object sender, MouseEventArgs e)
+    {
+        _collapseTimer.Stop();
+        if (!_expanded)
+        {
+            _expandTimer.Stop();
+            _expandTimer.Start();
+        }
+    }
+
+    private void Window_MouseLeave(object sender, MouseEventArgs e)
+    {
+        _expandTimer.Stop();
+        _collapseTimer.Stop();
+        _collapseTimer.Start();
+    }
+
+    private void Header_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+    {
+        if (e.LeftButton == MouseButtonState.Pressed && e.ClickCount == 1)
+        {
+            try { DragMove(); }
+            catch (InvalidOperationException ex) { CrashLogger.Write("Window", ex, "Window drag could not start."); }
+        }
+    }
+
+    private void ExpandToggle_Click(object sender, RoutedEventArgs e) => SetExpanded(!_expanded);
+    private void Hide_Click(object sender, RoutedEventArgs e)
+    {
+        if (_tray is null)
+        {
+            Notify("Không thể ẩn Nexa Island", "Khay hệ thống không khả dụng; hãy đóng cửa sổ để thoát ứng dụng.");
+            return;
+        }
+        _hiddenByUser = true;
+        Hide();
+    }
+
+    private void Nav_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is Button button && button.Tag is string page) SelectPage(page);
+    }
+
+    private void SelectPage(string page)
+    {
+        if (!IsValidPage(page)) page = "Music";
+        _currentPage = page;
+        _state.LastPage = page;
+        if (IsLoaded) SaveState();
+        PageMusic.Visibility = page == "Music" ? Visibility.Visible : Visibility.Collapsed;
+        PageLyrics.Visibility = page == "Lyrics" ? Visibility.Visible : Visibility.Collapsed;
+        PageFocus.Visibility = page == "Focus" ? Visibility.Visible : Visibility.Collapsed;
+        PageWater.Visibility = page == "Water" ? Visibility.Visible : Visibility.Collapsed;
+        PageTasks.Visibility = page == "Tasks" ? Visibility.Visible : Visibility.Collapsed;
+        PageShelf.Visibility = page == "Shelf" ? Visibility.Visible : Visibility.Collapsed;
+        PageSystem.Visibility = page == "System" ? Visibility.Visible : Visibility.Collapsed;
+        PageSettings.Visibility = page == "Settings" ? Visibility.Visible : Visibility.Collapsed;
+        if (page == "Lyrics" && _lyricLines.Count > 0) _lyricsTimer.Start(); else _lyricsTimer.Stop();
+        if (page == "System") { UpdateSystemInfo(); _systemTimer.Start(); } else _systemTimer.Stop();
+        if (page == "Music") UpdateMedia(_media.Current);
+        if (_expanded && page == "Music" && _media.Current.IsPlaying) _mediaProgressTimer.Start();
+        else _mediaProgressTimer.Stop();
+    }
+
+    private void InitializeTray()
+    {
+        try
+        {
+            using var stream = Application.GetResourceStream(new Uri("pack://application:,,,/Assets/nexa.ico")).Stream;
+            _tray = new WinForms.NotifyIcon
+            {
+                Icon = new DrawingIcon(stream),
+                Text = "Nexa Island",
+                Visible = true
+            };
+            _tray.DoubleClick += (_, _) => ShowFromTray();
+            var menu = new WinForms.ContextMenuStrip();
+            menu.Items.Add("Mở Nexa Island", null, (_, _) => ShowFromTray());
+            var startup = new WinForms.ToolStripMenuItem("Khởi động cùng Windows") { Checked = _state.StartWithWindows, CheckOnClick = true };
+            startup.CheckedChanged += (_, _) => SetStartup(startup.Checked);
+            menu.Items.Add(startup);
+            menu.Items.Add("Thoát", null, (_, _) => QuitApplication());
+            _tray.ContextMenuStrip = menu;
+        }
+        catch (Exception ex)
+        {
+            CrashLogger.Write("Tray", ex, "System tray initialization failed; the island remains usable.");
+        }
+    }
+
+    private void ShowFromTray() => ShowFromActivation();
+
+    public void ShowFromActivation()
+    {
+        if (!Dispatcher.CheckAccess())
+        {
+            Dispatcher.BeginInvoke(new Action(ShowFromActivation));
+            return;
+        }
+
+        _hiddenByUser = false;
+        _hiddenByFullscreen = false;
+        Show();
+        WindowState = WindowState.Normal;
+        Topmost = true;
+        Activate();
+        SetExpanded(false);
+    }
+
+    private void Window_Closing(object? sender, CancelEventArgs e)
+    {
+        if (!_reallyExit && _tray is not null)
+        {
+            e.Cancel = true;
+            Hide();
+            return;
+        }
+        // If tray creation failed, closing the window must still let the user exit.
+        _reallyExit = true;
+        if (_cleanedUp) return;
+        _cleanedUp = true;
+        SaveState();
+        SystemEvents.SessionEnding -= SystemEvents_SessionEnding;
+        SystemEvents.DisplaySettingsChanged -= SystemEvents_DisplaySettingsChanged;
+        _windowSource?.RemoveHook(WindowMessageHook);
+        _windowSource = null;
+        _expandTimer.Stop(); _collapseTimer.Stop(); _focusTimer.Stop(); _reminderTimer.Stop();
+        _fullscreenTimer.Stop(); _lyricsTimer.Stop(); _systemTimer.Stop(); _mediaProgressTimer.Stop(); _notificationTimer.Stop();
+        _lyricsCancellation?.Cancel();
+        _lyricsCancellation?.Dispose();
+        _media.Changed -= Media_Changed;
+        _media.Dispose();
+        if (_tray is not null) { _tray.Visible = false; _tray.Dispose(); _tray = null; }
+    }
+
+    public void PrepareForShutdown() => _reallyExit = true;
+
+    private void QuitApplication()
+    {
+        _reallyExit = true;
+        Close();
+    }
+
+    private void SystemEvents_SessionEnding(object? sender, SessionEndingEventArgs e)
+    {
+        _reallyExit = true;
+        Dispatcher.BeginInvoke(new Action(SaveState));
+    }
+
+    private void SaveState()
+    {
+        try { _store.Save(_state); }
+        catch (Exception ex)
+        {
+            CrashLogger.Write("Storage", ex, "Could not save application state.");
+            if (IsLoaded && IsVisible) Notify("Không lưu được thiết lập", ex.Message);
+        }
+    }
+
+    private void UpdateReminderTimer()
+    {
+        var now = DateTime.Now;
+        var candidates = _state.Tasks
+            .Where(task => !task.IsDone && task.DueAt.HasValue && !task.ReminderShown)
+            .Select(task => task.DueAt!.Value)
+            .ToList();
+
+        var todayWater = _state.WaterEntries.Where(entry => entry.Time.Date == now.Date).Sum(entry => entry.Milliliters);
+        if (_state.WaterRemindersEnabled)
+        {
+            candidates.Add(DateTime.Today.AddDays(1)); // Re-evaluate the daily goal at midnight.
+            if (todayWater < _state.WaterGoalMl)
+            {
+                var nextWater = _state.LastWaterReminder?.AddHours(1) ?? now;
+                if (nextWater < now) nextWater = now;
+                if (!IsInsideWaterWindow(nextWater))
+                    nextWater = GetNextWaterWindowStart(now);
+                candidates.Add(nextWater);
+            }
+        }
+
+        if (candidates.Count == 0)
+        {
+            _reminderTimer.Stop();
+            return;
+        }
+
+        var next = candidates.Min();
+        var delay = next - now;
+        if (delay < TimeSpan.FromSeconds(1)) delay = TimeSpan.FromSeconds(1);
+        if (delay > TimeSpan.FromHours(24)) delay = TimeSpan.FromHours(24);
+        _reminderTimer.Interval = delay;
+        _reminderTimer.Stop();
+        _reminderTimer.Start();
+    }
+
+    private void ReminderTimer_Tick(object? sender, EventArgs e)
+    {
+        var now = DateTime.Now;
+        var changed = false;
+        var dueTasks = _state.Tasks.Where(task => !task.IsDone && !task.ReminderShown &&
+            task.DueAt.HasValue && task.DueAt.Value <= now).ToArray();
+        if (dueTasks.Length > 0)
+        {
+            foreach (var item in dueTasks) item.ReminderShown = true;
+            var names = string.Join(", ", dueTasks.Take(3).Select(item => item.Title));
+            var suffix = dueTasks.Length > 3 ? $" và {dueTasks.Length - 3} việc khác" : string.Empty;
+            Notify($"Có {dueTasks.Length} công việc đến hạn", names + suffix);
+            changed = true;
+        }
+        var todayWater = _state.WaterEntries.Where(entry => entry.Time.Date == now.Date).Sum(entry => entry.Milliliters);
+        if (_state.WaterRemindersEnabled && IsInsideWaterWindow(now) && todayWater < _state.WaterGoalMl &&
+            (!_state.LastWaterReminder.HasValue || now - _state.LastWaterReminder.Value >= TimeSpan.FromHours(1)))
+        {
+            _state.LastWaterReminder = now;
+            Notify("Đến giờ uống nước", "Dành một chút thời gian uống nước nhé.");
+            changed = true;
+        }
+        if (changed) SaveState();
+        UpdateReminderTimer();
+    }
+
+    private bool IsInsideWaterWindow(DateTime time)
+    {
+        var start = _state.WaterReminderStart.TimeOfDay;
+        var end = _state.WaterReminderEnd.TimeOfDay;
+        return start <= end
+            ? time.TimeOfDay >= start && time.TimeOfDay <= end
+            : time.TimeOfDay >= start || time.TimeOfDay <= end;
+    }
+
+    private DateTime GetNextWaterWindowStart(DateTime now)
+    {
+        var startToday = now.Date + _state.WaterReminderStart.TimeOfDay;
+        return startToday > now ? startToday : startToday.AddDays(1);
+    }
+
+    private void Notify(string title, string message)
+    {
+        try
+        {
+            if (_tray is not null)
+            {
+                _tray.BalloonTipTitle = title;
+                _tray.BalloonTipText = message.Length > 180 ? message[..180] : message;
+                _tray.BalloonTipIcon = WinForms.ToolTipIcon.Info;
+                _tray.ShowBalloonTip(3000);
+            }
+        }
+        catch (Exception ex) { CrashLogger.Write("Notification", ex, "Tray balloon notification failed; showing status in the island."); }
+
+        _notificationActive = true;
+        CompactStatus.Text = title;
+        _notificationTimer.Stop();
+        _notificationTimer.Start();
+    }
+
+    // Media controls are event-driven. No recurring media polling runs while idle.
+    private void Media_Changed(object? sender, MediaSnapshot snapshot)
+    {
+        Dispatcher.BeginInvoke(new Action(() => UpdateMedia(snapshot)));
+    }
+
+    private void UpdateMedia(MediaSnapshot snapshot)
+    {
+        TrackTitle.Text = snapshot.Title;
+        TrackArtist.Text = snapshot.Artist;
+        PlaybackSource.Text = string.IsNullOrWhiteSpace(snapshot.Source) ? "Windows Media Session" : snapshot.Source;
+        PlayPauseButton.Content = snapshot.IsPlaying ? "Ⅱ Tạm dừng" : "▶ Phát";
+        var duration = snapshot.Duration.TotalSeconds;
+        SeekSlider.Maximum = duration > 0 ? duration : 100;
+        if (!SeekSlider.IsMouseCaptureWithin)
+            SeekSlider.Value = duration > 0 ? Math.Clamp(snapshot.Position.TotalSeconds, 0, duration) : 0;
+        MediaPosition.Text = FormatTime(snapshot.Position);
+        MediaDuration.Text = duration > 0 ? FormatTime(snapshot.Duration) : "0:00";
+        if (!_notificationActive)
+            CompactStatus.Text = snapshot.IsPlaying ? $"♫ {Shorten(snapshot.Title, 30)}" : "Ready · nhẹ và gọn";
+        if (_expanded && _currentPage == "Music" && snapshot.IsPlaying) _mediaProgressTimer.Start();
+        else _mediaProgressTimer.Stop();
+        var key = snapshot.Title + "|" + snapshot.Artist;
+        if (_lyricsLoading && _requestedLyricsTrack.Length > 0 && _requestedLyricsTrack != key)
+            _lyricsCancellation?.Cancel();
+        if (_loadedLyricsTrack.Length > 0 && _loadedLyricsTrack != key)
+        {
+            _lyricsCancellation?.Cancel();
+            _lyricLines = Array.Empty<LyricLine>();
+            LyricsList.Items.Clear();
+            LyricsStatus.Text = "Bài hát đã thay đổi. Tải lời mới để đồng bộ.";
+            _loadedLyricsTrack = "";
+            _lyricsTimer.Stop();
+        }
+    }
+
+    private void UpdateMediaProgress()
+    {
+        if (!_expanded || _currentPage != "Music" || !_media.Current.IsPlaying)
+        {
+            _mediaProgressTimer.Stop();
+            return;
+        }
+
+        var position = _media.CurrentPosition;
+        var duration = _media.Current.Duration;
+        if (duration > TimeSpan.Zero)
+        {
+            SeekSlider.Maximum = duration.TotalSeconds;
+            if (!SeekSlider.IsMouseCaptureWithin)
+                SeekSlider.Value = Math.Clamp(position.TotalSeconds, 0, duration.TotalSeconds);
+        }
+        MediaPosition.Text = FormatTime(position);
+    }
+
+    private static string FormatTime(TimeSpan time) => $"{(int)time.TotalMinutes}:{Math.Max(0, time.Seconds):00}";
+    private static string Shorten(string value, int max) => value.Length <= max ? value : value[..(max - 1)] + "…";
+    private async void PlayPause_Click(object sender, RoutedEventArgs e) => await _media.TogglePlayPauseAsync();
+    private async void Previous_Click(object sender, RoutedEventArgs e) => await _media.PreviousAsync();
+    private async void Next_Click(object sender, RoutedEventArgs e) => await _media.NextAsync();
+    private async void SeekSlider_MouseLeftButtonUp(object sender, MouseButtonEventArgs e)
+    {
+        if (SeekSlider.Maximum > 0) await _media.SeekAsync(TimeSpan.FromSeconds(SeekSlider.Value));
+    }
+
+    private async void LoadLyrics_Click(object sender, RoutedEventArgs e)
+    {
+        if (_lyricsLoading) return;
+        var snapshot = _media.Current;
+        if (snapshot.Title == "Chưa có nội dung đang phát" || string.IsNullOrWhiteSpace(snapshot.Title))
+        {
+            LyricsStatus.Text = "Chưa phát bài hát nào.";
+            return;
+        }
+        _lyricsLoading = true;
+        _requestedLyricsTrack = snapshot.Title + "|" + snapshot.Artist;
+        LyricsStatus.Text = "Đang tìm lời bài hát trên LRCLIB…";
+        try
+        {
+            _lyricsCancellation?.Cancel();
+            _lyricsCancellation?.Dispose();
+            _lyricsCancellation = new CancellationTokenSource(TimeSpan.FromSeconds(12));
+            var results = await _lyricsService.GetSyncedLyricsAsync(snapshot.Title, snapshot.Artist,
+                _lyricsCancellation.Token, snapshot.Duration, snapshot.Album);
+            var latest = _media.Current;
+            if (!string.Equals(snapshot.Title + "|" + snapshot.Artist, latest.Title + "|" + latest.Artist, StringComparison.Ordinal))
+            {
+                LyricsStatus.Text = "Bài hát đã thay đổi trong lúc tải. Hãy tải lời cho bài hiện tại.";
+                return;
+            }
+            _lyricLines = results;
+            _loadedLyricsTrack = snapshot.Title + "|" + snapshot.Artist;
+            LyricsList.Items.Clear();
+            _previousLyricIndex = -1;
+            foreach (var line in results)
+            {
+                var item = new TextBlock { Text = line.Text, Foreground = LyricNormalBrush, FontSize = 13, Margin = new Thickness(5, 5, 5, 5), TextWrapping = TextWrapping.Wrap };
+                LyricsList.Items.Add(item);
+            }
+            LyricsStatus.Text = results.Count == 0 ? "Không tìm thấy lời đồng bộ cho bài này." : $"Đã tải {results.Count} dòng lời đồng bộ · LRCLIB";
+            if (results.Count > 0 && PageLyrics.Visibility == Visibility.Visible)
+            {
+                _lyricsTimer.Start();
+                UpdateLyricsHighlight();
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            LyricsStatus.Text = "Đã hủy yêu cầu tải lời bài hát.";
+        }
+        catch (HttpRequestException ex)
+        {
+            LyricsStatus.Text = "Không kết nối được LRCLIB. Kiểm tra mạng rồi thử lại.";
+            CrashLogger.Write("Lyrics", ex);
+        }
+        catch (Exception ex)
+        {
+            LyricsStatus.Text = "Không tải được lời bài hát. Hãy thử lại.";
+            CrashLogger.Write("Lyrics", ex);
+        }
+        finally
+        {
+            _lyricsLoading = false;
+            _requestedLyricsTrack = "";
+        }
+    }
+
+    private void LyricsTimer_Tick(object? sender, EventArgs e) => UpdateLyricsHighlight();
+    private void UpdateLyricsHighlight()
+    {
+        if (_lyricLines.Count == 0) return;
+        var position = _media.CurrentPosition;
+        var low = 0;
+        var high = _lyricLines.Count - 1;
+        var index = -1;
+        while (low <= high)
+        {
+            var middle = low + ((high - low) / 2);
+            if (_lyricLines[middle].Time <= position)
+            {
+                index = middle;
+                low = middle + 1;
+            }
+            else high = middle - 1;
+        }
+        if (index < 0 || index >= LyricsList.Items.Count || index == _previousLyricIndex) return;
+        if (_previousLyricIndex >= 0 && _previousLyricIndex < LyricsList.Items.Count &&
+            LyricsList.Items[_previousLyricIndex] is TextBlock previous)
+        {
+            previous.Foreground = LyricNormalBrush;
+            previous.FontWeight = FontWeights.Normal;
+        }
+        if (LyricsList.Items[index] is TextBlock current)
+        {
+            current.Foreground = LyricCurrentBrush;
+            current.FontWeight = FontWeights.SemiBold;
+        }
+        _previousLyricIndex = index;
+        LyricsList.ScrollIntoView(LyricsList.Items[index]);
+    }
+
+    // Focus timer only ticks while an actual session is running.
+    private void FocusStart_Click(object sender, RoutedEventArgs e)
+    {
+        if (_focusEndsAt.HasValue) return;
+        if (_focusPausedRemaining > TimeSpan.Zero) _focusEndsAt = DateTime.Now + _focusPausedRemaining;
+        else
+        {
+            var focus = ParseMinutes(FocusMinutesInput.Text, 25);
+            var rest = ParseMinutes(BreakMinutesInput.Text, 5);
+            _state.FocusMinutes = focus; _state.BreakMinutes = rest; SaveState();
+            _focusIsBreak = false;
+            _focusEndsAt = DateTime.Now.AddMinutes(focus);
+        }
+        FocusStatus.Text = _focusIsBreak ? "Thời gian nghỉ" : "Đang tập trung";
+        _focusTimer.Start();
+        UpdateFocusCountdown();
+    }
+
+    private void FocusPause_Click(object sender, RoutedEventArgs e)
+    {
+        if (_focusEndsAt.HasValue) _focusPausedRemaining = _focusEndsAt.Value - DateTime.Now;
+        _focusEndsAt = null;
+        _focusTimer.Stop();
+        FocusStatus.Text = "Đã tạm dừng";
+        UpdateFocusCountdown();
+    }
+
+    private void FocusReset_Click(object sender, RoutedEventArgs e)
+    {
+        _focusTimer.Stop(); _focusEndsAt = null; _focusPausedRemaining = TimeSpan.Zero; _focusIsBreak = false;
+        FocusStatus.Text = "Phiên làm việc";
+        FocusCountdown.Text = $"{ParseMinutes(FocusMinutesInput.Text, 25):00}:00";
+    }
+
+    private void FocusTimer_Tick(object? sender, EventArgs e)
+    {
+        if (!_focusEndsAt.HasValue) { _focusTimer.Stop(); return; }
+        if (_focusEndsAt.Value <= DateTime.Now)
+        {
+            _focusTimer.Stop(); _focusEndsAt = null; _focusPausedRemaining = TimeSpan.Zero;
+            if (!_focusIsBreak)
+            {
+                _focusIsBreak = true;
+                FocusStatus.Text = "Đến giờ nghỉ";
+                Notify("Hoàn thành phiên tập trung", "Bạn có thể nghỉ ngắn trước phiên tiếp theo.");
+                _focusEndsAt = DateTime.Now.AddMinutes(ParseMinutes(BreakMinutesInput.Text, 5));
+                _focusTimer.Start();
+            }
+            else
+            {
+                _focusIsBreak = false;
+                FocusStatus.Text = "Đã hoàn thành chu kỳ";
+                Notify("Kết thúc thời gian nghỉ", "Sẵn sàng bắt đầu phiên tập trung tiếp theo.");
+            }
+        }
+        UpdateFocusCountdown();
+    }
+
+    private void UpdateFocusCountdown()
+    {
+        var remaining = _focusEndsAt.HasValue ? _focusEndsAt.Value - DateTime.Now : _focusPausedRemaining;
+        if (!_focusEndsAt.HasValue && remaining <= TimeSpan.Zero) remaining = TimeSpan.FromMinutes(ParseMinutes(FocusMinutesInput.Text, 25));
+        if (remaining < TimeSpan.Zero) remaining = TimeSpan.Zero;
+        FocusCountdown.Text = $"{(int)remaining.TotalMinutes:00}:{remaining.Seconds:00}";
+    }
+
+    private static int ParseMinutes(string value, int fallback)
+        => int.TryParse(value, out var n) ? Math.Clamp(n, 1, 180) : fallback;
+
+    private static SolidColorBrush CreateFrozenBrush(byte red, byte green, byte blue)
+    {
+        var brush = new SolidColorBrush(Color.FromRgb(red, green, blue));
+        brush.Freeze();
+        return brush;
+    }
+
+    // Water tracking: records are local and grouped by local calendar day.
+    private void AddWater_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is Button button && int.TryParse(button.Tag?.ToString(), out var amount) && amount is >= 50 and <= 2000)
+        {
+            _state.WaterEntries.Add(new WaterEntry { Time = DateTime.Now, Milliliters = amount });
+            _state.WaterEntries.RemoveAll(entry => entry.Time < DateTime.Now.AddDays(-365));
+            SaveState(); UpdateWaterView(); UpdateReminderTimer();
+        }
+    }
+
+    private void SaveWaterGoal_Click(object sender, RoutedEventArgs e)
+    {
+        _state.WaterGoalMl = int.TryParse(WaterGoalInput.Text, out var goal) ? Math.Clamp(goal, 250, 10000) : 2000;
+        WaterGoalInput.Text = _state.WaterGoalMl.ToString();
+        SaveState(); UpdateWaterView(); UpdateReminderTimer();
+    }
+
+    private void WaterReminder_Changed(object sender, RoutedEventArgs e)
+    {
+        if (!IsLoaded || _loadingState) return;
+        _state.WaterRemindersEnabled = WaterReminderCheck.IsChecked == true;
+        if (_state.WaterRemindersEnabled && !_state.LastWaterReminder.HasValue) _state.LastWaterReminder = DateTime.Now;
+        SaveState(); UpdateReminderTimer();
+    }
+
+    private void UpdateWaterView()
+    {
+        var total = _state.WaterEntries.Where(x => x.Time.Date == DateTime.Today).Sum(x => x.Milliliters);
+        WaterAmount.Text = $"{total:N0} ml";
+        WaterProgressText.Text = $"Mục tiêu hôm nay: {_state.WaterGoalMl:N0} ml · {Math.Min(100, (int)(100.0 * total / Math.Max(1, _state.WaterGoalMl)))}%";
+        WaterProgress.Value = Math.Min(100, 100.0 * total / Math.Max(1, _state.WaterGoalMl));
+        if (WaterGoalInput is not null) WaterGoalInput.Text = _state.WaterGoalMl.ToString();
+    }
+
+    // Tasks with optional due-date notifications.
+    private void AddTask_Click(object sender, RoutedEventArgs e)
+    {
+        var title = TaskInput.Text.Trim();
+        if (title.Length == 0) return;
+        DateTime? due = TaskDueDate.SelectedDate?.Date.AddHours(17);
+        _state.Tasks.Insert(0, new IslandTask { Title = title, DueAt = due });
+        TaskInput.Clear(); TaskDueDate.SelectedDate = null;
+        SaveState(); UpdateTaskItems(); UpdateReminderTimer();
+    }
+
+    private void UpdateTaskItems()
+    {
+        TaskItems.Children.Clear();
+        foreach (var task in _state.Tasks)
+        {
+            var row = new DockPanel { Margin = new Thickness(0, 3, 0, 3), LastChildFill = false };
+            var remove = new Button { Content = "×", Width = 32, Padding = new Thickness(5, 4, 5, 4), Tag = task.Id, ToolTip = "Xóa công việc" };
+            remove.Click += RemoveTask_Click;
+            DockPanel.SetDock(remove, Dock.Right);
+            row.Children.Add(remove);
+            var check = new CheckBox { Content = new TextBlock { Text = task.Title, TextWrapping = TextWrapping.Wrap }, IsChecked = task.IsDone, Foreground = new SolidColorBrush(Color.FromRgb(236, 241, 249)), VerticalAlignment = VerticalAlignment.Center, Tag = task.Id };
+            check.Checked += TaskCheck_Changed; check.Unchecked += TaskCheck_Changed;
+            row.Children.Add(check);
+            if (task.DueAt.HasValue)
+            {
+                var due = new TextBlock { Text = task.DueAt.Value.ToString("dd/MM HH:mm"), Foreground = new SolidColorBrush(Color.FromRgb(145, 162, 190)), FontSize = 10, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 0, 0, 0) };
+                DockPanel.SetDock(due, Dock.Right); row.Children.Add(due);
+            }
+            var card = new Border { Background = new SolidColorBrush(Color.FromArgb(110, 32, 43, 61)), CornerRadius = new CornerRadius(9), Padding = new Thickness(8, 3, 5, 3), Child = row };
+            TaskItems.Children.Add(card);
+        }
+        if (_state.Tasks.Count == 0) TaskItems.Children.Add(new TextBlock { Text = "Chưa có công việc. Thêm một việc nhỏ để bắt đầu.", Foreground = new SolidColorBrush(Color.FromRgb(154, 169, 193)), Margin = new Thickness(3, 12, 0, 0), TextWrapping = TextWrapping.Wrap });
+    }
+
+    private void TaskCheck_Changed(object sender, RoutedEventArgs e)
+    {
+        if (sender is CheckBox check && check.Tag is Guid id)
+        {
+            var task = _state.Tasks.FirstOrDefault(x => x.Id == id);
+            if (task is not null) { task.IsDone = check.IsChecked == true; SaveState(); UpdateTaskItems(); UpdateReminderTimer(); }
+        }
+    }
+
+    private void RemoveTask_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is Button button && button.Tag is Guid id)
+        {
+            _state.Tasks.RemoveAll(x => x.Id == id); SaveState(); UpdateTaskItems(); UpdateReminderTimer();
+        }
+    }
+
+    // File shelf stores paths only; it never copies or moves the source files.
+    private void AddFiles_Click(object sender, RoutedEventArgs e)
+    {
+        var dialog = new OpenFileDialog { Multiselect = true, Title = "Chọn file để ghim vào File Shelf" };
+        if (dialog.ShowDialog() == true) AddShelfFiles(dialog.FileNames);
+    }
+
+    private void Window_DragOver(object sender, DragEventArgs e)
+    {
+        e.Effects = e.Data.GetDataPresent(DataFormats.FileDrop) ? DragDropEffects.Copy : DragDropEffects.None;
+        e.Handled = true;
+    }
+
+    private void Window_Drop(object sender, DragEventArgs e)
+    {
+        if (e.Data.GetData(DataFormats.FileDrop) is string[] files) AddShelfFiles(files);
+    }
+
+    private void AddShelfFiles(IEnumerable<string> files)
+    {
+        foreach (var file in files.Where(File.Exists))
+            if (!_state.ShelfFiles.Contains(file, StringComparer.OrdinalIgnoreCase)) _state.ShelfFiles.Insert(0, file);
+        SaveState(); UpdateShelfItems();
+    }
+
+    private void UpdateShelfItems()
+    {
+        ShelfItems.Children.Clear();
+        foreach (var path in _state.ShelfFiles.ToArray())
+        {
+            var row = new DockPanel { LastChildFill = true };
+            var remove = new Button { Content = "×", Width = 30, Tag = path, Padding = new Thickness(4), ToolTip = "Bỏ khỏi shelf" };
+            remove.Click += RemoveShelf_Click;
+            DockPanel.SetDock(remove, Dock.Right); row.Children.Add(remove);
+            var open = new Button { Content = "Mở", Tag = path, Margin = new Thickness(3), Padding = new Thickness(8, 5, 8, 5) };
+            open.Click += OpenShelf_Click;
+            DockPanel.SetDock(open, Dock.Right); row.Children.Add(open);
+            var label = new TextBlock { Text = Path.GetFileName(path), Foreground = new SolidColorBrush(Color.FromRgb(228, 235, 246)), VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis, ToolTip = path, Margin = new Thickness(7, 0, 5, 0) };
+            row.Children.Add(label);
+            var card = new Border { Background = new SolidColorBrush(Color.FromArgb(110, 32, 43, 61)), CornerRadius = new CornerRadius(9), Padding = new Thickness(4), Margin = new Thickness(0, 3, 0, 3), Child = row, Tag = path };
+            card.PreviewMouseLeftButtonDown += ShelfCard_MouseDown;
+            card.PreviewMouseMove += ShelfCard_MouseMove;
+            ShelfItems.Children.Add(card);
+        }
+        if (_state.ShelfFiles.Count == 0) ShelfItems.Children.Add(new TextBlock { Text = "Thả file vào cửa sổ này hoặc chọn file để ghim.", Foreground = new SolidColorBrush(Color.FromRgb(154, 169, 193)), Margin = new Thickness(3, 12, 0, 0), TextWrapping = TextWrapping.Wrap });
+    }
+
+    private void ShelfCard_MouseDown(object sender, MouseButtonEventArgs e) => _shelfDragStart = e.GetPosition(null);
+    private void ShelfCard_MouseMove(object sender, MouseEventArgs e)
+    {
+        if (e.LeftButton != MouseButtonState.Pressed || sender is not Border border || border.Tag is not string path) return;
+        var current = e.GetPosition(null);
+        if (Math.Abs(current.X - _shelfDragStart.X) < SystemParameters.MinimumHorizontalDragDistance && Math.Abs(current.Y - _shelfDragStart.Y) < SystemParameters.MinimumVerticalDragDistance) return;
+        if (File.Exists(path)) DragDrop.DoDragDrop(border, new DataObject(DataFormats.FileDrop, new[] { path }), DragDropEffects.Copy);
+    }
+
+    private void OpenShelf_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button button || button.Tag is not string path) return;
+        try
+        {
+            if (!File.Exists(path) && !Directory.Exists(path))
+            {
+                Notify("Không tìm thấy mục File Shelf", "Đường dẫn có thể đã bị di chuyển hoặc xóa.");
+                return;
+            }
+
+            var extension = Path.GetExtension(path);
+            var executableExtensions = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+                { ".exe", ".bat", ".cmd", ".ps1", ".vbs", ".js", ".msi", ".lnk", ".scr", ".com" };
+            if (executableExtensions.Contains(extension))
+            {
+                var answer = MessageBox.Show(
+                    $"Bạn sắp mở một tệp có thể thực thi:\n\n{path}\n\nChỉ tiếp tục nếu bạn tin tưởng tệp này.",
+                    "Xác nhận mở tệp", MessageBoxButton.YesNo, MessageBoxImage.Warning);
+                if (answer != MessageBoxResult.Yes) return;
+            }
+
+            Process.Start(new ProcessStartInfo(path) { UseShellExecute = true });
+        }
+        catch (Exception ex)
+        {
+            CrashLogger.Write("FileShelf", ex, $"Could not open shelf item: {Path.GetFileName(path)}");
+            Notify("Không mở được tệp", ex.Message);
+        }
+    }
+
+    private void RemoveShelf_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is Button button && button.Tag is string path) { _state.ShelfFiles.Remove(path); SaveState(); UpdateShelfItems(); }
+    }
+
+    // Windows status / quick actions. System page refreshes only while it is open.
+    private void UpdateSystemInfo()
+    {
+        try
+        {
+            if (WinInterop.GetSystemPowerStatus(out var status))
+            {
+                var percent = status.BatteryLifePercent == 255 ? "Không có pin" : $"{status.BatteryLifePercent}%";
+                var charging = status.ACLineStatus == 1 ? " · đang cắm sạc" : "";
+                BatteryValue.Text = percent + charging;
+            }
+            else BatteryValue.Text = "Không khả dụng";
+        }
+        catch (Exception ex) { CrashLogger.Write("SystemInfo", ex, "Could not query power status."); BatteryValue.Text = "Không khả dụng"; }
+        try { NetworkValue.Text = NetworkInterface.GetIsNetworkAvailable() ? "Có kết nối mạng" : "Ngoại tuyến"; }
+        catch (Exception ex) { CrashLogger.Write("SystemInfo", ex, "Could not query network availability."); NetworkValue.Text = "Không khả dụng"; }
+        try { CapsValue.Text = WinInterop.IsCapsLockOn() ? "Bật" : "Tắt"; }
+        catch (Exception ex) { CrashLogger.Write("SystemInfo", ex, "Could not query Caps Lock."); CapsValue.Text = "Không khả dụng"; }
+        KeyboardValue.Text = WinInterop.GetForegroundKeyboardLanguage();
+    }
+
+    private void VolumeUp_Click(object sender, RoutedEventArgs e) => WinInterop.VolumeUp();
+    private void VolumeDown_Click(object sender, RoutedEventArgs e) => WinInterop.VolumeDown();
+    private void VolumeMute_Click(object sender, RoutedEventArgs e) => WinInterop.VolumeMute();
+    private static void OpenSettingsUri(string uri)
+    {
+        try { Process.Start(new ProcessStartInfo(uri) { UseShellExecute = true }); }
+        catch (Exception ex) { CrashLogger.Write("Settings", ex, $"Could not open {uri}."); }
+    }
+    private void OpenSoundSettings_Click(object sender, RoutedEventArgs e) => OpenSettingsUri("ms-settings:sound");
+    private void OpenDisplaySettings_Click(object sender, RoutedEventArgs e) => OpenSettingsUri("ms-settings:display");
+
+    // Preferences / Windows integration.
+    private void Startup_Changed(object sender, RoutedEventArgs e)
+    {
+        if (!IsLoaded || _loadingState || _updatingStartupCheck) return;
+        SetStartup(StartupCheck.IsChecked == true);
+    }
+
+    private void SetStartup(bool enabled)
+    {
+        try
+        {
+            using var key = Registry.CurrentUser.CreateSubKey(@"Software\Microsoft\Windows\CurrentVersion\Run");
+            var executable = Environment.ProcessPath;
+            if (enabled && !string.IsNullOrWhiteSpace(executable))
+                key?.SetValue("NexaIsland", $"\"{executable}\" --startup");
+            else key?.DeleteValue("NexaIsland", false);
+            _state.StartWithWindows = enabled;
+            _updatingStartupCheck = true;
+            StartupCheck.IsChecked = enabled;
+            _updatingStartupCheck = false;
+            SaveState();
+            if (_tray?.ContextMenuStrip?.Items.Count > 1 && _tray.ContextMenuStrip.Items[1] is WinForms.ToolStripMenuItem item) item.Checked = enabled;
+        }
+        catch (Exception ex)
+        {
+            _updatingStartupCheck = true;
+            StartupCheck.IsChecked = _state.StartWithWindows;
+            _updatingStartupCheck = false;
+            CrashLogger.Write("Startup", ex);
+            Notify("Không đổi được tùy chọn khởi động", ex.Message);
+        }
+    }
+
+    private void Fullscreen_Changed(object sender, RoutedEventArgs e)
+    {
+        if (!IsLoaded || _loadingState) return;
+        _state.HideInFullscreen = FullscreenCheck.IsChecked == true;
+        if (_state.HideInFullscreen) _fullscreenTimer.Start(); else _fullscreenTimer.Stop();
+        SaveState();
+    }
+
+    private void FullscreenTimer_Tick(object? sender, EventArgs e)
+    {
+        if (!_state.HideInFullscreen) return;
+        var fullscreen = WinInterop.IsForegroundFullscreen();
+        if (fullscreen && IsVisible)
+        {
+            _hiddenByFullscreen = true;
+            Hide();
+        }
+        else if (!fullscreen && _hiddenByFullscreen && !_hiddenByUser && !IsVisible)
+        {
+            _hiddenByFullscreen = false;
+            Show();
+            Topmost = true;
+        }
+    }
+
+    private void OpenDataFolder_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            var path = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "NexaIsland");
+            Directory.CreateDirectory(path);
+            Process.Start(new ProcessStartInfo(path) { UseShellExecute = true });
+        }
+        catch (Exception ex)
+        {
+            CrashLogger.Write("DataFolder", ex);
+            Notify("Không mở được thư mục dữ liệu", ex.Message);
+        }
+    }
+
+    private static bool IsValidPage(string? page) => page is "Music" or "Lyrics" or "Focus" or "Water" or "Tasks" or "Shelf" or "System" or "Settings";
+
+    private void Quit_Click(object sender, RoutedEventArgs e) => QuitApplication();
+}

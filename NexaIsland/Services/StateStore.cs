@@ -1,0 +1,155 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using NexaIsland.Models;
+
+namespace NexaIsland.Services;
+
+public sealed class StateStore
+{
+    private const int CurrentSchemaVersion = 1;
+    private readonly string _directory = Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "NexaIsland");
+    private readonly string _file;
+    private readonly string _backupFile;
+    private readonly JsonSerializerOptions _options = new()
+    {
+        WriteIndented = true,
+        DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull
+    };
+
+    public StateStore()
+    {
+        Directory.CreateDirectory(_directory);
+        _file = Path.Combine(_directory, "settings.json");
+        _backupFile = _file + ".bak";
+    }
+
+    public IslandState Load()
+    {
+        var loadedFromBackup = false;
+        var state = TryLoad(_file, out var primaryError);
+        if (state is null && File.Exists(_backupFile))
+        {
+            state = TryLoad(_backupFile, out var backupError);
+            loadedFromBackup = state is not null;
+            if (state is null && backupError is not null)
+                CrashLogger.Write("Storage", backupError, "Backup settings could not be read.");
+        }
+
+        if (primaryError is not null)
+        {
+            PreserveCorruptFile();
+            CrashLogger.Write("Storage", primaryError, loadedFromBackup
+                ? "Restored settings from the .bak copy."
+                : "Could not read settings; using defaults.");
+        }
+
+        if (state is null) state = new IslandState();
+        if (loadedFromBackup)
+        {
+            try { File.Copy(_backupFile, _file, overwrite: true); }
+            catch (Exception ex) { CrashLogger.Write("Storage", ex, "Could not restore the backup to settings.json."); }
+        }
+        Normalize(state);
+        if (state.SchemaVersion < CurrentSchemaVersion)
+        {
+            // Version 0.1.0 did not include a schema marker. Its fields remain compatible.
+            state.SchemaVersion = CurrentSchemaVersion;
+            try { Save(state); }
+            catch (Exception ex) { CrashLogger.Write("Storage", ex, "Could not write migrated settings; continuing in memory."); }
+        }
+
+        return state;
+    }
+
+    public void Save(IslandState state)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+        Directory.CreateDirectory(_directory);
+        Normalize(state);
+        state.SchemaVersion = CurrentSchemaVersion;
+
+        var temporaryFile = _file + ".tmp";
+        try
+        {
+            var json = JsonSerializer.Serialize(state, _options);
+            using (var stream = new FileStream(temporaryFile, FileMode.Create, FileAccess.Write, FileShare.None))
+            using (var writer = new StreamWriter(stream))
+            {
+                writer.Write(json);
+                writer.Flush();
+                stream.Flush(flushToDisk: true);
+            }
+
+            if (File.Exists(_file))
+            {
+                // The .bak is replaced only after the new JSON has been fully written.
+                File.Replace(temporaryFile, _file, _backupFile, ignoreMetadataErrors: true);
+            }
+            else
+            {
+                File.Move(temporaryFile, _file);
+            }
+        }
+        catch
+        {
+            TryDelete(temporaryFile);
+            throw;
+        }
+    }
+
+    private IslandState? TryLoad(string path, out Exception? error)
+    {
+        error = null;
+        if (!File.Exists(path)) return null;
+
+        try
+        {
+            using var stream = File.OpenRead(path);
+            return JsonSerializer.Deserialize<IslandState>(stream, _options);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException or NotSupportedException)
+        {
+            error = ex;
+            return null;
+        }
+    }
+
+    private static void Normalize(IslandState state)
+    {
+        state.WaterEntries ??= [];
+        state.Tasks ??= [];
+        state.ShelfFiles ??= [];
+        state.WaterGoalMl = Math.Clamp(state.WaterGoalMl, 250, 10000);
+        state.WaterBottleMl = Math.Clamp(state.WaterBottleMl, 50, 2000);
+        state.FocusMinutes = Math.Clamp(state.FocusMinutes, 1, 180);
+        state.BreakMinutes = Math.Clamp(state.BreakMinutes, 1, 180);
+        state.ShelfFiles = state.ShelfFiles.Where(path => !string.IsNullOrWhiteSpace(path))
+            .Distinct(StringComparer.OrdinalIgnoreCase).Take(50).ToList();
+        state.WaterEntries = state.WaterEntries.Where(entry => entry is not null && entry.Milliliters > 0)
+            .OrderBy(entry => entry.Time).ToList();
+        state.Tasks = state.Tasks.Where(task => task is not null && !string.IsNullOrWhiteSpace(task.Title)).ToList();
+    }
+
+    private void PreserveCorruptFile()
+    {
+        try
+        {
+            if (File.Exists(_file))
+            {
+                var corruptPath = _file + ".corrupt-" + DateTime.Now.ToString("yyyyMMddHHmmssfff");
+                File.Copy(_file, corruptPath, overwrite: false);
+            }
+        }
+        catch (Exception ex)
+        {
+            CrashLogger.Write("Storage", ex, "Could not preserve the corrupt settings file.");
+        }
+    }
+
+    private static void TryDelete(string path)
+    {
+        try { if (File.Exists(path)) File.Delete(path); }
+        catch (Exception ex) { CrashLogger.Write("Storage", ex, "Could not delete a temporary settings file."); }
+    }
+}
