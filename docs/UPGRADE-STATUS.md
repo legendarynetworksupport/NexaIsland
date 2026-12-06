@@ -1,6 +1,6 @@
 # Upgrade status against the supplied 1.0 specification
 
-This file distinguishes source changes from runtime verification. The current package is an intermediate **0.6.0 development increment**, not the completed 1.0 product.
+This file distinguishes source changes from runtime verification. The 0.7.0 development increment builds on the completed 0.6.0 Core extraction; it is still an intermediate step toward 1.0.
 
 | Item | Status | What is present / what remains |
 |---|---|---|
@@ -14,7 +14,7 @@ This file distinguishes source changes from runtime verification. The current pa
 | B08 | Partially implemented | Hover-intent delays and last-page retention; animated morph, pinning and popup/focus-aware collapse are missing. |
 | B09 | Partially implemented | Basic file-drop support exists; collapsed-pill drag-enter expansion and transition to Shelf are missing. |
 | B10 | Partially implemented | UTC Focus deadlines persist and restore after restart; pause/resume, focus-to-break transitions and completed-session count are covered by Core tests. Detailed statistics and sounds remain. |
-| B11 | Core services and tests added; UI CI pending | Water model and operations now live in Core; add/prune, undo latest, daily totals, progress and seven-day history use tested Core operations. Bottle presets and a graphical history chart remain. |
+| B11 | Core and UI improved; Windows QA pending | Water operations remain in tested Core services. The UI now supports a saved personal-bottle amount, editable reminder window, 30/45/60/90/120-minute intervals, overnight windows and goal-aware scheduling. A graphical history chart and manual Windows notification QA remain. |
 | B12 | Core services and tests added; UI CI pending | Task models and collection rules now live in Core; add/complete/delete/edit, due-time entry, All/Open/Done filtering, quick date/time tokens and daily/weekly/monthly recurrence use the same tested Core operations. |
 | B13 | Improved | File and folder paths are supported; executable/script confirmation remains; path checks and shell launching run away from the WPF dispatcher to avoid UI freezes on slow UNC targets. Shell icons and cancellable UNC resolution remain. |
 | B14 | Partially implemented | Basic battery/network/Caps Lock display and keyboard volume shortcuts; Core Audio endpoint volume and event-driven power/network updates are missing. |
@@ -22,7 +22,7 @@ This file distinguishes source changes from runtime verification. The current pa
 | B16 | Partially implemented | LRC parser and fullscreen policy moved to Core; `MainWindow.xaml.cs` remains a large monolith and there is no full ViewModel/module architecture. |
 | B17 | Partially implemented | Existing settings controls retained; full vi/en localization, themes, global hotkeys, accessibility and visual polish are missing. |
 | B18 | Partially implemented | Timed pill status and tray balloon fallback; notification queue, quiet hours and Windows toast backend are missing. |
-| B19 | Partially implemented; CI verified | Main-branch GitHub Actions run #29 passed .NET 10 Core tests, Windows publish, selected format checks, process smoke test, Inno Setup compilation and artifact upload; the updated recurrence branch still requires its own green CI run. Coverage reporting, signing and full release/tag QA remain. |
+| B19 | Build/package CI verified; release validation remains | Main-branch workflow run [47518562010](https://github.com/legendarynetworksupport/NexaIsland/actions/runs/47518562010) passed Core tests, Windows publish, selected format checks, single-instance smoke test, Inno Setup compilation and artifact upload. Coverage reporting, signing and full release/tag QA remain. |
 | B20 | Partially implemented | Startup checkbox re-entry guard, `--startup`, DPI/display handling and `ShowInTaskbar=False`; explicit extended styles and focus-stealing QA remain. |
 
 ## Verification performed
