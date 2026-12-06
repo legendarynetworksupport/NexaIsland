@@ -58,7 +58,6 @@ public partial class MainWindow : Window
     private Guid? _editingTaskId;
     private string _loadedLyricsTrack = "";
     private IReadOnlyList<LyricLine> _lyricLines = Array.Empty<LyricLine>();
-    private IReadOnlyList<string> _plainLyricLines = Array.Empty<string>();
 
     private WpfPoint _shelfDragStart;
     private string _currentPage = "Music";
@@ -559,7 +558,6 @@ public partial class MainWindow : Window
         {
             _lyricsCancellation?.Cancel();
             _lyricLines = Array.Empty<LyricLine>();
-            _plainLyricLines = Array.Empty<string>();
             LyricsList.Items.Clear();
             LyricsStatus.Text = "Bài hát đã thay đổi. Tải lời mới để đồng bộ.";
             _loadedLyricsTrack = "";
@@ -622,7 +620,6 @@ public partial class MainWindow : Window
                 return;
             }
             _lyricLines = document.SyncedLines;
-            _plainLyricLines = document.PlainLines;
             _loadedLyricsTrack = snapshot.Title + "|" + snapshot.Artist;
             LyricsList.Items.Clear();
             _previousLyricIndex = -1;
