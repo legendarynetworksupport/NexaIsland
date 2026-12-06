@@ -59,7 +59,7 @@
                 </Grid.ColumnDefinitions>
                 <Image Grid.Column="0" Source="{StaticResource NexaMarkImage}" Width="30" Height="30"
                        Stretch="Uniform" VerticalAlignment="Center"
-                       AutomationProperties.AccessibilityView="Raw" />
+                       AutomationProperties.Name="Nexa Island logo" />
                 <StackPanel Grid.Column="1" Margin="10,0,8,0" VerticalAlignment="Center">
                     <TextBlock Text="NEXA ISLAND" Foreground="{StaticResource PrimaryTextBrush}" FontSize="12" FontWeight="Bold" />
                     <TextBlock x:Name="CompactStatus" Text="Sẵn sàng · gọn nhẹ" Style="{StaticResource MutedText}" />
