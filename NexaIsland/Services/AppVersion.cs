@@ -7,7 +7,7 @@ public static class AppVersion
     public static string Informational { get; } =
         Assembly.GetEntryAssembly()?.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion
         ?? Assembly.GetEntryAssembly()?.GetName().Version?.ToString()
-        ?? "0.0.0-unknown";
+        ?? "0.10.1";
 
     public static string Display { get; } = Informational.Split('+', 2)[0];
 }

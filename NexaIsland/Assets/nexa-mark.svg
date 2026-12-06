@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-labelledby="title desc">
+  <title id="title">Nexa Island mark</title>
+  <desc id="desc">A warm ivory floating island above a charcoal platform, with a terracotta sun and sage ridge.</desc>
+  <circle cx="190" cy="58" r="21" fill="#D77955"/>
+  <path d="M30 142c18-17 37-22 52-46 16-26 29-35 46-34 17 1 24 21 36 34 7 7 12-1 18-7 9-7 18 2 29 19 10 15 21 22 27 34-30 14-64 20-110 20S53 155 30 142Z" fill="#F1EBDD"/>
+  <path d="M78 141c28-23 51-32 77-25 22 5 39 14 55 25Z" fill="#A1A987"/>
+  <path d="M44 184c32-15 136-15 168 0 1 10-2 18-9 24-38 14-112 14-150 0-7-5-10-13-9-24Z" fill="#32332B"/>
+  <ellipse cx="128" cy="184" rx="53" ry="7" fill="none" stroke="#D77955" stroke-width="7"/>
+</svg>

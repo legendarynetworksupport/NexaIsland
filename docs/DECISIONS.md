@@ -124,3 +124,13 @@ The supplied upgrade specification's Phases 1–9 are not complete. Highest prio
 - Slider writes use a 140 ms interaction debounce so dragging does not repeatedly activate COM objects. No audio endpoint polling runs when the System page is hidden/collapsed.
 - Replaced synthetic volume-key injection with direct endpoint calls. COM failures appear as an unavailable endpoint state and are logged once per unavailable period; the app does not display a false success.
 - No NuGet runtime package, persisted setting or background worker was added. Build/COM activation is CI-verifiable; matching physical device changes, USB/Bluetooth reconnects and live synchronization with Windows Settings still require manual Windows QA.
+
+
+## 2026-12-06 — Nexa Island brand system and WPF UI refresh (0.10.1)
+
+- Established a warm, non-blue brand palette: graphite surfaces, ivory/stone text, terracotta action accent and sage secondary accent. The palette and rationale are recorded in `docs/brand-guidelines.md`.
+- Added editable `nexa-mark.svg` and `nexa-logo.svg` assets plus a multi-size Windows ICO derived from the new island/sun concept. The same ICO is consumed by the app executable, system tray and Inno Setup installer.
+- Rebuilt application resources as semantic WPF brushes and reusable control styles. Updated the compact header, navigation surface and vector outline navigation icons; selection is exposed through both background and accent foreground.
+- Added visible keyboard focus, pressed, hover and disabled states while keeping native WPF controls, existing page handlers and app behavior.
+- Saved the master tokens and implementation contracts in `design-system/nexaisland/MASTER.md`. Decisions follow UI/UX Pro Max WPF guidance: XAML resources for styling, semantic tokens, native controls, accessible names for icon-only actions, keyboard focus and DPI-safe vector geometry.
+- No runtime dependency or settings schema change was added. CI must validate XAML compilation and publish; visual, tray, contrast and accessibility behavior still need a physical Windows 10/11 review.

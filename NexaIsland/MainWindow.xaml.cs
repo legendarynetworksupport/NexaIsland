@@ -91,7 +91,7 @@ public partial class MainWindow : Window
         {
             _notificationTimer.Stop();
             _notificationActive = false;
-            CompactStatus.Text = _media.Current.IsPlaying ? $"♫ {Shorten(_media.Current.Title, 30)}" : "Ready · nhẹ và gọn";
+            CompactStatus.Text = _media.Current.IsPlaying ? $"♫ {Shorten(_media.Current.Title, 30)}" : "Sẵn sàng · gọn nhẹ";
         };
         _focusTimer = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromSeconds(1) };
         _focusTimer.Tick += FocusTimer_Tick;
@@ -318,9 +318,29 @@ public partial class MainWindow : Window
         PageShelf.Visibility = page == "Shelf" ? Visibility.Visible : Visibility.Collapsed;
         PageSystem.Visibility = page == "System" ? Visibility.Visible : Visibility.Collapsed;
         PageSettings.Visibility = page == "Settings" ? Visibility.Visible : Visibility.Collapsed;
+        UpdateNavigationState();
         if (page == "System") UpdateSystemInfo();
         if (page == "Music") UpdateMedia(_media.Current);
         UpdatePageTimers();
+    }
+
+    private void UpdateNavigationState()
+    {
+        if (NavItems is null) return;
+
+        foreach (var button in NavItems.Children.OfType<Button>())
+        {
+            var isSelected = string.Equals(button.Tag as string, _currentPage, StringComparison.Ordinal);
+            button.Background = isSelected
+                ? (Brush)FindResource("NavigationSelectedBrush")
+                : Brushes.Transparent;
+            button.BorderBrush = isSelected
+                ? (Brush)FindResource("NavigationSelectedBorderBrush")
+                : Brushes.Transparent;
+            button.Foreground = isSelected
+                ? (Brush)FindResource("AccentBrush")
+                : (Brush)FindResource("MutedTextBrush");
+        }
     }
 
     private void UpdatePageTimers()
@@ -558,7 +578,7 @@ public partial class MainWindow : Window
         MediaPosition.Text = FormatTime(snapshot.Position);
         MediaDuration.Text = duration > 0 ? FormatTime(snapshot.Duration) : "0:00";
         if (!_notificationActive)
-            CompactStatus.Text = snapshot.IsPlaying ? $"♫ {Shorten(snapshot.Title, 30)}" : "Ready · nhẹ và gọn";
+            CompactStatus.Text = snapshot.IsPlaying ? $"♫ {Shorten(snapshot.Title, 30)}" : "Sẵn sàng · gọn nhẹ";
         UpdatePageTimers();
         var key = snapshot.Title + "|" + snapshot.Artist;
         if (_lyricsLoading && _requestedLyricsTrack.Length > 0 && _requestedLyricsTrack != key)
