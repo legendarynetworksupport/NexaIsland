@@ -37,7 +37,7 @@ The summary reports average, p50 and p95 CPU plus peak memory. Keep each raw CSV
 - Lyrics cache is bounded to 64 entries, with a 15-minute positive TTL and 2-minute empty-result TTL.
 - Lyrics and System-page timers run only while the expanded window is visible on the matching page.
 - Music progress updates run only while the expanded Music page is visible and playback is active.
-- Focus uses an absolute UTC deadline. Its one-second countdown runs only while the Focus page is visible; while collapsed or hidden it wakes at the next Focus/Break deadline.
+- Focus uses an absolute UTC deadline. Its one-second countdown runs only while the Focus page is visible; while collapsed or hidden it wakes at the next Focus/Break deadline. Completed-session statistics are recomputed only on restore or completion, not on each countdown tick.
 - Reminder scheduling is one-shot and based on the next due item.
 - File Shelf existence checks and ShellExecute run away from the WPF dispatcher so disconnected network locations do not freeze the island.
 - Fullscreen detection still polls while the feature is enabled because the app must detect when a foreground fullscreen application exits. It is suspended when the user manually hides Nexa to the tray.

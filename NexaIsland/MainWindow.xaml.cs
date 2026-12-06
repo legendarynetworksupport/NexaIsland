@@ -589,6 +589,50 @@ public partial class MainWindow : Window
     private async void PlayPause_Click(object sender, RoutedEventArgs e) => await _media.TogglePlayPauseAsync();
     private async void Previous_Click(object sender, RoutedEventArgs e) => await _media.PreviousAsync();
     private async void Next_Click(object sender, RoutedEventArgs e) => await _media.NextAsync();
+
+    private async void Window_PreviewKeyDown(object sender, System.Windows.Input.KeyEventArgs e)
+    {
+        if (!_expanded || !IsVisible || _currentPage != "Music")
+            return;
+
+        if (Keyboard.FocusedElement is System.Windows.Controls.Primitives.TextBoxBase or
+            System.Windows.Controls.PasswordBox or System.Windows.Controls.ComboBox or System.Windows.Controls.DatePicker)
+            return;
+
+        if (Keyboard.Modifiers == ModifierKeys.Control && (e.Key == Key.Left || e.Key == Key.Right))
+        {
+            var duration = _media.Current.Duration;
+            if (duration <= TimeSpan.Zero) return;
+
+            var offset = e.Key == Key.Left ? TimeSpan.FromSeconds(-5) : TimeSpan.FromSeconds(5);
+            var target = _media.CurrentPosition + offset;
+            target = target < TimeSpan.Zero ? TimeSpan.Zero : target > duration ? duration : target;
+            e.Handled = true;
+            await _media.SeekAsync(target);
+            return;
+        }
+
+        if (Keyboard.Modifiers != ModifierKeys.None)
+            return;
+
+        switch (e.Key)
+        {
+            case Key.Space when Keyboard.FocusedElement is not System.Windows.Controls.Primitives.ButtonBase:
+            case Key.MediaPlayPause:
+                e.Handled = true;
+                await _media.TogglePlayPauseAsync();
+                break;
+            case Key.MediaNextTrack:
+                e.Handled = true;
+                await _media.NextAsync();
+                break;
+            case Key.MediaPreviousTrack:
+                e.Handled = true;
+                await _media.PreviousAsync();
+                break;
+        }
+    }
+
     private async void SeekSlider_MouseLeftButtonUp(object sender, MouseButtonEventArgs e)
     {
         if (SeekSlider.Maximum > 0) await _media.SeekAsync(TimeSpan.FromSeconds(SeekSlider.Value));
@@ -713,15 +757,25 @@ public partial class MainWindow : Window
         LyricsList.ScrollIntoView(LyricsList.Items[index]);
     }
 
+    private FocusSessionTransition AdvanceFocusSession(DateTimeOffset nowUtc)
+    {
+        var completedSession = FocusSessionClock.GetCompletedSession(_state.FocusSession, nowUtc);
+        if (completedSession is not null)
+            _state.FocusHistory = FocusStatisticsService.AddCompletedSession(_state.FocusHistory, completedSession, nowUtc);
+
+        return FocusSessionClock.Advance(
+            _state.FocusSession, nowUtc,
+            TimeSpan.FromMinutes(ParseMinutes(BreakMinutesInput.Text, 5)));
+    }
+
     private void RestoreFocusSession()
     {
-        var transition = FocusSessionClock.Advance(
-            _state.FocusSession, DateTimeOffset.UtcNow,
-            TimeSpan.FromMinutes(ParseMinutes(BreakMinutesInput.Text, 5)));
+        var transition = AdvanceFocusSession(DateTimeOffset.UtcNow);
         NotifyFocusTransition(transition);
         UpdateFocusStatus();
         UpdateFocusCountdown();
         UpdateFocusTimerCadence();
+        UpdateFocusStatistics();
         if (transition != FocusSessionTransition.None) SaveState();
     }
 
@@ -757,14 +811,16 @@ public partial class MainWindow : Window
 
     private void FocusTimer_Tick(object? sender, EventArgs e)
     {
-        var transition = FocusSessionClock.Advance(
-            _state.FocusSession, DateTimeOffset.UtcNow,
-            TimeSpan.FromMinutes(ParseMinutes(BreakMinutesInput.Text, 5)));
+        var transition = AdvanceFocusSession(DateTimeOffset.UtcNow);
         NotifyFocusTransition(transition);
         UpdateFocusStatus();
         UpdateFocusCountdown();
         UpdateFocusTimerCadence();
-        if (transition != FocusSessionTransition.None) SaveState();
+        if (transition != FocusSessionTransition.None)
+        {
+            SaveState();
+            UpdateFocusStatistics();
+        }
     }
 
     private void NotifyFocusTransition(FocusSessionTransition transition)
@@ -802,6 +858,32 @@ public partial class MainWindow : Window
             _state.FocusSession, DateTimeOffset.UtcNow,
             TimeSpan.FromMinutes(ParseMinutes(FocusMinutesInput.Text, 25)));
         FocusCountdown.Text = $"{(int)remaining.TotalMinutes:00}:{remaining.Seconds:00}";
+    }
+
+    private void UpdateFocusStatistics()
+    {
+        var days = FocusStatisticsService.GetLastSevenDays(
+            _state.FocusHistory, DateTimeOffset.UtcNow, TimeZoneInfo.Local);
+        var today = days[^1];
+        var weekSessions = days.Sum(day => day.CompletedSessions);
+        var weekTicks = days.Sum(day => day.FocusDuration.Ticks);
+        var maxMinutes = Math.Max(1d, days.Max(day => day.FocusDuration.TotalMinutes));
+
+        FocusTodaySummary.Text = $"Hôm nay: {today.CompletedSessions} phiên · {FormatFocusDuration(today.FocusDuration)}";
+        FocusWeekSummary.Text = $"7 ngày: {weekSessions} phiên · {FormatFocusDuration(TimeSpan.FromTicks(weekTicks))}";
+        FocusHistoryList.ItemsSource = days.Select(day => new
+        {
+            Day = day.Date.ToDateTime(TimeOnly.MinValue).ToString("ddd dd/MM"),
+            Minutes = day.FocusDuration.TotalMinutes,
+            MaxMinutes = maxMinutes,
+            Details = $"{day.CompletedSessions} phiên · {FormatFocusDuration(day.FocusDuration)}"
+        }).ToArray();
+    }
+
+    private static string FormatFocusDuration(TimeSpan duration)
+    {
+        var minutes = Math.Max(0, (int)duration.TotalMinutes);
+        return minutes >= 60 ? $"{minutes / 60} giờ {minutes % 60} phút" : $"{minutes} phút";
     }
 
     private static int ParseMinutes(string value, int fallback)
@@ -1359,9 +1441,9 @@ public partial class MainWindow : Window
         {
             "Acrylic" when nativeBackdropApplied => "Đã yêu cầu Desktop Acrylic từ Windows 11 22H2+. Kết quả còn tùy cài đặt hiệu ứng trong suốt của hệ thống.",
             "Mica" when nativeBackdropApplied => "Đã yêu cầu Mica từ Windows 11 22H2+. Windows 10 dùng nền màu thay thế.",
-            "Acrylic" => "Windows không hỗ trợ DWM Acrylic trong cấu hình này; đang dùng nền kính bán trong suốt thay thế.",
-            "Mica" => "Windows không hỗ trợ DWM Mica trong cấu hình này; đang dùng nền bán trong suốt thay thế.",
-            _ => "Hiệu ứng kính đã tắt."
+            "Acrylic" => "Không có DWM Acrylic trong cấu hình này; Nexa dùng nền tối bán trong suốt để giữ độ tương phản.",
+            "Mica" => "Không có DWM Mica trong cấu hình này; Nexa dùng nền tối thay thế.",
+            _ => "DWM backdrop đã tắt; Nexa giữ nền tối để nội dung luôn dễ đọc."
         };
     }
 

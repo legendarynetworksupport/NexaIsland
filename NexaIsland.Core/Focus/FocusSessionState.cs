@@ -10,4 +10,5 @@ public sealed class FocusSessionState
     public long PausedRemainingTicks { get; set; }
     public bool IsBreak { get; set; }
     public int CompletedFocusSessions { get; set; }
+    public long PlannedDurationTicks { get; set; }
 }

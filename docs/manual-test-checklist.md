@@ -23,6 +23,8 @@ Run this checklist on Windows 10 build 19041+ and Windows 11. Record OS build, d
 
 - [ ] Test Spotify, YouTube in Edge/Chrome and another Windows Media Session source.
 - [ ] Verify title/artist, play/pause, previous/next, seek and playback position.
+- [ ] With the expanded Music page active, verify Space and Media Play/Pause, Media Previous/Next, and Ctrl+Left/Right seek by five seconds with start/end clamping.
+- [ ] Focus a text input on another page or enter a text-editing control; verify the media shortcuts do not consume Space or Ctrl+Arrow while typing.
 - [ ] Change track during lyric lookup; verify an old request cannot populate the new track.
 - [ ] Test a track with synced lyrics, no lyrics (404), plain lyrics only, network offline and timeout.
 - [ ] Verify plain lyrics display readable text and stanza spacing without starting timed line highlighting.
@@ -33,6 +35,9 @@ Run this checklist on Windows 10 build 19041+ and Windows 11. Record OS build, d
 ## Focus, water and tasks
 
 - [ ] Start, pause, resume, reset and complete Focus/Break cycles.
+- [ ] Complete Focus sessions before and after local midnight; verify the seven-day bars use local calendar dates and include empty days.
+- [ ] Close/reopen after a completed session; verify it is counted once, lifetime count remains intact, and only new 0.9.0+ completions appear in daily history.
+- [ ] Verify history is pruned beyond 365 days and bounded to 1,000 records without affecting the active Focus session.
 - [ ] Close/reopen during Focus and Break; verify UTC deadline recovery, remaining time, completed-session count and whole-break expiry.
 - [ ] Collapse or tray-hide during Focus; verify the one-second UI countdown stops but completion/phase notifications still fire.
 - [ ] Add water; use Undo and verify only the latest entry is removed; check daily total, goal, reminder window and suppression after goal.
@@ -56,6 +61,8 @@ Run this checklist on Windows 10 build 19041+ and Windows 11. Record OS build, d
 - [ ] Test network paths/UNC with a disconnected host.
 - [ ] Verify pin/network/Caps Lock/keyboard info and quick Settings links.
 - [ ] Verify volume commands and compare with Windows system volume.
+- [ ] Verify Acrylic, Mica and Off on Windows 11 22H2+, check the status text, and confirm the dark fallback remains readable when the native backdrop is unavailable or transparency is disabled.
+- [ ] Verify the WinGlass fallback on Windows 10; confirm changing mode does not introduce animation or recurring CPU activity.
 
 ## Storage and installer
 

@@ -14,6 +14,7 @@ public sealed class FocusSessionClockTests
         FocusSessionClock.Start(state, now, TimeSpan.FromMinutes(25));
 
         Assert.Equal(now.AddMinutes(25), state.EndsAtUtc);
+        Assert.Equal(TimeSpan.FromMinutes(25).Ticks, state.PlannedDurationTicks);
         Assert.False(state.IsBreak);
     }
 
@@ -33,6 +34,7 @@ public sealed class FocusSessionClockTests
 
         Assert.Equal(now.AddMinutes(28), state.EndsAtUtc);
         Assert.Equal(0, state.PausedRemainingTicks);
+        Assert.Equal(TimeSpan.FromMinutes(25).Ticks, state.PlannedDurationTicks);
     }
 
     [Fact]
@@ -94,7 +96,41 @@ public sealed class FocusSessionClockTests
         Assert.Null(state.EndsAtUtc);
         Assert.False(state.IsBreak);
         Assert.Equal(0, state.PausedRemainingTicks);
+        Assert.Equal(0, state.PlannedDurationTicks);
         Assert.Equal(9, state.CompletedFocusSessions);
+    }
+
+    [Fact]
+    public void CompletedSessionUsesTheScheduledDeadlineAndPlannedDuration()
+    {
+        var now = DateTimeOffset.UtcNow;
+        var deadline = now.AddMinutes(-2);
+        var state = new FocusSessionState
+        {
+            EndsAtUtc = deadline,
+            PlannedDurationTicks = TimeSpan.FromMinutes(25).Ticks
+        };
+
+        var completed = FocusSessionClock.GetCompletedSession(state, now);
+
+        Assert.Equal(new FocusSessionRecord(deadline, TimeSpan.FromMinutes(25).Ticks), completed);
+    }
+
+    [Fact]
+    public void BreakAndUnexpiredFocusDoNotCreateCompletionRecords()
+    {
+        var now = DateTimeOffset.UtcNow;
+        var state = new FocusSessionState
+        {
+            EndsAtUtc = now.AddMinutes(1),
+            PlannedDurationTicks = TimeSpan.FromMinutes(25).Ticks
+        };
+
+        Assert.Null(FocusSessionClock.GetCompletedSession(state, now));
+
+        state.IsBreak = true;
+        state.EndsAtUtc = now.AddMinutes(-1);
+        Assert.Null(FocusSessionClock.GetCompletedSession(state, now));
     }
 
     [Fact]

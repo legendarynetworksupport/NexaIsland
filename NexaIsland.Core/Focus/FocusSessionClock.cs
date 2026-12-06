@@ -28,11 +28,15 @@ public static class FocusSessionClock
         {
             state.EndsAtUtc = nowUtc.Add(paused);
             state.PausedRemainingTicks = 0;
+            if (state.PlannedDurationTicks <= 0)
+                state.PlannedDurationTicks = paused.Ticks;
             return;
         }
 
         state.IsBreak = false;
-        state.EndsAtUtc = nowUtc.Add(NormalizeDuration(focusDuration));
+        var normalizedDuration = NormalizeDuration(focusDuration);
+        state.PlannedDurationTicks = normalizedDuration.Ticks;
+        state.EndsAtUtc = nowUtc.Add(normalizedDuration);
     }
 
     public static void Pause(FocusSessionState state, DateTimeOffset nowUtc)
@@ -52,6 +56,20 @@ public static class FocusSessionClock
         state.EndsAtUtc = null;
         state.PausedRemainingTicks = 0;
         state.IsBreak = false;
+        state.PlannedDurationTicks = 0;
+    }
+
+    public static FocusSessionRecord? GetCompletedSession(FocusSessionState state, DateTimeOffset nowUtc)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+        if (state.IsBreak || !state.EndsAtUtc.HasValue || state.EndsAtUtc.Value > nowUtc)
+            return null;
+
+        if (state.PlannedDurationTicks < MinimumDuration.Ticks ||
+            state.PlannedDurationTicks > MaximumDuration.Ticks)
+            return null;
+
+        return new FocusSessionRecord(state.EndsAtUtc.Value, state.PlannedDurationTicks);
     }
 
     /// <summary>
