@@ -590,7 +590,7 @@ public partial class MainWindow : Window
     private async void Previous_Click(object sender, RoutedEventArgs e) => await _media.PreviousAsync();
     private async void Next_Click(object sender, RoutedEventArgs e) => await _media.NextAsync();
 
-    private async void Window_PreviewKeyDown(object sender, KeyEventArgs e)
+    private async void Window_PreviewKeyDown(object sender, System.Windows.Input.KeyEventArgs e)
     {
         if (!_expanded || !IsVisible || _currentPage != "Music")
             return;
