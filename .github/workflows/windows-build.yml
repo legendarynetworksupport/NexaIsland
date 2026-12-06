@@ -110,6 +110,10 @@ jobs:
           Copy-Item 'NexaIsland/publish/NexaIsland.exe' (Join-Path $dist 'NexaIsland.exe')
           Copy-Item 'NexaIsland/publish/NexaIsland.exe' $portable
           Copy-Item 'README.md', 'README.en.md', 'CHANGELOG.md', 'LICENSE.TODO' $portable
+          # Keep the editable logo assets beside the README's relative image link.
+          $brandAssets = Join-Path (Join-Path $portable 'NexaIsland') 'Assets'
+          New-Item -ItemType Directory -Path $brandAssets -Force | Out-Null
+          Copy-Item 'NexaIsland/Assets/nexa-logo.svg', 'NexaIsland/Assets/nexa-mark.svg' $brandAssets
           $portableZip = Join-Path $dist 'NexaIsland-win-x64.zip'
           Compress-Archive -Path (Join-Path $portable '*') -DestinationPath $portableZip -Force
 

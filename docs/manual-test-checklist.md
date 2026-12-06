@@ -75,7 +75,7 @@ Run this checklist on Windows 10 build 19041+ and Windows 11. Record OS build, d
 ## Build artifacts and checksums
 
 - [ ] In a successful Actions run, confirm portable and installer are separate artifacts; each contains only one package choice plus its SHA256 manifest.
-- [ ] Download only the portable artifact, extract it, and verify its checksum.
+- [ ] Download only the portable artifact, extract it, verify its checksum, and open README.md offline to confirm the bundled logo SVG renders.
 - [ ] Download only the installer artifact, verify its checksum, install per-user, launch, upgrade and uninstall.
 - [ ] For a tag release, confirm the release includes the standalone EXE, portable ZIP, installer and combined checksum manifest. Verify the EXE checksum matches the binary extracted from the portable ZIP.
 
