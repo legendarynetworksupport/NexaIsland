@@ -332,14 +332,14 @@ public partial class MainWindow : Window
         {
             var isSelected = string.Equals(button.Tag as string, _currentPage, StringComparison.Ordinal);
             button.Background = isSelected
-                ? (Brush)FindResource("NavigationSelectedBrush")
-                : Brushes.Transparent;
+                ? (System.Windows.Media.Brush)FindResource("NavigationSelectedBrush")
+                : System.Windows.Media.Brushes.Transparent;
             button.BorderBrush = isSelected
-                ? (Brush)FindResource("NavigationSelectedBorderBrush")
-                : Brushes.Transparent;
+                ? (System.Windows.Media.Brush)FindResource("NavigationSelectedBorderBrush")
+                : System.Windows.Media.Brushes.Transparent;
             button.Foreground = isSelected
-                ? (Brush)FindResource("AccentBrush")
-                : (Brush)FindResource("MutedTextBrush");
+                ? (System.Windows.Media.Brush)FindResource("AccentBrush")
+                : (System.Windows.Media.Brush)FindResource("MutedTextBrush");
         }
     }
 
