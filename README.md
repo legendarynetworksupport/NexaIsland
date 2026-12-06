@@ -19,7 +19,7 @@ Sau khi source được đưa lên GitHub:
 Artifact Actions không đính kèm thêm EXE độc lập vì EXE đã nằm trong ZIP và installer. Khi push tag `vX.Y.Z`, workflow tái tạo EXE byte-for-byte từ ZIP đã xác minh, kiểm tra SHA256 rồi tạo GitHub Release đầy đủ với EXE, ZIP, installer và `SHA256SUMS.txt`. Ví dụ:
 
 ```bash
-git tag v0.9.1
+git tag vX.Y.Z
 git push origin v0.9.1
 ```
 
@@ -34,7 +34,6 @@ Không cần cài .NET Runtime trên máy người dùng vì bản phát hành v
 - Phát hiện fullscreen theo Windows notification-state và fallback kích thước cửa sổ; logic quyết định có unit test.
 - Tùy chọn chạy cùng Windows bằng tham số `--startup`, ẩn trước khi khởi tạo media và không chủ động chiếm focus khi khởi động.
 - Media Session theo sự kiện; thời lượng phát được ngoại suy từ timeline và playback rate; thanh tiến trình cập nhật khi trang Nhạc đang mở.
-- Điều khiển âm lượng endpoint đầu ra Windows qua Core Audio; không cần driver hoặc package bổ sung.
 - Lời bài hát lấy từ LRCLIB; xử lý 404 như không tìm thấy, fallback `/api/search`, parser LRC hỗ trợ offset và nhiều timestamp.
 - Focus/Pomodoro lưu deadline UTC, tạm dừng/tiếp tục và khôi phục phiên sau khi mở lại ứng dụng; bộ đếm UI chỉ chạy mỗi giây khi trang Focus đang hiển thị.
 - Water có hoàn tác lần ghi gần nhất và tổng hợp 7 ngày.
