@@ -134,3 +134,11 @@ The supplied upgrade specification's Phases 1–9 are not complete. Highest prio
 - Added visible keyboard focus, pressed, hover and disabled states while keeping native WPF controls, existing page handlers and app behavior.
 - Saved the master tokens and implementation contracts in `design-system/nexaisland/MASTER.md`. Decisions follow UI/UX Pro Max WPF guidance: XAML resources for styling, semantic tokens, native controls, accessible names for icon-only actions, keyboard focus and DPI-safe vector geometry.
 - No runtime dependency or settings schema change was added. CI must validate XAML compilation and publish; visual, tray, contrast and accessibility behavior still need a physical Windows 10/11 review.
+
+
+## 2026-12-06 — Monochrome glass direction and Windows icon correction (0.10.1)
+
+- Refined the first identity draft to the requested modern black-and-white direction: white floating-island mark, smoked-black platform, translucent white borders and monochrome navigation.
+- Replaced the warm accent palette with semantic grayscale tokens. Windows 11 Acrylic/Mica remains preferred where DWM accepts it; unsupported systems receive a smoked-black fallback rather than an unverified claim of native blur.
+- Regenerated `Assets/nexa.ico` as a valid Windows icon resource with explicit 16, 32 and 48 px DIB image entries. The same file remains the source for the executable, tray and installer.
+- Kept all app surfaces token-driven; no new runtime dependency, data field, recurring timer or blur animation was introduced.
