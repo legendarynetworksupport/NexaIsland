@@ -1,6 +1,6 @@
 # Upgrade status against the supplied 1.0 specification
 
-This file distinguishes source changes from runtime verification. The 0.7.0 development increment builds on the completed 0.6.0 Core extraction; it is still an intermediate step toward 1.0.
+This file distinguishes source changes from runtime verification. The 0.8.0 development increment builds on the 0.7.0 water reminder work; it is still an intermediate step toward 1.0.
 
 | Item | Status | What is present / what remains |
 |---|---|---|
@@ -10,7 +10,7 @@ This file distinguishes source changes from runtime verification. The 0.7.0 deve
 | B04 | Partially implemented | Session-ending save path and cleanup; real sign-out/shutdown QA remains. |
 | B05 | Partially implemented | Rotating logs and dispatcher/AppDomain/task exception handlers; review all failure paths on Windows. |
 | B06 | Partially implemented | Position extrapolation and active-page progress timer; full drag/keyboard seek behavior still needs work and QA. |
-| B07 | Improved | 404 handling, search fallback, duration/album, cancellation, Core parser tests, and a bounded in-memory cache (64 entries; positive/negative TTL); title cleanup, plain-lyrics fallback and optional auto-fetch remain. |
+| B07 | Improved; manual Windows QA pending | Direct lookup and 404 search fallback accept synced LRC or plain lyrics; Core normalizes common video-platform title/artist suffixes and parses plain text; UI only runs timed highlighting for synced lyrics. Optional auto-fetch and manual source/track-switch QA remain. |
 | B08 | Partially implemented | Hover-intent delays and last-page retention; animated morph, pinning and popup/focus-aware collapse are missing. |
 | B09 | Partially implemented | Basic file-drop support exists; collapsed-pill drag-enter expansion and transition to Shelf are missing. |
 | B10 | Partially implemented | UTC Focus deadlines persist and restore after restart; pause/resume, focus-to-break transitions and completed-session count are covered by Core tests. Detailed statistics and sounds remain. |
@@ -31,7 +31,7 @@ This file distinguishes source changes from runtime verification. The 0.7.0 deve
 - Parsed the 3 GitHub YAML files successfully.
 - Checked all 31 event-handler references in `MainWindow.xaml`; no missing handler names were found.
 - Checked every project-reference path; all referenced project files exist.
-- The 0.4.0 main-branch baseline had **43 Core test cases**. The 0.5.0 recurrence change adds nine scheduler tests, bringing the branch source to **52 test cases**; its pull-request run is the verification source for this increment.
+- Core test coverage has expanded since the 0.4.0 baseline; the 0.8.0 pull-request run is the verification source for the current count.
 - Verified the QUNS enum values against the Microsoft Win32 reference: `QUNS_BUSY=2`, D3D fullscreen `=3`, presentation mode `=4`, accepts notifications `=5`.
 - The same GitHub Actions run passed .NET 10 Windows self-contained publish, selected `dotnet format` checks, startup/single-instance process smoke test, Inno Setup compilation, ZIP/checksum assembly and artifact upload.
 

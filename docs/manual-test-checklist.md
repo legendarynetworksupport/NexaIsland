@@ -25,6 +25,9 @@ Run this checklist on Windows 10 build 19041+ and Windows 11. Record OS build, d
 - [ ] Verify title/artist, play/pause, previous/next, seek and playback position.
 - [ ] Change track during lyric lookup; verify an old request cannot populate the new track.
 - [ ] Test a track with synced lyrics, no lyrics (404), plain lyrics only, network offline and timeout.
+- [ ] Verify plain lyrics display readable text and stanza spacing without starting timed line highlighting.
+- [ ] Verify metadata suffixes such as (Official Video), [Official Audio], [Lyrics] and [4K] are removed from the lookup query while Live/Remastered versions are preserved.
+- [ ] Change tracks during direct lookup and 404 search fallback; stale lyrics must not populate the new track.
 - [ ] Verify LRC fractional timestamps and offset are aligned.
 
 ## Focus, water and tasks
