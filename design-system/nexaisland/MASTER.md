@@ -7,30 +7,28 @@
 
 - Product: productivity and desktop utility surface for media, lyrics, focus, water, tasks, files and system controls.
 - Platform: Windows 10 (19041+) and Windows 11, WPF.
-- Style: **Fluent 2 restraint × Minimal / Swiss hierarchy**.
-- Visual character: warm graphite, ivory typography, terracotta actions and sage secondary accent.
+- Style: **Fluent 2 restraint × Black & White Glass**.
+- Visual character: smoked-black translucent surfaces, fine white borders and clear white typography.
 - The app is intentionally dark and compact. This is not a mobile layout and does not inherit mobile bottom-navigation or touch-only assumptions.
 
 ## Semantic tokens
 
 | Token | Value |
 |---|---|
-| `window-base` | `#171814` |
-| `panel` | `#E91F201B` |
-| `surface` | `#292A24` |
-| `surface-raised` | `#32332B` |
-| `surface-hover` | `#3C3D33` |
-| `surface-pressed` | `#444439` |
-| `input` | `#23241E` |
-| `primary-text` | `#F1EBDD` |
-| `secondary-text` | `#D9D1C2` |
-| `muted-text` | `#B7B1A5` |
-| `accent` | `#D77955` |
-| `accent-hover` | `#E38A65` |
-| `on-accent` | `#211914` |
-| `sage` | `#A1A987` |
-| `focus-ring` | `#F0A27F` |
-| `border` | `#5A574C` |
+| `window-base` | `#060608` |
+| `panel` | `#C608080B` |
+| `surface` | `#7A17171B` |
+| `surface-raised` | `#C6222227` |
+| `surface-hover` | `#D9323238` |
+| `surface-pressed` | `#E747474D` |
+| `input` | `#99141418` |
+| `primary-text` | `#F7F7F8` |
+| `secondary-text` | `#E4E4E6` |
+| `muted-text` | `#B8B8BE` |
+| `accent` | `#FFFFFF` |
+| `focus-ring` | `#FFFFFF` |
+| `border` | `#70FFFFFF` |
+| `selected-surface` | `#2EFFFFFF` |
 
 ## Typography and scale
 
@@ -55,15 +53,15 @@
 
 - Default / hover / pressed / disabled / keyboard-focus must be visually distinct.
 - Hover and pressed feedback must not change layout bounds.
-- Active navigation uses both a selected surface and an accent foreground.
+- Active navigation uses both a selected glass surface and a white foreground.
 - The text and status must remain meaningful without color alone.
 - No control is left visually enabled when its Windows endpoint/service is unavailable.
 
 ## Anti-patterns
 
-- AI-style cyan/blue/purple gradients or neon.
+- Cyan/blue/purple or neon AI gradients.
 - Emoji or arbitrary Unicode glyphs as navigation icons.
-- Decorative glass blur on every card.
+- Excessive blur, glow or transparency that harms legibility.
 - Text smaller than 12 px for ordinary labels.
 - Hidden keyboard focus, ambiguous icon-only actions, clipped labels or hover-only functionality.
 - Always-running animations and unnecessary background polling.
