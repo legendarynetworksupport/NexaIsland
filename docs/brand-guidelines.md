@@ -5,33 +5,31 @@ Status: source-of-truth for the current app identity
 
 ## Brand idea
 
-Nexa Island is a small, calm layer above the desktop: present when useful, quiet when not. The mark uses a floating ivory island, a terracotta sun and a sage ridge over a graphite platform. It should feel like a considered Windows utility, not a futuristic AI product.
+Nexa Island is a small, calm layer above the desktop: present when useful, quiet when not. The mark uses a white floating island and sun above a smoked-black platform. The product should feel like a considered Windows utility, not a futuristic AI product.
 
 ## Visual language
 
-- **Primary direction:** Fluent 2 restraint with a minimal, editorial hierarchy.
-- **Mood:** quiet, warm, tactile, precise and useful.
-- **Avoid:** cyan/blue/purple accents, neon, AI gradients, excessive glass blur, emoji as navigation icons, decorative animation and mixed icon families.
-- **Materials:** warm graphite surfaces with restrained translucency, visible borders and a single warm accent.
+- **Primary direction:** Fluent 2 restraint with monochrome frosted-glass minimalism.
+- **Mood:** quiet, precise, airy, premium and useful.
+- **Avoid:** cyan/blue/purple accents, neon, colorful AI gradients, excessive blur, emoji as navigation icons, decorative animation and mixed icon families.
+- **Materials:** smoked-black translucent surfaces, fine white borders, layered dark cards and clear white typography.
 
 ## Palette
 
 | Token | Hex | Role |
 |---|---|---|
-| Graphite 950 | `#171814` | Window base |
-| Graphite 900 | `#1F201B` | Main island shell |
-| Graphite 800 | `#292A24` | Content surface |
-| Graphite 700 | `#32332B` | Raised control |
-| Input | `#23241E` | Text input surface |
-| Ivory | `#F1EBDD` | Primary text / mark |
-| Stone | `#D9D1C2` | Secondary text |
-| Warm Grey | `#B7B1A5` | Muted labels |
-| Terracotta | `#D77955` | Primary accent, active navigation, focus |
-| Terracotta Hover | `#E38A65` | Hover / active accent |
-| Sage | `#A1A987` | Secondary mark / calm status |
-| Border | `#5A574C` | Surface separation |
+| Black 950 | `#060608` | Window base |
+| Black Glass | `#C608080B` | Main shell tint |
+| Surface | `#7A17171B` | Recessed panel |
+| Raised Glass | `#C6222227` | Controls and cards |
+| Hover Glass | `#D9323238` | Hover state |
+| Ivory White | `#F7F7F8` | Primary text and mark |
+| Soft White | `#E4E4E6` | Secondary text |
+| Silver | `#B8B8BE` | Muted labels |
+| Glass Border | `#70FFFFFF` | Translucent borders |
+| Selection | `#2EFFFFFF` | Selected navigation surface |
 
-Normal text on graphite surfaces uses Ivory, Stone or Warm Grey. Terracotta is used selectively; never use color alone to convey an error or selected state. Terracotta with the dark raised surface has a measured contrast ratio above 4.5:1.
+The interface is monochrome. Statuses still need a textual label or icon; color alone must never carry meaning. Keep text contrast strong on both the native backdrop and the Windows 10 fallback.
 
 ## Typography
 
