@@ -33,7 +33,8 @@ public static class WaterReminderPolicy
         TimeSpan end,
         int intervalMinutes,
         int todayTotalMilliliters,
-        int dailyGoalMilliliters)
+        int dailyGoalMilliliters,
+        DateTime? lastWaterIntake = null)
     {
         if (dailyGoalMilliliters <= 0 ||
             todayTotalMilliliters >= dailyGoalMilliliters ||
@@ -42,8 +43,9 @@ public static class WaterReminderPolicy
             return false;
         }
 
-        return !lastReminder.HasValue ||
-            now - lastReminder.Value >= TimeSpan.FromMinutes(NormalizeIntervalMinutes(intervalMinutes));
+        var lastActivity = GetLatestActivity(lastReminder, lastWaterIntake);
+        return !lastActivity.HasValue ||
+            now - lastActivity.Value >= TimeSpan.FromMinutes(NormalizeIntervalMinutes(intervalMinutes));
     }
 
     /// <summary>
@@ -57,13 +59,15 @@ public static class WaterReminderPolicy
         TimeSpan end,
         int intervalMinutes,
         int todayTotalMilliliters,
-        int dailyGoalMilliliters)
+        int dailyGoalMilliliters,
+        DateTime? lastWaterIntake = null)
     {
         if (dailyGoalMilliliters <= 0 || todayTotalMilliliters >= dailyGoalMilliliters)
             return null;
 
         var interval = TimeSpan.FromMinutes(NormalizeIntervalMinutes(intervalMinutes));
-        var candidate = lastReminder?.Add(interval) ?? now;
+        var lastActivity = GetLatestActivity(lastReminder, lastWaterIntake);
+        var candidate = lastActivity?.Add(interval) ?? now;
         if (candidate < now)
             candidate = now;
 
@@ -105,6 +109,14 @@ public static class WaterReminderPolicy
             return (overnightStart.AddDays(-1), date + end);
 
         return (overnightStart, overnightEnd);
+    }
+
+    private static DateTime? GetLatestActivity(DateTime? lastReminder, DateTime? lastWaterIntake)
+    {
+        if (!lastWaterIntake.HasValue || lastReminder >= lastWaterIntake)
+            return lastReminder;
+
+        return lastWaterIntake;
     }
 
     private static TimeSpan NormalizeTime(TimeSpan value) =>

@@ -37,6 +37,23 @@ public sealed class WaterReminderPolicyTests
     }
 
     [Fact]
+    public void RecentWaterIntakeDefersNextReminder()
+    {
+        var now = new DateTime(2026, 12, 6, 9, 15, 0);
+        var lastReminder = new DateTime(2026, 12, 6, 8, 0, 0);
+        var lastWaterIntake = new DateTime(2026, 12, 6, 8, 50, 0);
+
+        var next = WaterReminderPolicy.GetNextReminderAt(
+            now, lastReminder, Start, End, 60, 750, 2000, lastWaterIntake);
+
+        Assert.Equal(new DateTime(2026, 12, 6, 9, 50, 0), next);
+        Assert.False(WaterReminderPolicy.IsReminderDue(
+            now, lastReminder, Start, End, 60, 750, 2000, lastWaterIntake));
+        Assert.True(WaterReminderPolicy.IsReminderDue(
+            next.Value, lastReminder, Start, End, 60, 750, 2000, lastWaterIntake));
+    }
+
+    [Fact]
     public void ReminderAfterWindowEndMovesToNextDayOpening()
     {
         var now = new DateTime(2026, 12, 6, 21, 50, 0);

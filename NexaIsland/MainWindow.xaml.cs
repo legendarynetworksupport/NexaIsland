@@ -448,6 +448,7 @@ public partial class MainWindow : Window
             candidates.Add(nextTaskReminder);
 
         var todayWater = WaterIntakeService.GetDailyTotal(_state.WaterEntries, now);
+        var lastWaterIntake = _state.WaterEntries.LastOrDefault()?.Time;
         if (_state.WaterRemindersEnabled)
         {
             candidates.Add(DateTime.Today.AddDays(1)); // Re-evaluate the goal after the local day changes.
@@ -458,7 +459,8 @@ public partial class MainWindow : Window
                 _state.WaterReminderEnd.TimeOfDay,
                 _state.WaterReminderIntervalMinutes,
                 todayWater,
-                _state.WaterGoalMl) is DateTime nextWater)
+                _state.WaterGoalMl,
+                lastWaterIntake) is DateTime nextWater)
             {
                 candidates.Add(nextWater);
             }
@@ -492,6 +494,7 @@ public partial class MainWindow : Window
             changed = true;
         }
         var todayWater = WaterIntakeService.GetDailyTotal(_state.WaterEntries, now);
+        var lastWaterIntake = _state.WaterEntries.LastOrDefault()?.Time;
         if (_state.WaterRemindersEnabled && WaterReminderPolicy.IsReminderDue(
             now,
             _state.LastWaterReminder,
@@ -499,7 +502,8 @@ public partial class MainWindow : Window
             _state.WaterReminderEnd.TimeOfDay,
             _state.WaterReminderIntervalMinutes,
             todayWater,
-            _state.WaterGoalMl))
+            _state.WaterGoalMl,
+            lastWaterIntake))
         {
             _state.LastWaterReminder = now;
             Notify("Đến giờ uống nước", "Dành một chút thời gian uống nước nhé.");

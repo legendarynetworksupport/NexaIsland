@@ -80,7 +80,7 @@ The supplied upgrade specification's Phases 1–9 are not complete. Highest prio
 - Added `WaterReminderPolicy` to Core so reminder eligibility and next-due calculation are deterministic and covered by cross-platform tests.
 - The reminder window uses local wall-clock times. A start time later than the end time represents an overnight window; equal values mean an all-day window to avoid an accidentally disabled schedule.
 - Reminder intervals are normalized to 15–240 minutes in persisted state. The UI exposes the supported presets of 30, 45, 60, 90 and 120 minutes.
-- Reaching the daily water goal means no further reminder is scheduled until the local-day boundary triggers a re-evaluation. The policy schedules the next eligible time rather than polling.
+- Reaching the daily water goal means no further reminder is scheduled until the local-day boundary triggers a re-evaluation. A recently recorded drink also restarts the reminder interval so the app does not immediately ask the user to drink again. The policy schedules the next eligible time rather than polling.
 - The existing `WaterBottleMl` setting is now exposed in the UI and can be used as a one-tap quick-add amount. Existing 150/250/500 ml buttons remain.
 - Settings are additive JSON properties with safe defaults; no data migration or runtime package is required.
 - CI formatting verification now includes the new Core policy and tests. Physical Windows UI/time-window QA remains outstanding.
