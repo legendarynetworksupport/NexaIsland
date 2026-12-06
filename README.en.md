@@ -21,13 +21,12 @@ The Actions artifacts omit the extra standalone EXE because that same binary is 
 ## Current features
 
 - Desktop pill with hover-intent expansion and last-page retention.
-- New Nexa Island identity: island/sun logo, multi-size Windows ICO, vector navigation glyphs and a graphite / ivory / terracotta / sage palette.
-- Refreshed WPF design tokens, Segoe UI typography, clearer navigation hierarchy, selected-page state and visible keyboard focus/pressed/disabled states.
+- New monochrome island mark and wordmark, multi-resolution Windows ICO, vector navigation glyphs and a black-and-white smoked-glass interface.
+- Refreshed WPF design tokens, translucent dark surfaces, fine white glass borders, Segoe UI typography, clearer navigation hierarchy and visible focus/pressed/disabled states.
 - Single-instance startup and activation of the existing window.
 - Fullscreen detection using Windows notification state and a monitor-coverage fallback, with a unit-tested Core policy.
 - Optional Windows startup using `--startup`, hiding before media initialization without intentionally stealing focus.
 - Event-driven Windows Media Session integration, estimated playback position and a progress timer active only while the Music page is open.
-- New Nexa Island identity with an editable island/sun mark and wordmark, multi-size Windows ICO, and warm Graphite / Ivory / Terracotta / Sage WPF theme.
 - Consistent vector navigation icons with selected-page, hover, pressed, disabled and visible keyboard-focus states.
 - LRCLIB lookup with 404 handling, search fallback and an LRC parser supporting offsets and multiple timestamps.
 - Focus/Pomodoro stores UTC deadlines, supports pause/resume and restores after restart; its one-second display timer runs only while the Focus page is visible.
