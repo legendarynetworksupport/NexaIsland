@@ -106,3 +106,12 @@ The supplied upgrade specification's Phases 1–9 are not complete. Highest prio
 - Focus statistics refresh on application restore and completed-session transitions only. They add no polling timer; existing countdown cadence remains unchanged.
 - WinGlass work in this increment clarifies DWM/fallback status text and the readability intent. Native material appearance still requires interactive Windows verification.
 - Verification boundary: CI can compile the WPF project, run Core tests and perform the existing process smoke test, but cannot certify real keyboard focus, DWM rendering or media-provider behavior.
+
+
+## 2026-12-06 — Smaller Actions downloads without trimming the application (0.9.1)
+
+- Measurement from the successful 0.9.0 Windows publish job: `NexaIsland.exe` was 78.12 MB. The Actions artifact was 227,937,323 bytes because it uploaded three overlapping deliverables: the standalone EXE, a portable ZIP containing that EXE, and an installer containing the same EXE.
+- Split Actions downloads into `NexaIsland-portable-win-x64` and `NexaIsland-installer-win-x64`. Each has a package-specific SHA256 manifest. Users can download only the package format they want; the standalone EXE is not duplicated in the Actions artifacts.
+- Keep the standalone EXE in versioned GitHub Releases. The release job downloads both artifacts, verifies each package checksum, extracts the EXE byte-for-byte from the portable ZIP, then validates the original combined `SHA256SUMS.txt` carried in the installer artifact against the reconstructed EXE, ZIP and installer.
+- Do not turn on `PublishTrimmed`, Native AOT or invariant globalization as a size shortcut for this WPF/WinRT application. The delivered EXE is already below 100 MB; trimming or runtime changes would risk reflection/XAML/WinRT compatibility and user-machine requirements without addressing the duplicated Actions bundle.
+- This is a packaging-only optimization. No app code, runtime dependency, persisted state or UI behavior changes.

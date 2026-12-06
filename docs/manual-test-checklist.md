@@ -64,6 +64,13 @@ Run this checklist on Windows 10 build 19041+ and Windows 11. Record OS build, d
 - [ ] Verify Acrylic, Mica and Off on Windows 11 22H2+, check the status text, and confirm the dark fallback remains readable when the native backdrop is unavailable or transparency is disabled.
 - [ ] Verify the WinGlass fallback on Windows 10; confirm changing mode does not introduce animation or recurring CPU activity.
 
+## Build artifacts and checksums
+
+- [ ] In a successful Actions run, confirm portable and installer are separate artifacts; each contains only one package choice plus its SHA256 manifest.
+- [ ] Download only the portable artifact, extract it, and verify its checksum.
+- [ ] Download only the installer artifact, verify its checksum, install per-user, launch, upgrade and uninstall.
+- [ ] For a tag release, confirm the release includes the standalone EXE, portable ZIP, installer and combined checksum manifest. Verify the EXE checksum matches the binary extracted from the portable ZIP.
+
 ## Storage and installer
 
 - [ ] Confirm settings survive restart and the original 0.1.0 JSON is retained/migrated.

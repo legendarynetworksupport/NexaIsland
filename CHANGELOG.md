@@ -2,6 +2,14 @@
 
 All notable changes to this project are documented here.
 
+## [0.9.1] - Unreleased
+
+### Distribution and size
+- Split GitHub Actions downloads into separate portable and per-user installer artifacts, each with its own SHA256 manifest.
+- Removed the standalone EXE from the Actions downloads because the same payload was already present in both ZIP and installer; the standalone EXE remains a GitHub Release asset and is reconstructed from the validated portable ZIP.
+- The 0.9.0 Windows build measured 78.12 MB for the EXE, while the combined Actions artifact was 227,937,323 bytes because it carried three overlapping deliverables.
+- Kept the Windows build self-contained and untrimmed. No app runtime dependency, feature or settings schema changed; final per-artifact sizes are recorded by Actions.
+
 ## [0.9.0] - Unreleased
 
 ### Added
