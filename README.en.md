@@ -1,6 +1,6 @@
 # Nexa Island
 
-A lightweight Dynamic Island-style desktop companion for Windows 10 (build 19041+) and Windows 11, built with WPF and .NET 10. This source package is an **intermediate 0.4.0 platform upgrade**, not a certified 1.0 release. Manual QA on real Windows devices is still required.
+A lightweight Dynamic Island-style desktop companion for Windows 10 (build 19041+) and Windows 11, built with WPF and .NET 10. This source package is the **0.9.1 distribution-size optimization increment**, not a certified 1.0 release. Manual QA on real Windows devices is still required.
 
 ## Get a build
 
@@ -8,11 +8,13 @@ After pushing this repository to GitHub:
 
 1. Open **Actions** and select **Build Nexa Island (Windows x64)**.
 2. Run the workflow manually or push to `main`/`master`.
-3. Wait for both the Core test and Windows build jobs to pass.
-4. Download the **NexaIsland-win-x64** artifact from the successful run.
-5. Extract `NexaIsland-win-x64.zip` for portable use, or run `NexaIsland-Setup-*.exe` to install per-user.
+3. Wait for both Core tests and the Windows build to pass.
+4. Download **one** artifact:
+   - `NexaIsland-portable-win-x64`: portable ZIP and SHA256.
+   - `NexaIsland-installer-win-x64`: per-user setup installer and SHA256.
+5. Choose one package; you do not need to download both.
 
-Pushing a `vX.Y.Z` tag creates a GitHub Release containing the EXE, portable ZIP, installer and `SHA256SUMS.txt`. Code signing is not configured; Windows SmartScreen may warn about an unsigned executable.
+The Actions artifacts omit the extra standalone EXE because that same binary is already inside the portable ZIP and installer. When a `vX.Y.Z` tag is pushed, the release job extracts the byte-identical EXE from the checksum-verified ZIP and publishes the EXE, portable ZIP, installer and combined `SHA256SUMS.txt`. Code signing is not configured; Windows SmartScreen may warn about an unsigned executable.
 
 ## Current features
 
@@ -31,7 +33,7 @@ Pushing a `vX.Y.Z` tag creates a GitHub Release containing the EXE, portable ZIP
 - Local JSON persistence with atomic replacement and `.bak` recovery.
 - Rotating logs under `%LOCALAPPDATA%\NexaIsland\logs`.
 - WinGlass selector for Acrylic, Mica or Off. Native DWM system backdrops are requested on Windows 11 build 22621+; unsupported systems use a translucent WPF fallback.
-- CI runs Core tests, Windows self-contained publish, format verification, startup/single-instance smoke test, Inno Setup compilation, portable ZIP/checksum assembly and artifact upload. These checks do not replace interactive Windows QA, CPU/RAM measurements or DWM rendering verification; see the Actions tab and `docs/manual-test-checklist.md`.
+- CI runs Core tests, Windows self-contained publish, format verification, startup/single-instance smoke test and Inno Setup; it uploads separate portable and installer artifacts so each download contains only one distribution choice. These checks do not replace interactive Windows QA, CPU/RAM measurements or DWM rendering verification; see the Actions tab and `docs/manual-test-checklist.md`.
 
 ## Build locally
 

@@ -110,11 +110,14 @@ jobs:
           Copy-Item 'NexaIsland/publish/NexaIsland.exe' (Join-Path $dist 'NexaIsland.exe')
           Copy-Item 'NexaIsland/publish/NexaIsland.exe' $portable
           Copy-Item 'README.md', 'README.en.md', 'CHANGELOG.md', 'LICENSE.TODO' $portable
-          Compress-Archive -Path (Join-Path $portable '*') -DestinationPath (Join-Path $dist 'NexaIsland-win-x64.zip') -Force
+          $portableZip = Join-Path $dist 'NexaIsland-win-x64.zip'
+          Compress-Archive -Path (Join-Path $portable '*') -DestinationPath $portableZip -Force
+
+          $setup = Join-Path $dist 'installer/NexaIsland-Setup-${{ steps.version.outputs.version }}.exe'
           $files = @(
             (Join-Path $dist 'NexaIsland.exe'),
-            (Join-Path $dist 'NexaIsland-win-x64.zip'),
-            (Join-Path $dist 'installer/NexaIsland-Setup-${{ steps.version.outputs.version }}.exe')
+            $portableZip,
+            $setup
           )
           $lines = foreach ($file in $files) {
             if (-not (Test-Path $file)) { throw "Cannot checksum missing file: $file" }
@@ -122,15 +125,38 @@ jobs:
             "$hash  $(Split-Path $file -Leaf)"
           }
           $lines | Set-Content -Path (Join-Path $dist 'SHA256SUMS.txt') -Encoding ascii
-      - name: Upload build artifact
+
+          # Keep the two user choices in separate downloads. The standalone EXE
+          # is recoverable byte-for-byte from the portable ZIP for GitHub Releases.
+          $portableArtifact = Join-Path $dist 'artifacts/portable'
+          $installerArtifact = Join-Path $dist 'artifacts/installer'
+          New-Item -ItemType Directory -Path $portableArtifact, $installerArtifact -Force | Out-Null
+
+          Copy-Item $portableZip (Join-Path $portableArtifact 'NexaIsland-win-x64.zip')
+          $portableHash = (Get-FileHash $portableZip -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$portableHash  NexaIsland-win-x64.zip" | Set-Content -Path (Join-Path $portableArtifact 'SHA256SUMS.txt') -Encoding ascii
+
+          Copy-Item $setup $installerArtifact
+          $setupHash = (Get-FileHash $setup -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$setupHash  $(Split-Path $setup -Leaf)" | Set-Content -Path (Join-Path $installerArtifact 'SHA256SUMS.txt') -Encoding ascii
+          Copy-Item (Join-Path $dist 'SHA256SUMS.txt') (Join-Path $installerArtifact 'SHA256SUMS-release.txt')
+
+          $exeMb = [math]::Round((Get-Item 'NexaIsland/publish/NexaIsland.exe').Length / 1MB, 2)
+          $portableMb = [math]::Round((Get-Item $portableZip).Length / 1MB, 2)
+          $installerMb = [math]::Round((Get-Item $setup).Length / 1MB, 2)
+          Write-Host "Package sizes: self-contained EXE=$exeMb MB; portable ZIP=$portableMb MB; installer=$installerMb MB."
+      - name: Upload portable artifact
         uses: actions/upload-artifact@v7
         with:
-          name: NexaIsland-win-x64
-          path: |
-            dist/NexaIsland.exe
-            dist/NexaIsland-win-x64.zip
-            dist/SHA256SUMS.txt
-            dist/installer/*.exe
+          name: NexaIsland-portable-win-x64
+          path: dist/artifacts/portable/*
+          if-no-files-found: error
+          retention-days: 14
+      - name: Upload installer artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: NexaIsland-installer-win-x64
+          path: dist/artifacts/installer/*
           if-no-files-found: error
           retention-days: 14
 
@@ -142,17 +168,38 @@ jobs:
     permissions:
       contents: write
     steps:
-      - name: Download validated Windows artifact
+      - name: Download portable package
         uses: actions/download-artifact@v8
         with:
-          name: NexaIsland-win-x64
-          path: dist
+          name: NexaIsland-portable-win-x64
+          path: dist/download-portable
+      - name: Download installer package
+        uses: actions/download-artifact@v8
+        with:
+          name: NexaIsland-installer-win-x64
+          path: dist/download-installer
+      - name: Reassemble and validate release assets
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p dist/release
+
+          (cd dist/download-portable && sha256sum -c SHA256SUMS.txt)
+          (cd dist/download-installer && sha256sum -c SHA256SUMS.txt)
+
+          cp dist/download-portable/NexaIsland-win-x64.zip dist/release/
+          cp dist/download-installer/NexaIsland-Setup-*.exe dist/release/
+          unzip -p dist/release/NexaIsland-win-x64.zip NexaIsland.exe > dist/release/NexaIsland.exe
+          test -s dist/release/NexaIsland.exe
+
+          cp dist/download-installer/SHA256SUMS-release.txt dist/release/SHA256SUMS.txt
+          (cd dist/release && sha256sum -c SHA256SUMS.txt)
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v3
         with:
           generate_release_notes: true
           files: |
-            dist/NexaIsland.exe
-            dist/NexaIsland-win-x64.zip
-            dist/SHA256SUMS.txt
-            dist/installer/*.exe
+            dist/release/NexaIsland.exe
+            dist/release/NexaIsland-win-x64.zip
+            dist/release/NexaIsland-Setup-*.exe
+            dist/release/SHA256SUMS.txt

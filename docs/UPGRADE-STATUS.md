@@ -1,6 +1,6 @@
 # Upgrade status against the supplied 1.0 specification
 
-This file distinguishes source changes from runtime verification. The 0.9.0 development increment builds on the 0.8.0 lyrics reliability work; it is still an intermediate step toward 1.0.
+This file distinguishes source changes from runtime verification. The 0.9.1 distribution optimization builds on the 0.9.0 Focus/media work; it is still an intermediate step toward 1.0.
 
 | Item | Status | What is present / what remains |
 |---|---|---|
@@ -22,7 +22,7 @@ This file distinguishes source changes from runtime verification. The 0.9.0 deve
 | B16 | Partially implemented | LRC parser and fullscreen policy moved to Core; `MainWindow.xaml.cs` remains a large monolith and there is no full ViewModel/module architecture. |
 | B17 | Partially implemented | Existing settings controls retained; full vi/en localization, themes, global hotkeys, accessibility and visual polish are missing. |
 | B18 | Partially implemented | Timed pill status and tray balloon fallback; notification queue, quiet hours and Windows toast backend are missing. |
-| B19 | Build/package CI verified; release validation remains | Main-branch workflow run [47518562010](https://github.com/legendarynetworksupport/NexaIsland/actions/runs/47518562010) passed Core tests, Windows publish, selected format checks, single-instance smoke test, Inno Setup compilation and artifact upload. Coverage reporting, signing and full release/tag QA remain. |
+| B19 | Build/package CI verified; release validation remains | 0.9.1 separates portable ZIP and installer into independent Actions artifacts, each with its own SHA256 file. The release job reconstructs the standalone EXE from the verified ZIP and regenerates a combined manifest. Coverage reporting, signing and full tag-release QA remain. |
 | B20 | Partially implemented | Startup checkbox re-entry guard, `--startup`, DPI/display handling and `ShowInTaskbar=False`; explicit extended styles and focus-stealing QA remain. |
 
 ## Verification performed
@@ -42,6 +42,13 @@ This file distinguishes source changes from runtime verification. The 0.9.0 deve
 - The authoring environment has no .NET SDK or interactive Windows desktop; local build/test and visual QA were not performed.
 - CI process smoke test does not confirm visual WPF rendering, WinGlass material appearance, DPI behavior, media controls, shutdown/sign-out behavior or installer install/uninstall behavior.
 - The previous main-branch artifact was uploaded by Actions run [#29](https://github.com/legendarynetworksupport/NexaIsland/actions/runs/47500866427); it is a CI build artifact, not a signed public release. The recurrence branch must produce its own artifact after its Windows job passes.
+
+## 0.9.1 distribution verification
+
+- The 0.9.0 Windows build log measured the self-contained EXE at 78.12 MB. The combined Actions artifact was 227,937,323 bytes because it contained the EXE, ZIP containing that EXE, and installer containing that EXE.
+- 0.9.1 uploads two independent downloads: portable ZIP + portable SHA256, and installer + installer SHA256. Users choose one; the two packages are no longer nested in a single 228 MB download.
+- The tag release job validates both package manifests, extracts the EXE byte-for-byte from the portable ZIP, and validates the original combined `SHA256SUMS.txt` carried alongside the installer artifact before publishing. The release-job path is exercised only by a version tag.
+- This optimizes delivery size, not the self-contained binary payload. Keep WPF trimming/AOT disabled unless a separate compatibility investigation proves it safe.
 
 ## 0.9.0 additions and manual verification
 

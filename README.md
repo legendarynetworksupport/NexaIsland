@@ -1,6 +1,6 @@
 # Nexa Island
 
-Dynamic Island gọn nhẹ cho Windows 10 (build 19041 trở lên) và Windows 11, viết bằng WPF/.NET 10. Bản source này là **nền tảng nâng cấp 0.4.0**, chưa được chứng nhận là bản 1.0 hoàn thiện; các hạng mục QA trên Windows thật vẫn cần thực hiện.
+Dynamic Island gọn nhẹ cho Windows 10 (build 19041 trở lên) và Windows 11, viết bằng WPF/.NET 10. Bản source này là **nhánh tối ưu phân phối 0.9.1**, chưa được chứng nhận là bản 1.0 hoàn thiện; các hạng mục QA trên Windows thật vẫn cần thực hiện.
 
 ## Tải bản chạy thử
 
@@ -8,18 +8,20 @@ Sau khi source được đưa lên GitHub:
 
 1. Mở tab **Actions** và chọn workflow **Build Nexa Island (Windows x64)**.
 2. Chạy **Run workflow** hoặc push lên `main`/`master`.
-3. Chờ cả hai job `Core tests` và `Windows build` hoàn tất.
-4. Mở run thành công, tải artifact **NexaIsland-win-x64**.
-5. Giải nén `NexaIsland-win-x64.zip` để dùng bản portable, hoặc chạy `NexaIsland-Setup-*.exe` để cài theo người dùng.
+3. Chờ cả `Core tests` và `Windows build` hoàn tất.
+4. Tải **một** artifact phù hợp với nhu cầu:
+   - `NexaIsland-portable-win-x64`: ZIP portable và SHA256.
+   - `NexaIsland-installer-win-x64`: bộ cài per-user và SHA256.
+5. Chỉ cần tải một trong hai gói; không phải tải cả installer lẫn portable.
 
-Khi push tag có dạng `vX.Y.Z`, workflow tạo GitHub Release với EXE, ZIP portable, installer và `SHA256SUMS.txt`. Ví dụ:
+Artifact Actions không đính kèm thêm EXE độc lập vì EXE đã nằm trong ZIP và installer. Khi push tag `vX.Y.Z`, workflow tái tạo EXE byte-for-byte từ ZIP đã xác minh, kiểm tra SHA256 rồi tạo GitHub Release đầy đủ với EXE, ZIP, installer và `SHA256SUMS.txt`. Ví dụ:
 
 ```bash
-git tag v0.4.0
-git push origin v0.3.0
+git tag v0.9.1
+git push origin v0.9.1
 ```
 
-Không cần cài .NET Runtime trên máy người dùng vì bản phát hành là self-contained single-file `win-x64`. Chưa bật ký mã; Windows SmartScreen có thể cảnh báo với ứng dụng chưa ký.
+Không cần cài .NET Runtime trên máy người dùng vì bản phát hành vẫn là self-contained single-file `win-x64`. Chưa bật ký mã; Windows SmartScreen có thể cảnh báo với ứng dụng chưa ký.
 
 ## Tính năng hiện tại
 
@@ -74,4 +76,4 @@ Cấu hình, công việc, bản ghi nước và danh sách đường dẫn File
 
 Đây chưa phải bản 1.0. Các hạng mục còn lại gồm: tách module/ViewModel và domain services khỏi MainWindow, tách settings/data và migration đầy đủ, UI vi/en/theme hoàn chỉnh, volume endpoint Core Audio thật, shell icon và UNC cancellation cho File Shelf, Windows toast/quiet hours, recurrence và thống kê Focus/Water, coverage reporting, ký mã, QA DPI nhiều màn hình và kiểm tra cài/nâng cấp/gỡ trên Windows 10/11 thật. Xem `docs/UPGRADE-STATUS.md`, `docs/DECISIONS.md`, `docs/performance.md` và `docs/manual-test-checklist.md`.
 
-CI hiện tự chạy Core tests, Windows self-contained publish, format verification, startup/single-instance smoke test, Inno Setup, ZIP/checksum và upload artifact. Các bước này không thay thế QA tương tác, đo CPU/RAM hoặc kiểm tra DWM trên Windows thật; xem tab Actions và `docs/manual-test-checklist.md`.
+CI chạy Core tests, Windows self-contained publish, format verification, startup/single-instance smoke test, Inno Setup, ZIP/checksum và upload hai artifact độc lập để người dùng chỉ tải định dạng mình cần. Các bước này không thay thế QA tương tác, đo CPU/RAM hoặc kiểm tra DWM trên Windows thật; xem tab Actions và `docs/manual-test-checklist.md`.
