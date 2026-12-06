@@ -559,7 +559,7 @@ public partial class MainWindow : Window
             _lyricsCancellation?.Cancel();
             _lyricLines = Array.Empty<LyricLine>();
             LyricsList.Items.Clear();
-            LyricsStatus.Text = "Bài hát đã thay đổi. Tải lời mới để đồng bộ.";
+            LyricsStatus.Text = "Bài hát đã thay đổi. Hãy tìm lời cho bài hiện tại.";
             _loadedLyricsTrack = "";
             _lyricsTimer.Stop();
         }
