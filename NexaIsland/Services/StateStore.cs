@@ -130,6 +130,7 @@ public sealed class StateStore
             state.FocusSession.PausedRemainingTicks, 0, TimeSpan.FromHours(3).Ticks);
         state.WaterGoalMl = Math.Clamp(state.WaterGoalMl, 250, 10000);
         state.WaterBottleMl = Math.Clamp(state.WaterBottleMl, 50, 2000);
+        state.WaterReminderIntervalMinutes = WaterReminderPolicy.NormalizeIntervalMinutes(state.WaterReminderIntervalMinutes);
         state.FocusMinutes = Math.Clamp(state.FocusMinutes, 1, 180);
         state.BreakMinutes = Math.Clamp(state.BreakMinutes, 1, 180);
         state.ShelfFiles = state.ShelfFiles.Where(path => !string.IsNullOrWhiteSpace(path))

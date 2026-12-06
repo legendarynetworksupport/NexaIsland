@@ -17,6 +17,7 @@ public sealed class IslandState
     public DateTime WaterReminderStart { get; set; } = DateTime.Today.AddHours(8);
     public DateTime WaterReminderEnd { get; set; } = DateTime.Today.AddHours(22);
     public DateTime? LastWaterReminder { get; set; }
+    public int WaterReminderIntervalMinutes { get; set; } = 60;
     public int FocusMinutes { get; set; } = 25;
     public int BreakMinutes { get; set; } = 5;
     public List<WaterEntry> WaterEntries { get; set; } = [];

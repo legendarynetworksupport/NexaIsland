@@ -122,6 +122,10 @@ public partial class MainWindow : Window
         FocusMinutesInput.Text = _state.FocusMinutes.ToString();
         BreakMinutesInput.Text = _state.BreakMinutes.ToString();
         WaterGoalInput.Text = _state.WaterGoalMl.ToString();
+        WaterBottleInput.Text = _state.WaterBottleMl.ToString();
+        WaterReminderStartInput.Text = _state.WaterReminderStart.ToString("HH:mm");
+        WaterReminderEndInput.Text = _state.WaterReminderEnd.ToString("HH:mm");
+        WaterReminderIntervalCombo.SelectedValue = _state.WaterReminderIntervalMinutes.ToString();
         _currentPage = IsValidPage(_state.LastPage) ? _state.LastPage : "Music";
         SetWindowPosition();
         var windowHandle = new WindowInteropHelper(this).Handle;
@@ -446,13 +450,16 @@ public partial class MainWindow : Window
         var todayWater = WaterIntakeService.GetDailyTotal(_state.WaterEntries, now);
         if (_state.WaterRemindersEnabled)
         {
-            candidates.Add(DateTime.Today.AddDays(1)); // Re-evaluate the daily goal at midnight.
-            if (todayWater < _state.WaterGoalMl)
+            candidates.Add(DateTime.Today.AddDays(1)); // Re-evaluate the goal after the local day changes.
+            if (WaterReminderPolicy.GetNextReminderAt(
+                now,
+                _state.LastWaterReminder,
+                _state.WaterReminderStart.TimeOfDay,
+                _state.WaterReminderEnd.TimeOfDay,
+                _state.WaterReminderIntervalMinutes,
+                todayWater,
+                _state.WaterGoalMl) is DateTime nextWater)
             {
-                var nextWater = _state.LastWaterReminder?.AddHours(1) ?? now;
-                if (nextWater < now) nextWater = now;
-                if (!IsInsideWaterWindow(nextWater))
-                    nextWater = GetNextWaterWindowStart(now);
                 candidates.Add(nextWater);
             }
         }
@@ -485,8 +492,14 @@ public partial class MainWindow : Window
             changed = true;
         }
         var todayWater = WaterIntakeService.GetDailyTotal(_state.WaterEntries, now);
-        if (_state.WaterRemindersEnabled && IsInsideWaterWindow(now) && todayWater < _state.WaterGoalMl &&
-            (!_state.LastWaterReminder.HasValue || now - _state.LastWaterReminder.Value >= TimeSpan.FromHours(1)))
+        if (_state.WaterRemindersEnabled && WaterReminderPolicy.IsReminderDue(
+            now,
+            _state.LastWaterReminder,
+            _state.WaterReminderStart.TimeOfDay,
+            _state.WaterReminderEnd.TimeOfDay,
+            _state.WaterReminderIntervalMinutes,
+            todayWater,
+            _state.WaterGoalMl))
         {
             _state.LastWaterReminder = now;
             Notify("Đến giờ uống nước", "Dành một chút thời gian uống nước nhé.");
@@ -496,20 +509,6 @@ public partial class MainWindow : Window
         UpdateReminderTimer();
     }
 
-    private bool IsInsideWaterWindow(DateTime time)
-    {
-        var start = _state.WaterReminderStart.TimeOfDay;
-        var end = _state.WaterReminderEnd.TimeOfDay;
-        return start <= end
-            ? time.TimeOfDay >= start && time.TimeOfDay <= end
-            : time.TimeOfDay >= start || time.TimeOfDay <= end;
-    }
-
-    private DateTime GetNextWaterWindowStart(DateTime now)
-    {
-        var startToday = now.Date + _state.WaterReminderStart.TimeOfDay;
-        return startToday > now ? startToday : startToday.AddDays(1);
-    }
 
     private void Notify(string title, string message)
     {
@@ -795,14 +794,59 @@ public partial class MainWindow : Window
     // Water tracking and local persistence rules live in NexaIsland.Core.
     private void AddWater_Click(object sender, RoutedEventArgs e)
     {
-        if (sender is Button button &&
-            int.TryParse(button.Tag?.ToString(), out var amount) &&
-            WaterIntakeService.AddEntry(_state.WaterEntries, amount, DateTime.Now, TimeSpan.FromDays(365)))
+        if (sender is Button button && int.TryParse(button.Tag?.ToString(), out var amount))
+            AddWaterAmount(amount);
+    }
+
+    private void AddWaterBottle_Click(object sender, RoutedEventArgs e) =>
+        AddWaterAmount(_state.WaterBottleMl);
+
+    private void AddWaterAmount(int amount)
+    {
+        if (!WaterIntakeService.AddEntry(_state.WaterEntries, amount, DateTime.Now, TimeSpan.FromDays(365)))
+            return;
+
+        SaveState();
+        UpdateWaterView();
+        UpdateReminderTimer();
+    }
+
+    private void SaveWaterBottle_Click(object sender, RoutedEventArgs e)
+    {
+        if (!int.TryParse(WaterBottleInput.Text, out var amount) || amount is < 50 or > 2000)
         {
-            SaveState();
-            UpdateWaterView();
-            UpdateReminderTimer();
+            Notify("Dung tích không hợp lệ", "Nhập dung tích bình từ 50 đến 2.000 ml.");
+            return;
         }
+
+        _state.WaterBottleMl = amount;
+        WaterBottleInput.Text = amount.ToString();
+        SaveState();
+        UpdateWaterView();
+        Notify("Đã lưu dung tích bình", $"Nút ghi nhanh sẽ thêm {amount:N0} ml mỗi lần.");
+    }
+
+    private void SaveWaterReminderSettings_Click(object sender, RoutedEventArgs e)
+    {
+        if (!TimeOnly.TryParse(WaterReminderStartInput.Text, out var start) ||
+            !TimeOnly.TryParse(WaterReminderEndInput.Text, out var end))
+        {
+            Notify("Giờ nhắc không hợp lệ", "Nhập giờ theo định dạng HH:mm, ví dụ 08:00 và 22:00.");
+            return;
+        }
+
+        if (!int.TryParse(WaterReminderIntervalCombo.SelectedValue?.ToString(), out var interval))
+        {
+            Notify("Chu kỳ nhắc không hợp lệ", "Chọn một chu kỳ nhắc trong danh sách.");
+            return;
+        }
+
+        _state.WaterReminderStart = DateTime.Today.Add(start.ToTimeSpan());
+        _state.WaterReminderEnd = DateTime.Today.Add(end.ToTimeSpan());
+        _state.WaterReminderIntervalMinutes = WaterReminderPolicy.NormalizeIntervalMinutes(interval);
+        SaveState();
+        UpdateReminderTimer();
+        Notify("Đã lưu lịch nhắc", $"Nhắc mỗi {_state.WaterReminderIntervalMinutes} phút trong khung giờ {start:HH:mm}–{end:HH:mm}.");
     }
 
     private void UndoLastWater_Click(object sender, RoutedEventArgs e)
@@ -838,6 +882,7 @@ public partial class MainWindow : Window
         WaterProgressText.Text = $"Mục tiêu hôm nay: {_state.WaterGoalMl:N0} ml · {progress}%";
         WaterProgress.Value = progress;
         UndoWaterButton.IsEnabled = _state.WaterEntries.Count > 0;
+        AddMyBottleButton.Content = $"+{_state.WaterBottleMl:N0} ml · bình của tôi";
         if (WaterGoalInput is not null) WaterGoalInput.Text = _state.WaterGoalMl.ToString();
 
         var history = WaterIntakeService.GetDailyHistory(_state.WaterEntries, today);
