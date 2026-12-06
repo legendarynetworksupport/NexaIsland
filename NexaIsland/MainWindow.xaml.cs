@@ -91,7 +91,7 @@ public partial class MainWindow : Window
         {
             _notificationTimer.Stop();
             _notificationActive = false;
-            CompactStatus.Text = _media.Current.IsPlaying ? $"♫ {Shorten(_media.Current.Title, 30)}" : "Ready · nhẹ và gọn";
+            CompactStatus.Text = _media.Current.IsPlaying ? $"♫ {Shorten(_media.Current.Title, 30)}" : "Sẵn sàng · gọn nhẹ";
         };
         _focusTimer = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromSeconds(1) };
         _focusTimer.Tick += FocusTimer_Tick;
@@ -318,9 +318,29 @@ public partial class MainWindow : Window
         PageShelf.Visibility = page == "Shelf" ? Visibility.Visible : Visibility.Collapsed;
         PageSystem.Visibility = page == "System" ? Visibility.Visible : Visibility.Collapsed;
         PageSettings.Visibility = page == "Settings" ? Visibility.Visible : Visibility.Collapsed;
+        UpdateNavigationState();
         if (page == "System") UpdateSystemInfo();
         if (page == "Music") UpdateMedia(_media.Current);
         UpdatePageTimers();
+    }
+
+    private void UpdateNavigationState()
+    {
+        if (NavItems is null) return;
+
+        foreach (var button in NavItems.Children.OfType<Button>())
+        {
+            var isSelected = string.Equals(button.Tag as string, _currentPage, StringComparison.Ordinal);
+            button.Background = isSelected
+                ? (System.Windows.Media.Brush)FindResource("NavigationSelectedBrush")
+                : System.Windows.Media.Brushes.Transparent;
+            button.BorderBrush = isSelected
+                ? (System.Windows.Media.Brush)FindResource("NavigationSelectedBorderBrush")
+                : System.Windows.Media.Brushes.Transparent;
+            button.Foreground = isSelected
+                ? (System.Windows.Media.Brush)FindResource("AccentBrush")
+                : (System.Windows.Media.Brush)FindResource("MutedTextBrush");
+        }
     }
 
     private void UpdatePageTimers()
@@ -558,7 +578,7 @@ public partial class MainWindow : Window
         MediaPosition.Text = FormatTime(snapshot.Position);
         MediaDuration.Text = duration > 0 ? FormatTime(snapshot.Duration) : "0:00";
         if (!_notificationActive)
-            CompactStatus.Text = snapshot.IsPlaying ? $"♫ {Shorten(snapshot.Title, 30)}" : "Ready · nhẹ và gọn";
+            CompactStatus.Text = snapshot.IsPlaying ? $"♫ {Shorten(snapshot.Title, 30)}" : "Sẵn sàng · gọn nhẹ";
         UpdatePageTimers();
         var key = snapshot.Title + "|" + snapshot.Artist;
         if (_lyricsLoading && _requestedLyricsTrack.Length > 0 && _requestedLyricsTrack != key)
@@ -1521,25 +1541,24 @@ public partial class MainWindow : Window
         var handle = new WindowInteropHelper(this).Handle;
         var nativeBackdropApplied = GlassBackdropService.TryApply(handle, style);
 
-        // Native DWM materials need a non-layered HWND. The window uses a normal
-        // DWM-composited surface; this subtle tint leaves the system material visible.
+        // Keep native DWM material visible while retaining a stable smoked-black fallback.
         var alpha = style switch
         {
             "Acrylic" when nativeBackdropApplied => (byte)0x28,
             "Mica" when nativeBackdropApplied => (byte)0x35,
-            "Acrylic" => (byte)0xE0,
-            "Mica" => (byte)0xE9,
-            _ => (byte)0xE9
+            "Acrylic" => (byte)0xCC,
+            "Mica" => (byte)0xD6,
+            _ => (byte)0xE8
         };
-        Shell.Background = new SolidColorBrush(Color.FromArgb(alpha, 22, 29, 42));
+        Shell.Background = new SolidColorBrush(Color.FromArgb(alpha, 8, 8, 10));
 
         GlassStatusText.Text = style switch
         {
-            "Acrylic" when nativeBackdropApplied => "Đã yêu cầu Desktop Acrylic từ Windows 11 22H2+. Kết quả còn tùy cài đặt hiệu ứng trong suốt của hệ thống.",
-            "Mica" when nativeBackdropApplied => "Đã yêu cầu Mica từ Windows 11 22H2+. Windows 10 dùng nền màu thay thế.",
-            "Acrylic" => "Không có DWM Acrylic trong cấu hình này; Nexa dùng nền tối bán trong suốt để giữ độ tương phản.",
-            "Mica" => "Không có DWM Mica trong cấu hình này; Nexa dùng nền tối thay thế.",
-            _ => "DWM backdrop đã tắt; Nexa giữ nền tối để nội dung luôn dễ đọc."
+            "Acrylic" when nativeBackdropApplied => "Đang dùng Desktop Acrylic của Windows 11 22H2+. Độ trong suốt còn tùy cài đặt hiệu ứng hệ thống.",
+            "Mica" when nativeBackdropApplied => "Đang dùng Mica của Windows 11 22H2+. Windows 10 sẽ dùng nền đen kính thay thế.",
+            "Acrylic" => "DWM Acrylic không khả dụng; Nexa dùng nền đen khói trong suốt có độ tương phản cao.",
+            "Mica" => "DWM Mica không khả dụng; Nexa dùng nền đen khói thay thế.",
+            _ => "Hiệu ứng kính đã tắt; Nexa giữ nền đen trung tính để nội dung dễ đọc."
         };
     }
 

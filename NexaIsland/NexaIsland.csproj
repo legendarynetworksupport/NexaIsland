@@ -11,7 +11,7 @@
     <RootNamespace>NexaIsland</RootNamespace>
     <ApplicationIcon>Assets\nexa.ico</ApplicationIcon>
     <ApplicationManifest>app.manifest</ApplicationManifest>
-    <Version Condition="'$(Version)' == ''">0.10.0</Version>
+    <Version Condition="'$(Version)' == ''">0.10.1</Version>
     <PublishSingleFile>true</PublishSingleFile>
     <SelfContained>true</SelfContained>
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>

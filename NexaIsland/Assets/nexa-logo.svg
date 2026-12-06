@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 220" role="img" aria-labelledby="title desc">
+<title id="title">Nexa Island</title><desc id="desc">Nexa Island desktop companion brand mark and monochrome wordmark.</desc>
+<rect width="820" height="220" rx="30" fill="#09090B"/>
+<g transform="translate(18 1) scale(.82)"><circle cx="190" cy="58" r="21" fill="#FFFFFF"/>
+<path d="M30 142c18-17 37-22 52-46 16-26 29-35 46-34 17 1 24 21 36 34 7 7 12-1 18-7 9-7 18 2 29 19 10 15 21 22 27 34-30 14-64 20-110 20S53 155 30 142Z" fill="#F8F8F8"/>
+<path d="M78 141c28-23 51-32 77-25 22 5 39 14 55 25Z" fill="#151518"/>
+<path d="M44 184c32-15 136-15 168 0 1 10-2 18-9 24-38 14-112 14-150 0-7-5-10-13-9-24Z" fill="#151518" stroke="#FFFFFF" stroke-opacity=".28" stroke-width="1.5"/>
+<ellipse cx="128" cy="184" rx="53" ry="7" fill="none" stroke="#FFFFFF" stroke-width="7"/></g>
+<text x="255" y="105" fill="#F8F8F8" font-family="Segoe UI, Arial, sans-serif" font-size="62" font-weight="700" letter-spacing="7">NEXA</text>
+<text x="259" y="151" fill="#C6C6CA" font-family="Segoe UI, Arial, sans-serif" font-size="24" font-weight="500" letter-spacing="9">ISLAND</text>
+<text x="259" y="183" fill="#96969C" font-family="Segoe UI, Arial, sans-serif" font-size="12" letter-spacing="3">A CALMER LAYER FOR YOUR DESKTOP</text>
+</svg>

@@ -2,6 +2,17 @@
 
 All notable changes to this project are documented here.
 
+## [0.10.1] - Unreleased
+
+### Added
+- Introduced the Nexa Island identity: floating-island mark, horizontal wordmark, valid multi-resolution Windows ICO (16/32/48 px), and matching vector navigation icon family.
+- Reworked the WPF palette as monochrome black-and-white smoked glass with translucent white borders and a consistent vector icon family.
+- Added clear selected-navigation, hover, pressed, disabled and keyboard-focus states; standardized Segoe UI typography, control sizing and rounded surfaces.
+
+### Compatibility and performance
+- Branding assets and WPF resource tokens add no runtime package and do not change persisted settings or feature behavior.
+- The Windows app icon, tray icon and installer use the same ICO file. SVG sources are retained for the editable logo and mark.
+
 ## [0.10.0] - Unreleased
 
 ### Added

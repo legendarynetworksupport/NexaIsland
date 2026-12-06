@@ -1,6 +1,8 @@
 # Nexa Island
 
-A lightweight Dynamic Island-style desktop companion for Windows 10 (build 19041+) and Windows 11, built with WPF and .NET 10. This source package is the **0.10.0 development increment**, not a certified 1.0 release. Manual QA on real Windows devices is still required.
+<p align="center"><img src="NexaIsland/Assets/nexa-logo.svg" alt="Nexa Island" width="420" /></p>
+
+A lightweight Dynamic Island-style desktop companion for Windows 10 (build 19041+) and Windows 11, built with WPF and .NET 10. This source package is the **0.10.1 development increment**, not a certified 1.0 release. Manual QA on real Windows devices is still required.
 
 ## Get a build
 
@@ -19,10 +21,13 @@ The Actions artifacts omit the extra standalone EXE because that same binary is 
 ## Current features
 
 - Desktop pill with hover-intent expansion and last-page retention.
+- New monochrome island mark and wordmark, multi-resolution Windows ICO, vector navigation glyphs and a black-and-white smoked-glass interface.
+- Refreshed WPF design tokens, translucent dark surfaces, fine white glass borders, Segoe UI typography, clearer navigation hierarchy and visible focus/pressed/disabled states.
 - Single-instance startup and activation of the existing window.
 - Fullscreen detection using Windows notification state and a monitor-coverage fallback, with a unit-tested Core policy.
 - Optional Windows startup using `--startup`, hiding before media initialization without intentionally stealing focus.
 - Event-driven Windows Media Session integration, estimated playback position and a progress timer active only while the Music page is open.
+- Consistent vector navigation icons with selected-page, hover, pressed, disabled and visible keyboard-focus states.
 - LRCLIB lookup with 404 handling, search fallback and an LRC parser supporting offsets and multiple timestamps.
 - Focus/Pomodoro stores UTC deadlines, supports pause/resume and restores after restart; its one-second display timer runs only while the Focus page is visible.
 - Water tracking includes undo for the latest entry and a rolling seven-day summary.
@@ -35,6 +40,10 @@ The Actions artifacts omit the extra standalone EXE because that same binary is 
 - Rotating logs under `%LOCALAPPDATA%\NexaIsland\logs`.
 - WinGlass selector for Acrylic, Mica or Off. Native DWM system backdrops are requested on Windows 11 build 22621+; unsupported systems use a translucent WPF fallback.
 - CI runs Core tests, Windows self-contained publish, format verification, startup/single-instance smoke test and Inno Setup; it uploads separate portable and installer artifacts so each download contains only one distribution choice. These checks do not replace interactive Windows QA, CPU/RAM measurements or DWM rendering verification; see the Actions tab and `docs/manual-test-checklist.md`.
+
+## Brand and UI system
+
+See `NexaIsland/Assets/nexa-logo.svg`, `NexaIsland/Assets/nexa-mark.svg`, `docs/brand-guidelines.md` and `design-system/nexaisland/MASTER.md` for the current visual identity and WPF design tokens.
 
 ## Build locally
 

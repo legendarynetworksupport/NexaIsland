@@ -1,6 +1,6 @@
 # Upgrade status against the supplied 1.0 specification
 
-This file distinguishes source changes from runtime verification. The 0.10.0 adds direct Windows Core Audio output control on top of the 0.9.1 distribution optimization; it is still an intermediate step toward 1.0.
+This file distinguishes source changes from runtime verification. The 0.10.1 increment adds the Nexa Island identity and WPF UI refresh on top of 0.10.0 Core Audio controls; it is still an intermediate step toward 1.0.
 
 | Item | Status | What is present / what remains |
 |---|---|---|
@@ -20,7 +20,7 @@ This file distinguishes source changes from runtime verification. The 0.10.0 add
 | B14 | Improved in source; Windows QA pending | Battery/network/Caps Lock status remains; the default render endpoint now supports direct Core Audio volume read/write and mute through a slider and 5% step buttons. Endpoint state refreshes only while the System page is visible; event-driven power/network updates and hands-on audio-device QA remain. |
 | B15 | Partially implemented | Schema marker, normalization, atomic replacement and `.bak` recovery; settings/data separation, debounce and migrations beyond schema 1 are missing. |
 | B16 | Partially implemented | LRC parser and fullscreen policy moved to Core; `MainWindow.xaml.cs` remains a large monolith and there is no full ViewModel/module architecture. |
-| B17 | Partially implemented | Existing settings controls retained; full vi/en localization, themes, global hotkeys, accessibility and visual polish are missing. |
+| B17 | Improved in source; Windows QA pending | Added a monochrome island/sun brand mark, wordmark, multi-resolution ICO, smoked-black translucent theme, fine white borders, outline navigation icons, selected-page styling and visible focus/pressed/disabled states. Complete vi/en localization, user-selectable theme/opacity settings, high-contrast review and hands-on accessibility QA remain. |
 | B18 | Partially implemented | Timed pill status and tray balloon fallback; notification queue, quiet hours and Windows toast backend are missing. |
 | B19 | Build/package CI verified; release validation remains | 0.9.1 separates portable ZIP and installer into independent Actions artifacts, each with its own SHA256 file. The release job reconstructs the standalone EXE from the verified ZIP and regenerates a combined manifest. Coverage reporting, signing and full tag-release QA remain. |
 | B20 | Partially implemented | Startup checkbox re-entry guard, `--startup`, DPI/display handling and `ShowInTaskbar=False`; explicit extended styles and focus-stealing QA remain. |
@@ -60,4 +60,4 @@ This file distinguishes source changes from runtime verification. The 0.10.0 add
 
 ## Next work required before 1.0
 
-Continue with the original prompt's phases: finish extracting StateStore DTO validation/migration into Core tests; complete the Dynamic Island pill and accessibility; shell icon and cancellable UNC resolution; complete settings, localization, global hotkeys and notifications; expand Focus trends and Water analytics; add coverage reporting; record CPU/RAM baselines; and validate actual installation/upgrade/uninstall and mixed-DPI behavior on Windows 10/11. Do not tag this package as `v1.0.0`.
+Continue with the original prompt's phases: finish extracting StateStore DTO validation/migration into Core tests; complete the Dynamic Island pill and accessibility; finish File Shelf shell icons and cancellable UNC resolution; complete settings, localization, global hotkeys and notifications; expand Focus trends and Water analytics; add coverage reporting; record CPU/RAM baselines; and validate actual installation/upgrade/uninstall and mixed-DPI behavior on Windows 10/11. The new brand and navigation treatment still needs visual review on real Windows DPI configurations. Do not tag this package as `v1.0.0`.

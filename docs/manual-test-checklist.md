@@ -5,6 +5,7 @@ Run this checklist on Windows 10 build 19041+ and Windows 11. Record OS build, d
 ## Startup and lifetime
 
 - [ ] Launch the EXE twice; verify there is one island and one tray icon.
+- [ ] Verify the new Nexa island/sun ICO appears correctly in the executable, taskbar, installer wizard and system tray at common icon sizes.
 - [ ] Launch with `--startup`; verify it starts hidden and does not steal focus.
 - [ ] Use tray menu to show the existing instance.
 - [ ] Close with the title-bar hide button; verify the process remains in the tray.
@@ -18,6 +19,10 @@ Run this checklist on Windows 10 build 19041+ and Windows 11. Record OS build, d
 - [ ] One monitor and two monitors with different DPI; select each target monitor in Settings, disconnect/reconnect a display, and verify fallback/reselection.
 - [ ] Fullscreen game/video hides island; desktop, Explorer and taskbar do not count as fullscreen.
 - [ ] Verify the island does not unexpectedly steal focus from the active application.
+- [ ] Check the monochrome smoked-black / white palette on Windows 10 and Windows 11; confirm there are no legacy blue/purple/terracotta surfaces.
+- [ ] Navigate every page using Tab, Shift+Tab and Enter; confirm active navigation is visible and the keyboard-focus outline never disappears.
+- [ ] Test hover, pressed and disabled controls; verify labels remain legible and focus order follows the visual navigation order.
+- [ ] Check the monochrome mark, ICO and vector icons at 100%, 150% and 200% display scaling; no blur, clipping or text overlap. Verify Acrylic/Mica transparency on Windows 11 and the readable fallback on Windows 10.
 
 ## Media and lyrics
 
@@ -70,7 +75,7 @@ Run this checklist on Windows 10 build 19041+ and Windows 11. Record OS build, d
 ## Build artifacts and checksums
 
 - [ ] In a successful Actions run, confirm portable and installer are separate artifacts; each contains only one package choice plus its SHA256 manifest.
-- [ ] Download only the portable artifact, extract it, and verify its checksum.
+- [ ] Download only the portable artifact, extract it, verify its checksum, and open README.md offline to confirm the bundled logo SVG renders.
 - [ ] Download only the installer artifact, verify its checksum, install per-user, launch, upgrade and uninstall.
 - [ ] For a tag release, confirm the release includes the standalone EXE, portable ZIP, installer and combined checksum manifest. Verify the EXE checksum matches the binary extracted from the portable ZIP.
 
