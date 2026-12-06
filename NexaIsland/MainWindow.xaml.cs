@@ -1541,25 +1541,24 @@ public partial class MainWindow : Window
         var handle = new WindowInteropHelper(this).Handle;
         var nativeBackdropApplied = GlassBackdropService.TryApply(handle, style);
 
-        // Native DWM materials need a non-layered HWND. The window uses a normal
-        // DWM-composited surface; this subtle tint leaves the system material visible.
+        // Keep native DWM material visible while retaining a stable smoked-black fallback.
         var alpha = style switch
         {
             "Acrylic" when nativeBackdropApplied => (byte)0x28,
             "Mica" when nativeBackdropApplied => (byte)0x35,
-            "Acrylic" => (byte)0xE0,
-            "Mica" => (byte)0xE9,
-            _ => (byte)0xE9
+            "Acrylic" => (byte)0xCC,
+            "Mica" => (byte)0xD6,
+            _ => (byte)0xE8
         };
-        Shell.Background = new SolidColorBrush(Color.FromArgb(alpha, 22, 29, 42));
+        Shell.Background = new SolidColorBrush(Color.FromArgb(alpha, 8, 8, 10));
 
         GlassStatusText.Text = style switch
         {
-            "Acrylic" when nativeBackdropApplied => "Đã yêu cầu Desktop Acrylic từ Windows 11 22H2+. Kết quả còn tùy cài đặt hiệu ứng trong suốt của hệ thống.",
-            "Mica" when nativeBackdropApplied => "Đã yêu cầu Mica từ Windows 11 22H2+. Windows 10 dùng nền màu thay thế.",
-            "Acrylic" => "Không có DWM Acrylic trong cấu hình này; Nexa dùng nền tối bán trong suốt để giữ độ tương phản.",
-            "Mica" => "Không có DWM Mica trong cấu hình này; Nexa dùng nền tối thay thế.",
-            _ => "DWM backdrop đã tắt; Nexa giữ nền tối để nội dung luôn dễ đọc."
+            "Acrylic" when nativeBackdropApplied => "Đang dùng Desktop Acrylic của Windows 11 22H2+. Độ trong suốt còn tùy cài đặt hiệu ứng hệ thống.",
+            "Mica" when nativeBackdropApplied => "Đang dùng Mica của Windows 11 22H2+. Windows 10 sẽ dùng nền đen kính thay thế.",
+            "Acrylic" => "DWM Acrylic không khả dụng; Nexa dùng nền đen khói trong suốt có độ tương phản cao.",
+            "Mica" => "DWM Mica không khả dụng; Nexa dùng nền đen khói thay thế.",
+            _ => "Hiệu ứng kính đã tắt; Nexa giữ nền đen trung tính để nội dung dễ đọc."
         };
     }
 

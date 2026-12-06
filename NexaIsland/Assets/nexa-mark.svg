@@ -1,9 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-labelledby="title desc">
-  <title id="title">Nexa Island mark</title>
-  <desc id="desc">A warm ivory floating island above a charcoal platform, with a terracotta sun and sage ridge.</desc>
-  <circle cx="190" cy="58" r="21" fill="#D77955"/>
-  <path d="M30 142c18-17 37-22 52-46 16-26 29-35 46-34 17 1 24 21 36 34 7 7 12-1 18-7 9-7 18 2 29 19 10 15 21 22 27 34-30 14-64 20-110 20S53 155 30 142Z" fill="#F1EBDD"/>
-  <path d="M78 141c28-23 51-32 77-25 22 5 39 14 55 25Z" fill="#A1A987"/>
-  <path d="M44 184c32-15 136-15 168 0 1 10-2 18-9 24-38 14-112 14-150 0-7-5-10-13-9-24Z" fill="#32332B"/>
-  <ellipse cx="128" cy="184" rx="53" ry="7" fill="none" stroke="#D77955" stroke-width="7"/>
+<title id="title">Nexa Island monochrome mark</title><desc id="desc">A white floating island and sun above a dark platform in a smoked black glass tile.</desc>
+<rect x="18" y="18" width="220" height="220" rx="54" fill="#09090B" fill-opacity=".96" stroke="#FFFFFF" stroke-opacity=".32" stroke-width="2"/>
+<circle cx="176" cy="72" r="18" fill="#FFFFFF"/>
+<path d="M42 151 C56 137 70 132 84 112 C98 91 112 72 130 74 C147 76 154 94 166 107 C173 114 179 107 184 100 C194 89 204 97 214 114 C224 131 233 139 237 151 C210 163 177 169 137 169 C96 169 65 163 42 151Z" fill="#F8F8F8"/>
+<path d="M86 151 C111 131 133 123 155 128 C174 132 190 142 207 151Z" fill="#151518"/>
+<path d="M56 183 C87 168 191 168 222 183 C223 197 218 207 207 213 C172 225 106 225 71 213 C60 207 55 197 56 183Z" fill="#151518" stroke="#FFFFFF" stroke-opacity=".28" stroke-width="1.5"/>
+<ellipse cx="139" cy="185" rx="55" ry="8" fill="none" stroke="#FFFFFF" stroke-width="7"/>
 </svg>

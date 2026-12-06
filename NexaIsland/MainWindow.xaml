@@ -43,7 +43,7 @@
     </Window.Resources>
 
     <Border x:Name="Shell" Background="{StaticResource PanelBrush}" BorderBrush="{StaticResource SurfaceBorderBrush}" BorderThickness="1"
-            CornerRadius="22" Padding="14" SnapsToDevicePixels="True">
+            CornerRadius="24" Padding="14" SnapsToDevicePixels="True">
         <Grid>
             <Grid.RowDefinitions>
                 <RowDefinition Height="42" />
@@ -427,7 +427,7 @@
                                 </ComboBox>
                                 <TextBlock x:Name="GlassStatusText" Text="Hiệu ứng kính đang được khởi tạo."
                                            Style="{StaticResource MutedText}" TextWrapping="Wrap" Margin="0,5,0,8" />
-                                <TextBlock Text="Graphite ấm · terracotta · sage · chuyển động tiết chế." Foreground="{StaticResource PrimaryTextBrush}" TextWrapping="Wrap" />
+                                <TextBlock Text="Đen kính trong suốt · trắng tinh giản · viền sáng mảnh." Foreground="{StaticResource PrimaryTextBrush}" TextWrapping="Wrap" />
                                 <TextBlock Text="Dữ liệu và thiết lập được lưu tại %LOCALAPPDATA%\NexaIsland. Không có đăng nhập, quảng cáo hoặc phân tích sử dụng." Style="{StaticResource MutedText}" TextWrapping="Wrap" Margin="0,18,0,0" />
                                 <Button Content="Mở thư mục dữ liệu" HorizontalAlignment="Left" Click="OpenDataFolder_Click" Margin="0,12,0,0" />
                                 <Button Content="Thoát Nexa Island" HorizontalAlignment="Left" Click="Quit_Click" />
