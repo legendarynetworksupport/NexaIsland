@@ -22,8 +22,8 @@ public static class WaterReminderPolicy
             return true;
 
         return start < end
-            ? time >= start && time <= end
-            : time >= start || time <= end;
+            ? time >= start && time < end
+            : time >= start || time < end;
     }
 
     public static bool IsReminderDue(
@@ -96,7 +96,7 @@ public static class WaterReminderPolicy
             if (time < start)
                 return (startToday, endToday);
 
-            if (time > end)
+            if (time >= end)
                 return (startToday.AddDays(1), endToday.AddDays(1));
 
             return (startToday, endToday);
@@ -105,7 +105,7 @@ public static class WaterReminderPolicy
         var overnightStart = date + start;
         var overnightEnd = date.AddDays(1) + end;
 
-        if (time <= end)
+        if (time < end)
             return (overnightStart.AddDays(-1), date + end);
 
         return (overnightStart, overnightEnd);

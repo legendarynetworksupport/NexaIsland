@@ -7,7 +7,7 @@ All notable changes to this project are documented here.
 ### Added
 - Added a configurable personal-bottle quick-add amount (50–2,000 ml) while retaining the existing 150/250/500 ml presets.
 - Added configurable water-reminder windows and 30/45/60/90/120-minute intervals, including windows that cross midnight.
-- Added a pure-Core reminder policy that defers reminders until the next allowed window, skips reminders shortly after a logged drink, pauses reminders after the daily goal is reached, and re-evaluates at the next local day.
+- Added a pure-Core reminder policy that defers reminders until the next allowed window, pauses reminders after the daily goal is reached, and re-evaluates at the next local day.
 - Added Core tests for reminder intervals, daily goals, daytime and overnight windows, all-day windows, and invalid interval bounds.
 
 ### Compatibility

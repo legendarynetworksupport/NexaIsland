@@ -26,6 +26,18 @@ public sealed class WaterReminderPolicyTests
     }
 
     [Fact]
+    public void WindowStartIsInclusiveAndWindowEndIsExclusive()
+    {
+        var start = new DateTime(2026, 12, 6, 8, 0, 0);
+        var end = new DateTime(2026, 12, 6, 22, 0, 0);
+
+        Assert.True(WaterReminderPolicy.IsInsideWindow(start, Start, End));
+        Assert.False(WaterReminderPolicy.IsInsideWindow(end, Start, End));
+        Assert.False(WaterReminderPolicy.IsInsideWindow(
+            new DateTime(2026, 12, 7, 6, 0, 0), new TimeSpan(20, 0, 0), new TimeSpan(6, 0, 0)));
+    }
+
+    [Fact]
     public void ReminderIntervalIsMeasuredFromLastReminder()
     {
         var last = new DateTime(2026, 12, 6, 9, 0, 0);
@@ -49,8 +61,9 @@ public sealed class WaterReminderPolicyTests
         Assert.Equal(new DateTime(2026, 12, 6, 9, 50, 0), next);
         Assert.False(WaterReminderPolicy.IsReminderDue(
             now, lastReminder, Start, End, 60, 750, 2000, lastWaterIntake));
+        var dueAt = next ?? throw new InvalidOperationException("Expected a scheduled reminder.");
         Assert.True(WaterReminderPolicy.IsReminderDue(
-            next.Value, lastReminder, Start, End, 60, 750, 2000, lastWaterIntake));
+            dueAt, lastReminder, Start, End, 60, 750, 2000, lastWaterIntake));
     }
 
     [Fact]
