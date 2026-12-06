@@ -595,7 +595,8 @@ public partial class MainWindow : Window
         if (!_expanded || !IsVisible || _currentPage != "Music")
             return;
 
-        if (Keyboard.FocusedElement is TextBoxBase or PasswordBox or ComboBox or DatePicker)
+        if (Keyboard.FocusedElement is System.Windows.Controls.Primitives.TextBoxBase or
+            System.Windows.Controls.PasswordBox or System.Windows.Controls.ComboBox or System.Windows.Controls.DatePicker)
             return;
 
         if (Keyboard.Modifiers == ModifierKeys.Control && (e.Key == Key.Left || e.Key == Key.Right))
