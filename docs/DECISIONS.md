@@ -95,3 +95,14 @@ The supplied upgrade specification's Phases 1–9 are not complete. Highest prio
 - Plain lyric parsing normalizes CRLF/CR, removes a leading UTF-8 BOM, trims line edges and preserves blank lines between stanzas.
 - The UI displays an explicit unsynchronized status and does not start the 500 ms lyric highlight timer for plain-text results.
 - No new package, background poll or persisted schema property is required.
+
+
+## 2026-12-06 — Focus history and Music keyboard controls (0.9.0)
+
+- Added a planned-duration field to the existing Focus session state so a completed run can be recorded once before the clock advances into Break or resets after an expired cycle.
+- Focus history stores completion time in UTC and planned focus duration. The Core summary converts completion times to the supplied local time zone, includes empty days in the seven-day view, retains at most 365 days and 1,000 records, and rejects invalid/future records.
+- History is additive to the existing `settings.json`; the schema version, file path and lifetime completed-session counter are unchanged. No daily breakdown is invented for older sessions because only a lifetime counter existed before 0.9.0.
+- Music shortcuts are app-window scoped: Space/Media Play-Pause, Media Previous/Next and Ctrl+Left/Right seek by five seconds while the expanded Music page is active. Text-editing controls are excluded. These are not system-wide hotkeys.
+- Focus statistics refresh on application restore and completed-session transitions only. They add no polling timer; existing countdown cadence remains unchanged.
+- WinGlass work in this increment clarifies DWM/fallback status text and the readability intent. Native material appearance still requires interactive Windows verification.
+- Verification boundary: CI can compile the WPF project, run Core tests and perform the existing process smoke test, but cannot certify real keyboard focus, DWM rendering or media-provider behavior.

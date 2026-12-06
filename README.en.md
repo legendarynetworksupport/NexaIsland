@@ -31,7 +31,7 @@ Pushing a `vX.Y.Z` tag creates a GitHub Release containing the EXE, portable ZIP
 - Local JSON persistence with atomic replacement and `.bak` recovery.
 - Rotating logs under `%LOCALAPPDATA%\NexaIsland\logs`.
 - WinGlass selector for Acrylic, Mica or Off. Native DWM system backdrops are requested on Windows 11 build 22621+; unsupported systems use a translucent WPF fallback.
-- GitHub Actions run [#26](https://github.com/legendarynetworksupport/NexaIsland/actions/runs/47500301890) passed all 43 Core tests, Windows self-contained publish, selected format checks, startup/single-instance smoke test, Inno Setup compilation, portable ZIP/checksum creation and artifact upload.
+- CI runs Core tests, Windows self-contained publish, format verification, startup/single-instance smoke test, Inno Setup compilation, portable ZIP/checksum assembly and artifact upload. These checks do not replace interactive Windows QA, CPU/RAM measurements or DWM rendering verification; see the Actions tab and `docs/manual-test-checklist.md`.
 
 ## Build locally
 

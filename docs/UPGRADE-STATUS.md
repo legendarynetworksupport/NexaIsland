@@ -1,6 +1,6 @@
 # Upgrade status against the supplied 1.0 specification
 
-This file distinguishes source changes from runtime verification. The 0.8.0 development increment builds on the 0.7.0 water reminder work; it is still an intermediate step toward 1.0.
+This file distinguishes source changes from runtime verification. The 0.9.0 development increment builds on the 0.8.0 lyrics reliability work; it is still an intermediate step toward 1.0.
 
 | Item | Status | What is present / what remains |
 |---|---|---|
@@ -9,11 +9,11 @@ This file distinguishes source changes from runtime verification. The 0.8.0 deve
 | B03 | Improved; desktop QA pending | Per-Monitor V2, DPI/display response, selectable and persisted target monitor, and DPI lookup for monitor bounds; mixed-DPI placement still needs hands-on validation. |
 | B04 | Partially implemented | Session-ending save path and cleanup; real sign-out/shutdown QA remains. |
 | B05 | Partially implemented | Rotating logs and dispatcher/AppDomain/task exception handlers; review all failure paths on Windows. |
-| B06 | Partially implemented | Position extrapolation and active-page progress timer; full drag/keyboard seek behavior still needs work and QA. |
+| B06 | Improved; manual Windows QA pending | Position extrapolation, active-page progress, mouse seek and Music-page Space/Media Play-Pause, Media Previous/Next and Ctrl+Left/Right five-second seek shortcuts are implemented in source. Verify player support and keyboard-focus behavior on Windows. |
 | B07 | Improved; manual Windows QA pending | Direct lookup and 404 search fallback accept synced LRC or plain lyrics; Core normalizes common video-platform title/artist suffixes and parses plain text; UI only runs timed highlighting for synced lyrics. Optional auto-fetch and manual source/track-switch QA remain. |
 | B08 | Partially implemented | Hover-intent delays and last-page retention; animated morph, pinning and popup/focus-aware collapse are missing. |
 | B09 | Partially implemented | Basic file-drop support exists; collapsed-pill drag-enter expansion and transition to Shelf are missing. |
-| B10 | Partially implemented | UTC Focus deadlines persist and restore after restart; pause/resume, focus-to-break transitions and completed-session count are covered by Core tests. Detailed statistics and sounds remain. |
+| B10 | Improved; manual Windows QA pending | UTC Focus deadlines, pause/resume and restart recovery remain; completed sessions now enter a local history with 365-day/1,000-record bounds and today/seven-local-day summaries. Existing lifetime counts remain; daily history starts with completions after 0.9.0. More detailed trends and sounds remain. |
 | B11 | Core and UI improved; Windows QA pending | Water operations remain in tested Core services. The UI now supports a saved personal-bottle amount, editable reminder window, 30/45/60/90/120-minute intervals, overnight windows and goal-aware scheduling. A graphical history chart and manual Windows notification QA remain. |
 | B12 | Core services and tests added; UI CI pending | Task models and collection rules now live in Core; add/complete/delete/edit, due-time entry, All/Open/Done filtering, quick date/time tokens and daily/weekly/monthly recurrence use the same tested Core operations. |
 | B13 | Improved | File and folder paths are supported; executable/script confirmation remains; path checks and shell launching run away from the WPF dispatcher to avoid UI freezes on slow UNC targets. Shell icons and cancellable UNC resolution remain. |
@@ -31,7 +31,7 @@ This file distinguishes source changes from runtime verification. The 0.8.0 deve
 - Parsed the 3 GitHub YAML files successfully.
 - Checked all 31 event-handler references in `MainWindow.xaml`; no missing handler names were found.
 - Checked every project-reference path; all referenced project files exist.
-- Core test coverage has expanded since the 0.4.0 baseline; the 0.8.0 pull-request run is the verification source for the current count.
+- Core test coverage has expanded since the 0.4.0 baseline; the 0.9.0 pull-request run is the verification source for the current count.
 - Verified the QUNS enum values against the Microsoft Win32 reference: `QUNS_BUSY=2`, D3D fullscreen `=3`, presentation mode `=4`, accepts notifications `=5`.
 - The same GitHub Actions run passed .NET 10 Windows self-contained publish, selected `dotnet format` checks, startup/single-instance process smoke test, Inno Setup compilation, ZIP/checksum assembly and artifact upload.
 
@@ -43,6 +43,13 @@ This file distinguishes source changes from runtime verification. The 0.8.0 deve
 - CI process smoke test does not confirm visual WPF rendering, WinGlass material appearance, DPI behavior, media controls, shutdown/sign-out behavior or installer install/uninstall behavior.
 - The previous main-branch artifact was uploaded by Actions run [#29](https://github.com/legendarynetworksupport/NexaIsland/actions/runs/47500866427); it is a CI build artifact, not a signed public release. The recurrence branch must produce its own artifact after its Windows job passes.
 
+## 0.9.0 additions and manual verification
+
+- Focus history is stored locally in the existing settings JSON. The statistics are grouped by the Windows local time zone and show the latest seven calendar days, including zero-intake days; history is pruned to one year and capped at 1,000 records.
+- Because 0.8.0 stored only a lifetime completed-session count, no per-day history can be inferred for older Focus sessions. New records begin when sessions complete after 0.9.0 is installed.
+- Media shortcuts are handled only while the expanded Music page is active. Editable text controls are excluded so Space and Ctrl+Arrow remain usable while entering text.
+- WinGlass changes in this increment clarify fallback/status behavior; actual DWM material rendering still requires interactive Windows QA.
+
 ## Next work required before 1.0
 
-Continue with the original prompt's phases: finish extracting StateStore DTO validation/migration into Core tests; complete the Dynamic Island pill and accessibility; implement real Core Audio endpoint volume and shell icon/UNC cancellation; complete settings, localization, hotkeys and notifications; add Focus/Water analytics; add coverage reporting; record CPU/RAM baselines; and validate actual installation/upgrade/uninstall and mixed-DPI behavior on Windows 10/11. Do not tag this package as `v1.0.0`.
+Continue with the original prompt's phases: finish extracting StateStore DTO validation/migration into Core tests; complete the Dynamic Island pill and accessibility; implement real Core Audio endpoint volume and shell icon/UNC cancellation; complete settings, localization, global hotkeys and notifications; expand Focus trends and Water analytics; add coverage reporting; record CPU/RAM baselines; and validate actual installation/upgrade/uninstall and mixed-DPI behavior on Windows 10/11. Do not tag this package as `v1.0.0`.

@@ -11,6 +11,7 @@ public sealed class IslandState
     public string GlassStyle { get; set; } = "Acrylic";
     public string PreferredMonitorDeviceName { get; set; } = "";
     public FocusSessionState FocusSession { get; set; } = new();
+    public List<FocusSessionRecord> FocusHistory { get; set; } = [];
     public bool WaterRemindersEnabled { get; set; }
     public int WaterGoalMl { get; set; } = 2000;
     public int WaterBottleMl { get; set; } = 250;

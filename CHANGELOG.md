@@ -2,6 +2,20 @@
 
 All notable changes to this project are documented here.
 
+## [0.9.0] - Unreleased
+
+### Added
+- Added bounded local Focus completion history with a 365-day retention window and a 1,000-record cap.
+- Added Core summaries for today and the last seven local-calendar days, including empty days and per-day focus duration.
+- Added a seven-day Focus summary view with daily duration bars and completed-session counts.
+- Added Music-page keyboard shortcuts: Space/Media Play-Pause, media previous/next keys, and Ctrl+Left/Right five-second seek.
+- Clarified WinGlass fallback status and the readable dark surface used when the native DWM backdrop is unavailable.
+
+### Compatibility and performance
+- Focus history and planned-duration fields are additive to the existing settings JSON; the schema version and settings path remain unchanged.
+- Existing lifetime Focus completion counts are retained. Historical daily statistics begin with sessions completed after this update.
+- Focus statistics are refreshed on restore and session completion; no additional recurring timer or runtime dependency was added.
+
 ## [0.8.0] - Unreleased
 
 ### Added

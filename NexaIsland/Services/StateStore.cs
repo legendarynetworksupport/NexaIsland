@@ -1,6 +1,7 @@
 using System.IO;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using NexaIsland.Core.Focus;
 using NexaIsland.Core.Tasks;
 using NexaIsland.Core.Water;
 using NexaIsland.Models;
@@ -124,7 +125,8 @@ public sealed class StateStore
         state.Tasks ??= [];
         state.ShelfFiles ??= [];
         state.PreferredMonitorDeviceName ??= "";
-        state.FocusSession ??= new NexaIsland.Core.Focus.FocusSessionState();
+        state.FocusSession ??= new FocusSessionState();
+        state.FocusHistory = FocusStatisticsService.Normalize(state.FocusHistory, DateTimeOffset.UtcNow);
         state.FocusSession.CompletedFocusSessions = Math.Max(0, state.FocusSession.CompletedFocusSessions);
         state.FocusSession.PausedRemainingTicks = Math.Clamp(
             state.FocusSession.PausedRemainingTicks, 0, TimeSpan.FromHours(3).Ticks);

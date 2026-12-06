@@ -15,11 +15,11 @@ NexaIsland.Core.Tests
   └── tests NexaIsland.Core on Windows and Linux
 ```
 
-`NexaIsland.Core` contains the LRC parser and lyric-line model, UTC-based Focus session clock/state, quick task-entry parser, recurring-task scheduler and Task/Water domain models/services. The WPF project retains view composition and Windows integrations; StateStore remains the JSON file boundary while Core owns Task/Water normalization and collection rules. The existing `MainWindow.xaml.cs` remains the primary composition/UI class; a full View/ViewModel/module split is not yet complete.
+`NexaIsland.Core` contains the LRC parser and lyric-line model, UTC-based Focus session clock/state and bounded completed-session statistics, quick task-entry parser, recurring-task scheduler and Task/Water domain models/services. The WPF project retains view composition and Windows integrations; StateStore remains the JSON file boundary while Core owns Task/Water normalization and collection rules. The existing `MainWindow.xaml.cs` remains the primary composition/UI class; a full View/ViewModel/module split is not yet complete.
 
 ## Persistence
 
-The current release continues to read `%LOCALAPPDATA%\NexaIsland\settings.json` for backward compatibility. `StateStore` normalizes null/invalid collections and basic numeric ranges, writes a flushed temp file, atomically replaces the old file, and retains `settings.json.bak`. Files without `SchemaVersion` are treated as schema 0 and migrated to schema 1 without renaming the existing user data file.
+The current release continues to read `%LOCALAPPDATA%\NexaIsland\settings.json` for backward compatibility. `StateStore` normalizes null/invalid collections and basic numeric ranges, writes a flushed temp file, atomically replaces the old file, and retains `settings.json.bak`. Files without `SchemaVersion` are treated as schema 0 and migrated to schema 1 without renaming the existing user data file. Focus history and planned session duration are additive JSON properties; the existing schema marker and settings path stay unchanged.
 
 ## Platform boundary
 

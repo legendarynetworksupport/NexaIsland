@@ -6,7 +6,8 @@
         Background="#01000000" Topmost="True" ShowInTaskbar="False"
         WindowStartupLocation="Manual" Loaded="Window_Loaded"
         MouseEnter="Window_MouseEnter" MouseLeave="Window_MouseLeave"
-        AllowDrop="True" DragOver="Window_DragOver" Drop="Window_Drop">
+        AllowDrop="True" DragOver="Window_DragOver" Drop="Window_Drop"
+        PreviewKeyDown="Window_PreviewKeyDown">
     <Window.Resources>
         <Style TargetType="TextBlock" x:Key="MutedText">
             <Setter Property="Foreground" Value="#FF9BAAC0" />
@@ -85,19 +86,22 @@
                                         <TextBlock x:Name="TrackTitle" Text="Chưa có nội dung đang phát" Foreground="#FFF5F7FB" FontSize="17" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
                                         <TextBlock x:Name="TrackArtist" Text="Mở Spotify, trình duyệt hoặc trình phát nhạc" Style="{StaticResource MutedText}" Margin="0,5,0,10" />
                                         <TextBlock x:Name="PlaybackSource" Text="Windows Media Session" Style="{StaticResource MutedText}" />
-                                        <Slider x:Name="SeekSlider" Minimum="0" Maximum="100" Value="0" Margin="0,8,0,2" PreviewMouseLeftButtonUp="SeekSlider_MouseLeftButtonUp" />
+                                        <Slider x:Name="SeekSlider" Minimum="0" Maximum="100" Value="0" Margin="0,8,0,2"
+                                                PreviewMouseLeftButtonUp="SeekSlider_MouseLeftButtonUp"
+                                                ToolTip="Kéo để tua; Ctrl+←/→ tua 5 giây"
+                                                AutomationProperties.Name="Tiến trình phát nhạc" />
                                         <DockPanel>
                                             <TextBlock x:Name="MediaPosition" Text="0:00" Style="{StaticResource MutedText}" />
                                             <TextBlock x:Name="MediaDuration" Text="0:00" Style="{StaticResource MutedText}" DockPanel.Dock="Right" />
                                         </DockPanel>
                                         <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,10,0,0">
-                                            <Button Content="|◀" Width="52" Click="Previous_Click" />
-                                            <Button x:Name="PlayPauseButton" Content="▶ / Ⅱ" Width="74" Click="PlayPause_Click" />
-                                            <Button Content="▶|" Width="52" Click="Next_Click" />
+                                            <Button Content="|◀" Width="52" Click="Previous_Click" ToolTip="Bài trước" AutomationProperties.Name="Bài trước" />
+                                            <Button x:Name="PlayPauseButton" Content="▶ / Ⅱ" Width="74" Click="PlayPause_Click" ToolTip="Phát hoặc tạm dừng" AutomationProperties.Name="Phát hoặc tạm dừng" />
+                                            <Button Content="▶|" Width="52" Click="Next_Click" ToolTip="Bài tiếp theo" AutomationProperties.Name="Bài tiếp theo" />
                                         </StackPanel>
                                     </StackPanel>
                                 </Border>
-                                <TextBlock Text="Điều khiển qua Windows Media Session. Một số trình phát có thể không cung cấp đủ metadata." Style="{StaticResource MutedText}" TextWrapping="Wrap" Margin="2,12,2,0" />
+                                <TextBlock Text="Điều khiển qua Windows Media Session. Space phát/tạm dừng; Ctrl+←/→ tua 5 giây khi bảng Nhạc đang mở. Một số trình phát có thể không cung cấp đủ metadata." Style="{StaticResource MutedText}" TextWrapping="Wrap" Margin="2,12,2,0" />
                             </StackPanel>
                         </Grid>
 
@@ -114,28 +118,55 @@
 
                         <!-- Focus -->
                         <Grid x:Name="PageFocus" Visibility="Collapsed">
-                            <StackPanel>
-                                <TextBlock Text="Tập trung" Style="{StaticResource SectionTitle}" />
-                                <Border Background="#A51B2637" CornerRadius="14" Padding="16">
-                                    <StackPanel HorizontalAlignment="Center">
-                                        <TextBlock x:Name="FocusStatus" Text="Phiên làm việc" Style="{StaticResource MutedText}" />
-                                        <TextBlock x:Name="FocusCompletedCount" Text="Đã hoàn thành: 0 phiên" Style="{StaticResource MutedText}" />
-                                        <TextBlock x:Name="FocusCountdown" Text="25:00" Foreground="#FFF4F7FC" FontSize="42" FontWeight="Light" Margin="0,8,0,12" />
-                                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
-                                            <Button x:Name="FocusStartButton" Content="Bắt đầu" Width="82" Click="FocusStart_Click" />
-                                            <Button Content="Tạm dừng" Width="82" Click="FocusPause_Click" />
-                                            <Button Content="Đặt lại" Width="74" Click="FocusReset_Click" />
+                            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                                <StackPanel>
+                                    <TextBlock Text="Tập trung" Style="{StaticResource SectionTitle}" />
+                                    <Border Background="#A51B2637" CornerRadius="14" Padding="16">
+                                        <StackPanel HorizontalAlignment="Center">
+                                            <TextBlock x:Name="FocusStatus" Text="Phiên làm việc" Style="{StaticResource MutedText}" />
+                                            <TextBlock x:Name="FocusCompletedCount" Text="Đã hoàn thành: 0 phiên" Style="{StaticResource MutedText}" />
+                                            <TextBlock x:Name="FocusCountdown" Text="25:00" Foreground="#FFF4F7FC" FontSize="42" FontWeight="Light" Margin="0,8,0,12" />
+                                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                                                <Button x:Name="FocusStartButton" Content="Bắt đầu" Width="82" Click="FocusStart_Click" />
+                                                <Button Content="Tạm dừng" Width="82" Click="FocusPause_Click" />
+                                                <Button Content="Đặt lại" Width="74" Click="FocusReset_Click" />
+                                            </StackPanel>
                                         </StackPanel>
+                                    </Border>
+                                    <TextBlock Text="Thời lượng phiên" Style="{StaticResource MutedText}" Margin="0,14,0,5" />
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBox x:Name="FocusMinutesInput" Width="70" Text="25" />
+                                        <TextBlock Text="phút tập trung" Style="{StaticResource MutedText}" VerticalAlignment="Center" Margin="8,0" />
+                                        <TextBox x:Name="BreakMinutesInput" Width="60" Text="5" />
+                                        <TextBlock Text="phút nghỉ" Style="{StaticResource MutedText}" VerticalAlignment="Center" Margin="8,0" />
                                     </StackPanel>
-                                </Border>
-                                <TextBlock Text="Thời lượng phiên" Style="{StaticResource MutedText}" Margin="0,14,0,5" />
-                                <StackPanel Orientation="Horizontal">
-                                    <TextBox x:Name="FocusMinutesInput" Width="70" Text="25" />
-                                    <TextBlock Text="phút tập trung" Style="{StaticResource MutedText}" VerticalAlignment="Center" Margin="8,0" />
-                                    <TextBox x:Name="BreakMinutesInput" Width="60" Text="5" />
-                                    <TextBlock Text="phút nghỉ" Style="{StaticResource MutedText}" VerticalAlignment="Center" Margin="8,0" />
+                                    <Border Background="#72232D40" CornerRadius="12" Padding="12" Margin="0,14,0,0">
+                                        <StackPanel>
+                                            <TextBlock Text="Thống kê Focus" Foreground="#FFE6ECF6" FontWeight="SemiBold" />
+                                            <TextBlock x:Name="FocusTodaySummary" Text="Hôm nay: 0 phiên · 0 phút" Style="{StaticResource MutedText}" Margin="0,5,0,0" />
+                                            <TextBlock x:Name="FocusWeekSummary" Text="7 ngày: 0 phiên · 0 phút" Style="{StaticResource MutedText}" Margin="0,2,0,8" />
+                                            <ItemsControl x:Name="FocusHistoryList">
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate>
+                                                        <Grid Margin="0,3">
+                                                            <Grid.ColumnDefinitions>
+                                                                <ColumnDefinition Width="58" />
+                                                                <ColumnDefinition Width="*" />
+                                                                <ColumnDefinition Width="128" />
+                                                            </Grid.ColumnDefinitions>
+                                                            <TextBlock Text="{Binding Day}" Style="{StaticResource MutedText}" VerticalAlignment="Center" />
+                                                            <ProgressBar Grid.Column="1" Minimum="0" Maximum="{Binding MaxMinutes}" Value="{Binding Minutes}"
+                                                                         Height="6" VerticalAlignment="Center" Margin="8,0" />
+                                                            <TextBlock Grid.Column="2" Text="{Binding Details}" Style="{StaticResource MutedText}" VerticalAlignment="Center" TextAlignment="Right" />
+                                                        </Grid>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                            <TextBlock Text="Lịch sử tính phiên từ 0.9.0; giữ tối đa 365 ngày và 1.000 phiên." Style="{StaticResource MutedText}" TextWrapping="Wrap" Margin="0,8,0,0" />
+                                        </StackPanel>
+                                    </Border>
                                 </StackPanel>
-                            </StackPanel>
+                            </ScrollViewer>
                         </Grid>
 
                         <!-- Water -->
@@ -283,6 +314,7 @@
                                 <TextBlock Text="Giao diện" Style="{StaticResource MutedText}" Margin="0,14,0,5" />
                                 <TextBlock Text="WinGlass · hiệu ứng kính" Foreground="#FFE6ECF6" Margin="0,0,0,5" />
                                 <ComboBox x:Name="GlassStyleCombo" Width="230" HorizontalAlignment="Left"
+                                          ToolTip="Acrylic/Mica dùng DWM trên Windows 11 22H2+; hệ thống không hỗ trợ thì Nexa dùng nền tối thay thế."
                                           SelectedValuePath="Tag" SelectionChanged="GlassStyle_Changed"
                                           Background="#FF202A3A" Foreground="#FFF4F7FC">
                                     <ComboBoxItem Content="Acrylic · kính mờ" Tag="Acrylic" />
