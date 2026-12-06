@@ -84,3 +84,14 @@ The supplied upgrade specification's Phases 1–9 are not complete. Highest prio
 - The existing `WaterBottleMl` setting is now exposed in the UI and can be used as a one-tap quick-add amount. Existing 150/250/500 ml buttons remain.
 - Settings are additive JSON properties with safe defaults; no data migration or runtime package is required.
 - CI formatting verification now includes the new Core policy and tests. Physical Windows UI/time-window QA remains outstanding.
+
+
+## 2026-12-06 — Lyrics fallback and metadata normalization (0.8.0)
+
+- A lyrics lookup may return synchronized LRC or plain text. The Core-facing result identifies the mode explicitly so the UI never tries to time-highlight plain text.
+- Prefer valid synchronized timestamps; when LRCLIB has no usable synchronized lines, fall back to plain lyrics from the same response or the search endpoint.
+- Keep the existing strict duration tolerance (three seconds) when a duration is available during search fallback. Do not silently show lyrics for a different recording merely because its title matched.
+- Normalize only common video-platform suffixes such as Official Video/Audio, Lyrics, Visualizer, HD and 4K before lookup. Preserve meaningful qualifiers such as Live and Remastered.
+- Plain lyric parsing normalizes CRLF/CR, removes a leading UTF-8 BOM, trims line edges and preserves blank lines between stanzas.
+- The UI displays an explicit unsynchronized status and does not start the 500 ms lyric highlight timer for plain-text results.
+- No new package, background poll or persisted schema property is required.

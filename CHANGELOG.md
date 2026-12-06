@@ -2,7 +2,20 @@
 
 All notable changes to this project are documented here.
 
-## [0.7.0] - Unreleased
+## [0.8.0] - Unreleased
+
+### Added
+- Added LRCLIB plain-lyrics fallback when synchronized LRC is unavailable, both for direct track lookup and search fallback.
+- Added a Core plain-text lyrics parser that normalizes line endings, removes a UTF-8 BOM, and preserves stanza spacing.
+- Added conservative track-title and artist normalization for common video-platform suffixes before lyric lookup.
+- Updated the Lyrics page to distinguish synchronized lyrics from plain text; only synchronized lyrics run the timed highlight loop.
+
+### Compatibility and performance
+- Existing synchronized LRC parsing, timestamp offset behavior, 64-entry cache bounds and positive/negative cache TTLs are retained.
+- No new runtime dependency or recurring background poll was introduced.
+- Existing cancellation and active-track validation still prevent late results from replacing the current song.
+
+## [0.7.0] - 2026-12-06
 
 ### Added
 - Added a configurable personal-bottle quick-add amount (50–2,000 ml) while retaining the existing 150/250/500 ml presets.
