@@ -19,10 +19,10 @@ Run this checklist on Windows 10 build 19041+ and Windows 11. Record OS build, d
 - [ ] One monitor and two monitors with different DPI; select each target monitor in Settings, disconnect/reconnect a display, and verify fallback/reselection.
 - [ ] Fullscreen game/video hides island; desktop, Explorer and taskbar do not count as fullscreen.
 - [ ] Verify the island does not unexpectedly steal focus from the active application.
-- [ ] Check the warm Graphite / Ivory / Terracotta / Sage palette under Windows 10 and Windows 11; confirm there are no legacy blue/purple surfaces.
+- [ ] Check the monochrome smoked-black / white palette on Windows 10 and Windows 11; confirm there are no legacy blue/purple/terracotta surfaces.
 - [ ] Navigate every page using Tab, Shift+Tab and Enter; confirm active navigation is visible and the keyboard-focus outline never disappears.
 - [ ] Test hover, pressed and disabled controls; verify labels remain legible and focus order follows the visual navigation order.
-- [ ] Check the mark and vector icons at 100%, 150% and 200% display scaling; no blur, clipping or text overlap.
+- [ ] Check the monochrome mark, ICO and vector icons at 100%, 150% and 200% display scaling; no blur, clipping or text overlap. Verify Acrylic/Mica transparency on Windows 11 and the readable fallback on Windows 10.
 
 ## Media and lyrics
 
