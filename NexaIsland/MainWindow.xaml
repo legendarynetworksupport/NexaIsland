@@ -288,10 +288,18 @@
                                         <DockPanel Margin="0,4"><TextBlock Text="Bàn phím của cửa sổ trước" Style="{StaticResource MutedText}"/><TextBlock x:Name="KeyboardValue" Text="—" Foreground="#FFF4F7FC" DockPanel.Dock="Right"/></DockPanel>
                                     </StackPanel>
                                 </Border>
-                                <TextBlock Text="Điều khiển nhanh" Style="{StaticResource MutedText}" Margin="0,13,0,4" />
+                                <DockPanel Margin="2,12,2,0">
+                                    <TextBlock Text="Âm lượng đầu ra mặc định" Style="{StaticResource MutedText}" />
+                                    <TextBlock x:Name="AudioOutputValue" Text="Đang kiểm tra..." Foreground="#FFF4F7FC" DockPanel.Dock="Right" />
+                                </DockPanel>
+                                <Slider x:Name="VolumeSlider" Minimum="0" Maximum="100" Value="50"
+                                        SmallChange="1" LargeChange="5" TickFrequency="5"
+                                        IsMoveToPointEnabled="True" ValueChanged="VolumeSlider_Changed"
+                                        Margin="4,2,4,6" />
+                                <TextBlock Text="Điều khiển nhanh" Style="{StaticResource MutedText}" Margin="0,5,0,4" />
                                 <StackPanel Orientation="Horizontal">
                                     <Button Content="Âm lượng −" Click="VolumeDown_Click" />
-                                    <Button Content="Tắt tiếng" Click="VolumeMute_Click" />
+                                    <Button x:Name="VolumeMuteButton" Content="Tắt tiếng" Click="VolumeMute_Click" />
                                     <Button Content="Âm lượng +" Click="VolumeUp_Click" />
                                 </StackPanel>
                                 <StackPanel Orientation="Horizontal">

@@ -1,6 +1,6 @@
 # Nexa Island
 
-A lightweight Dynamic Island-style desktop companion for Windows 10 (build 19041+) and Windows 11, built with WPF and .NET 10. This source package is the **0.9.1 distribution-size optimization increment**, not a certified 1.0 release. Manual QA on real Windows devices is still required.
+A lightweight Dynamic Island-style desktop companion for Windows 10 (build 19041+) and Windows 11, built with WPF and .NET 10. This source package is the **0.10.0 development increment**, not a certified 1.0 release. Manual QA on real Windows devices is still required.
 
 ## Get a build
 
@@ -29,6 +29,7 @@ The Actions artifacts omit the extra standalone EXE because that same binary is 
 - Tasks support status filters, editing and quick tokens `#today`, `#tomorrow`, `#yyyy-MM-dd` and `@HH:mm`.
 - File Shelf pins files and folders; existence checks and shell launches run off the WPF dispatcher to avoid freezes on slow UNC paths.
 - Settings can select the target monitor; positioning queries the target monitor's DPI.
+- The System page controls the default Windows render endpoint through Core Audio: slider, 5% step buttons and mute toggle.
 - Media refresh bursts are coalesced; position-only timeline updates do not trigger redundant UI events; the lyrics cache is capped at 64 entries.
 - Local JSON persistence with atomic replacement and `.bak` recovery.
 - Rotating logs under `%LOCALAPPDATA%\NexaIsland\logs`.
@@ -58,4 +59,4 @@ Settings, tasks, water logs and File Shelf paths are stored locally in `%LOCALAP
 
 ## Known limitations
 
-This is not a completed 1.0 release. The GitHub Windows runner can build and package the executable, but it is not an interactive desktop QA session. Remaining work includes module/ViewModel separation, separate settings/data files and migrations, complete bilingual/theme settings UI, actual Core Audio endpoint volume, shell icons and cancellable UNC resolution for File Shelf, Windows toast/quiet hours, recurrence and Focus/Water statistics, coverage, code signing and hands-on Windows 10/11 install/upgrade/uninstall and mixed-DPI QA. CPU/RAM baselines also need to be recorded on real devices with `tools/Measure-NexaIsland.ps1`. See `docs/UPGRADE-STATUS.md`, `docs/DECISIONS.md` and `docs/manual-test-checklist.md`.
+This is not a completed 1.0 release. The GitHub Windows runner can build and package the executable, but it is not an interactive desktop QA session. Remaining work includes module/ViewModel separation, separate settings/data files and migrations, complete bilingual/theme settings UI, shell icons and cancellable UNC resolution for File Shelf, Windows toast/quiet hours, recurrence and Focus/Water statistics, coverage, code signing and hands-on Windows 10/11 install/upgrade/uninstall and mixed-DPI QA. CPU/RAM baselines also need to be recorded on real devices with `tools/Measure-NexaIsland.ps1`. See `docs/UPGRADE-STATUS.md`, `docs/DECISIONS.md` and `docs/manual-test-checklist.md`.

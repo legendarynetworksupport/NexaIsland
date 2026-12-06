@@ -1,6 +1,6 @@
 # Nexa Island
 
-Dynamic Island gọn nhẹ cho Windows 10 (build 19041 trở lên) và Windows 11, viết bằng WPF/.NET 10. Bản source này là **nhánh tối ưu phân phối 0.9.1**, chưa được chứng nhận là bản 1.0 hoàn thiện; các hạng mục QA trên Windows thật vẫn cần thực hiện.
+Dynamic Island gọn nhẹ cho Windows 10 (build 19041 trở lên) và Windows 11, viết bằng WPF/.NET 10. Bản source này là **nhánh phát triển 0.10.0**, chưa được chứng nhận là bản 1.0 hoàn thiện; các hạng mục QA trên Windows thật vẫn cần thực hiện.
 
 ## Tải bản chạy thử
 
@@ -30,12 +30,14 @@ Không cần cài .NET Runtime trên máy người dùng vì bản phát hành v
 - Phát hiện fullscreen theo Windows notification-state và fallback kích thước cửa sổ; logic quyết định có unit test.
 - Tùy chọn chạy cùng Windows bằng tham số `--startup`, ẩn trước khi khởi tạo media và không chủ động chiếm focus khi khởi động.
 - Media Session theo sự kiện; thời lượng phát được ngoại suy từ timeline và playback rate; thanh tiến trình cập nhật khi trang Nhạc đang mở.
+- Điều khiển âm lượng endpoint đầu ra Windows qua Core Audio; không cần driver hoặc package bổ sung.
 - Lời bài hát lấy từ LRCLIB; xử lý 404 như không tìm thấy, fallback `/api/search`, parser LRC hỗ trợ offset và nhiều timestamp.
 - Focus/Pomodoro lưu deadline UTC, tạm dừng/tiếp tục và khôi phục phiên sau khi mở lại ứng dụng; bộ đếm UI chỉ chạy mỗi giây khi trang Focus đang hiển thị.
 - Water có hoàn tác lần ghi gần nhất và tổng hợp 7 ngày.
 - Tasks có lọc trạng thái, sửa công việc và nhập nhanh `#today`, `#tomorrow`, `#yyyy-MM-dd`, `@HH:mm`.
 - File Shelf ghim file/thư mục; kiểm tra và mở đường dẫn chạy ngoài UI thread để tránh treo khi UNC chậm.
 - Settings có chọn màn hình hiển thị và truy vấn DPI theo màn hình đích.
+- Trang Hệ thống điều khiển âm lượng thiết bị đầu ra mặc định qua Core Audio: thanh trượt, tăng/giảm 5% và bật/tắt tiếng.
 - Media refresh burst được gộp; position-only event không buộc WPF layout lại; lyric cache được giới hạn 64 mục.
 - Cấu hình cục bộ; ghi JSON nguyên tử, giữ `.bak`, thử khôi phục khi file chính hỏng.
 - Log xoay vòng tại `%LOCALAPPDATA%\NexaIsland\logs`.
@@ -74,6 +76,6 @@ Cấu hình, công việc, bản ghi nước và danh sách đường dẫn File
 
 ## Giới hạn và QA còn lại
 
-Đây chưa phải bản 1.0. Các hạng mục còn lại gồm: tách module/ViewModel và domain services khỏi MainWindow, tách settings/data và migration đầy đủ, UI vi/en/theme hoàn chỉnh, volume endpoint Core Audio thật, shell icon và UNC cancellation cho File Shelf, Windows toast/quiet hours, recurrence và thống kê Focus/Water, coverage reporting, ký mã, QA DPI nhiều màn hình và kiểm tra cài/nâng cấp/gỡ trên Windows 10/11 thật. Xem `docs/UPGRADE-STATUS.md`, `docs/DECISIONS.md`, `docs/performance.md` và `docs/manual-test-checklist.md`.
+Đây chưa phải bản 1.0. Các hạng mục còn lại gồm: tách module/ViewModel và domain services khỏi MainWindow, tách settings/data và migration đầy đủ, UI vi/en/theme hoàn chỉnh, shell icon và UNC cancellation cho File Shelf, Windows toast/quiet hours, recurrence và thống kê Focus/Water, coverage reporting, ký mã, QA DPI nhiều màn hình và kiểm tra cài/nâng cấp/gỡ trên Windows 10/11 thật. Xem `docs/UPGRADE-STATUS.md`, `docs/DECISIONS.md`, `docs/performance.md` và `docs/manual-test-checklist.md`.
 
 CI chạy Core tests, Windows self-contained publish, format verification, startup/single-instance smoke test, Inno Setup, ZIP/checksum và upload hai artifact độc lập để người dùng chỉ tải định dạng mình cần. Các bước này không thay thế QA tương tác, đo CPU/RAM hoặc kiểm tra DWM trên Windows thật; xem tab Actions và `docs/manual-test-checklist.md`.

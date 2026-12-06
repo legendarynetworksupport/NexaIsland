@@ -1,6 +1,6 @@
 # Upgrade status against the supplied 1.0 specification
 
-This file distinguishes source changes from runtime verification. The 0.9.1 distribution optimization builds on the 0.9.0 Focus/media work; it is still an intermediate step toward 1.0.
+This file distinguishes source changes from runtime verification. The 0.10.0 adds direct Windows Core Audio output control on top of the 0.9.1 distribution optimization; it is still an intermediate step toward 1.0.
 
 | Item | Status | What is present / what remains |
 |---|---|---|
@@ -17,7 +17,7 @@ This file distinguishes source changes from runtime verification. The 0.9.1 dist
 | B11 | Core and UI improved; Windows QA pending | Water operations remain in tested Core services. The UI now supports a saved personal-bottle amount, editable reminder window, 30/45/60/90/120-minute intervals, overnight windows and goal-aware scheduling. A graphical history chart and manual Windows notification QA remain. |
 | B12 | Core services and tests added; UI CI pending | Task models and collection rules now live in Core; add/complete/delete/edit, due-time entry, All/Open/Done filtering, quick date/time tokens and daily/weekly/monthly recurrence use the same tested Core operations. |
 | B13 | Improved | File and folder paths are supported; executable/script confirmation remains; path checks and shell launching run away from the WPF dispatcher to avoid UI freezes on slow UNC targets. Shell icons and cancellable UNC resolution remain. |
-| B14 | Partially implemented | Basic battery/network/Caps Lock display and keyboard volume shortcuts; Core Audio endpoint volume and event-driven power/network updates are missing. |
+| B14 | Improved in source; Windows QA pending | Battery/network/Caps Lock status remains; the default render endpoint now supports direct Core Audio volume read/write and mute through a slider and 5% step buttons. Endpoint state refreshes only while the System page is visible; event-driven power/network updates and hands-on audio-device QA remain. |
 | B15 | Partially implemented | Schema marker, normalization, atomic replacement and `.bak` recovery; settings/data separation, debounce and migrations beyond schema 1 are missing. |
 | B16 | Partially implemented | LRC parser and fullscreen policy moved to Core; `MainWindow.xaml.cs` remains a large monolith and there is no full ViewModel/module architecture. |
 | B17 | Partially implemented | Existing settings controls retained; full vi/en localization, themes, global hotkeys, accessibility and visual polish are missing. |
@@ -34,6 +34,7 @@ This file distinguishes source changes from runtime verification. The 0.9.1 dist
 - Core test coverage has expanded since the 0.4.0 baseline; the 0.9.0 pull-request run is the verification source for the current count.
 - Verified the QUNS enum values against the Microsoft Win32 reference: `QUNS_BUSY=2`, D3D fullscreen `=3`, presentation mode `=4`, accepts notifications `=5`.
 - The same GitHub Actions run passed .NET 10 Windows self-contained publish, selected `dotnet format` checks, startup/single-instance process smoke test, Inno Setup compilation, ZIP/checksum assembly and artifact upload.
+- 0.10.0 adds Core Audio endpoint controls; their behavior against installed output devices remains a manual Windows QA item.
 
 ## Not verified
 
@@ -59,4 +60,4 @@ This file distinguishes source changes from runtime verification. The 0.9.1 dist
 
 ## Next work required before 1.0
 
-Continue with the original prompt's phases: finish extracting StateStore DTO validation/migration into Core tests; complete the Dynamic Island pill and accessibility; implement real Core Audio endpoint volume and shell icon/UNC cancellation; complete settings, localization, global hotkeys and notifications; expand Focus trends and Water analytics; add coverage reporting; record CPU/RAM baselines; and validate actual installation/upgrade/uninstall and mixed-DPI behavior on Windows 10/11. Do not tag this package as `v1.0.0`.
+Continue with the original prompt's phases: finish extracting StateStore DTO validation/migration into Core tests; complete the Dynamic Island pill and accessibility; shell icon and cancellable UNC resolution; complete settings, localization, global hotkeys and notifications; expand Focus trends and Water analytics; add coverage reporting; record CPU/RAM baselines; and validate actual installation/upgrade/uninstall and mixed-DPI behavior on Windows 10/11. Do not tag this package as `v1.0.0`.

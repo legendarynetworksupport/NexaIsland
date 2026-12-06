@@ -48,6 +48,7 @@ public partial class MainWindow : Window
     private readonly DispatcherTimer _fullscreenTimer;
     private readonly DispatcherTimer _lyricsTimer;
     private readonly DispatcherTimer _systemTimer;
+    private readonly DispatcherTimer _volumeApplyTimer;
     private WinForms.NotifyIcon? _tray;
     private IslandState _state = new();
     private bool _reallyExit;
@@ -65,6 +66,8 @@ public partial class MainWindow : Window
     private bool _loadingState;
     private bool _notificationActive;
     private bool _cleanedUp;
+    private bool _updatingVolumeSlider;
+    private bool _audioEndpointUnavailable;
     private int _previousLyricIndex = -1;
     private CancellationTokenSource? _lyricsCancellation;
     private string _requestedLyricsTrack = "";
@@ -100,6 +103,12 @@ public partial class MainWindow : Window
         _lyricsTimer.Tick += LyricsTimer_Tick;
         _systemTimer = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromSeconds(12) };
         _systemTimer.Tick += (_, _) => UpdateSystemInfo();
+        _volumeApplyTimer = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromMilliseconds(140) };
+        _volumeApplyTimer.Tick += (_, _) =>
+        {
+            _volumeApplyTimer.Stop();
+            ApplyVolumeSliderValue();
+        };
         Closing += Window_Closing;
         _media.Changed += Media_Changed;
         SystemEvents.SessionEnding += SystemEvents_SessionEnding;
@@ -408,7 +417,7 @@ public partial class MainWindow : Window
         _windowSource?.RemoveHook(WindowMessageHook);
         _windowSource = null;
         _expandTimer.Stop(); _collapseTimer.Stop(); _focusTimer.Stop(); _reminderTimer.Stop();
-        _fullscreenTimer.Stop(); _lyricsTimer.Stop(); _systemTimer.Stop(); _mediaProgressTimer.Stop(); _notificationTimer.Stop();
+        _fullscreenTimer.Stop(); _lyricsTimer.Stop(); _systemTimer.Stop(); _mediaProgressTimer.Stop(); _notificationTimer.Stop(); _volumeApplyTimer.Stop();
         _lyricsCancellation?.Cancel();
         _lyricsCancellation?.Dispose();
         _media.Changed -= Media_Changed;
@@ -1334,11 +1343,98 @@ public partial class MainWindow : Window
         try { CapsValue.Text = WinInterop.IsCapsLockOn() ? "Bật" : "Tắt"; }
         catch (Exception ex) { CrashLogger.Write("SystemInfo", ex, "Could not query Caps Lock."); CapsValue.Text = "Không khả dụng"; }
         KeyboardValue.Text = WinInterop.GetForegroundKeyboardLanguage();
+        UpdateAudioOutput();
     }
 
-    private void VolumeUp_Click(object sender, RoutedEventArgs e) => WinInterop.VolumeUp();
-    private void VolumeDown_Click(object sender, RoutedEventArgs e) => WinInterop.VolumeDown();
-    private void VolumeMute_Click(object sender, RoutedEventArgs e) => WinInterop.VolumeMute();
+    private void UpdateAudioOutput()
+    {
+        try
+        {
+            var audio = AudioEndpointService.GetDefaultState();
+            var percent = (int)Math.Round(audio.Volume * 100, MidpointRounding.AwayFromZero);
+            _audioEndpointUnavailable = false;
+            _updatingVolumeSlider = true;
+            VolumeSlider.IsEnabled = true;
+            VolumeMuteButton.IsEnabled = true;
+            VolumeSlider.Value = percent;
+            AudioOutputValue.Text = audio.IsMuted ? $"{percent}% · Đang tắt tiếng" : $"{percent}%";
+            VolumeMuteButton.Content = audio.IsMuted ? "Bật tiếng" : "Tắt tiếng";
+        }
+        catch (Exception ex)
+        {
+            HandleAudioEndpointFailure(ex);
+        }
+        finally
+        {
+            _updatingVolumeSlider = false;
+        }
+    }
+
+    private void HandleAudioEndpointFailure(Exception ex)
+    {
+        _updatingVolumeSlider = true;
+        VolumeSlider.IsEnabled = false;
+        VolumeMuteButton.IsEnabled = false;
+        AudioOutputValue.Text = "Không khả dụng";
+        VolumeMuteButton.Content = "Tắt tiếng";
+        if (!_audioEndpointUnavailable)
+            CrashLogger.Write("Audio", ex, "Could not access the default Windows render endpoint.");
+        _audioEndpointUnavailable = true;
+        _updatingVolumeSlider = false;
+    }
+
+    private void VolumeSlider_Changed(object sender, RoutedPropertyChangedEventArgs<double> e)
+    {
+        if (_updatingVolumeSlider || !IsLoaded || !VolumeSlider.IsEnabled)
+            return;
+
+        _volumeApplyTimer.Stop();
+        _volumeApplyTimer.Start();
+    }
+
+    private void ApplyVolumeSliderValue()
+    {
+        try
+        {
+            AudioEndpointService.SetVolume((float)(VolumeSlider.Value / 100d));
+            UpdateAudioOutput();
+        }
+        catch (Exception ex)
+        {
+            HandleAudioEndpointFailure(ex);
+        }
+    }
+
+    private void AdjustOutputVolume(float delta)
+    {
+        try
+        {
+            AudioEndpointService.AdjustVolume(delta);
+            UpdateAudioOutput();
+        }
+        catch (Exception ex)
+        {
+            HandleAudioEndpointFailure(ex);
+            Notify("Không điều chỉnh được âm lượng", "Kiểm tra thiết bị đầu ra trong Cài đặt âm thanh của Windows.");
+        }
+    }
+
+    private void VolumeUp_Click(object sender, RoutedEventArgs e) => AdjustOutputVolume(0.05f);
+    private void VolumeDown_Click(object sender, RoutedEventArgs e) => AdjustOutputVolume(-0.05f);
+
+    private void VolumeMute_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            AudioEndpointService.ToggleMute();
+            UpdateAudioOutput();
+        }
+        catch (Exception ex)
+        {
+            HandleAudioEndpointFailure(ex);
+            Notify("Không đổi được trạng thái tắt tiếng", "Kiểm tra thiết bị đầu ra trong Cài đặt âm thanh của Windows.");
+        }
+    }
     private static void OpenSettingsUri(string uri)
     {
         try { Process.Start(new ProcessStartInfo(uri) { UseShellExecute = true }); }

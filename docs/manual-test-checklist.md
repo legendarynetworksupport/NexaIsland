@@ -60,7 +60,10 @@ Run this checklist on Windows 10 build 19041+ and Windows 11. Record OS build, d
 - [ ] Open `.exe`, `.bat`, `.ps1` and `.lnk`; verify confirmation is shown.
 - [ ] Test network paths/UNC with a disconnected host.
 - [ ] Verify pin/network/Caps Lock/keyboard info and quick Settings links.
-- [ ] Verify volume commands and compare with Windows system volume.
+- [ ] Compare the Nexa output slider with Windows Quick Settings and Sound Settings; changes made in Windows should appear on the next System-page refresh.
+- [ ] Verify the Nexa slider changes the default output volume, step buttons adjust by 5%, and mute toggles the endpoint mute state.
+- [ ] Change the default output device, disconnect/reconnect a USB or Bluetooth output, and verify Nexa follows the new default or clearly disables controls when no render endpoint is available.
+- [ ] Leave the System page collapsed/hidden for several minutes; verify audio endpoint reads do not continue polling in the background.
 - [ ] Verify Acrylic, Mica and Off on Windows 11 22H2+, check the status text, and confirm the dark fallback remains readable when the native backdrop is unavailable or transparency is disabled.
 - [ ] Verify the WinGlass fallback on Windows 10; confirm changing mode does not introduce animation or recurring CPU activity.
 

@@ -39,9 +39,6 @@ public static class WinInterop
     public static extern short GetKeyState(int virtualKey);
 
     [DllImport("user32.dll")]
-    public static extern void keybd_event(byte virtualKey, byte scan, uint flags, UIntPtr extraInfo);
-
-    [DllImport("user32.dll")]
     public static extern IntPtr GetForegroundWindow();
 
     [DllImport("user32.dll", SetLastError = true)]
@@ -73,9 +70,6 @@ public static class WinInterop
     private static extern int GetDpiForMonitor(IntPtr hmonitor, uint dpiType, out uint dpiX, out uint dpiY);
 
     public static bool IsCapsLockOn() => (GetKeyState(0x14) & 1) == 1;
-    public static void VolumeUp() => keybd_event(0xAF, 0, 0, UIntPtr.Zero);
-    public static void VolumeDown() => keybd_event(0xAE, 0, 0, UIntPtr.Zero);
-    public static void VolumeMute() => keybd_event(0xAD, 0, 0, UIntPtr.Zero);
 
     public static string GetForegroundKeyboardLanguage()
     {
