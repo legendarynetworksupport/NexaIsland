@@ -5,8 +5,8 @@ All notable changes to this project are documented here.
 ## [0.10.1] - Unreleased
 
 ### Added
-- Introduced the Nexa Island brand identity: floating-island mark, horizontal wordmark, multi-size Windows ICO, and matching vector navigation icon family.
-- Reworked the WPF palette around Graphite, Ivory, Terracotta and Sage; replaced the blue-toned surfaces and navigation glyphs with semantic design resources.
+- Introduced the Nexa Island identity: floating-island mark, horizontal wordmark, valid multi-resolution Windows ICO (16/32/48 px), and matching vector navigation icon family.
+- Reworked the WPF palette as monochrome black-and-white smoked glass with translucent white borders and a consistent vector icon family.
 - Added clear selected-navigation, hover, pressed, disabled and keyboard-focus states; standardized Segoe UI typography, control sizing and rounded surfaces.
 
 ### Compatibility and performance
