@@ -2,6 +2,16 @@
 
 All notable changes to this project are documented here.
 
+## [0.10.0] - Unreleased
+
+### Added
+- Added direct Core Audio control of the default Windows output endpoint, including a volume slider, five-percent step buttons and mute toggle.
+- Added a short interaction-only debounce for slider changes; endpoint state is refreshed only while the System page is visible.
+
+### Compatibility and performance
+- Uses the Windows Core Audio COM API already present on supported Windows versions; no NuGet runtime dependency or settings-schema change was added.
+- Replaced synthetic volume-key injection with direct endpoint calls. Missing/default-device failures disable the controls with a readable status instead of pretending the volume changed.
+
 ## [0.9.1] - Unreleased
 
 ### Distribution and size

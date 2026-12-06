@@ -115,3 +115,12 @@ The supplied upgrade specification's Phases 1–9 are not complete. Highest prio
 - Keep the standalone EXE in versioned GitHub Releases. The release job downloads both artifacts, verifies each package checksum, extracts the EXE byte-for-byte from the portable ZIP, then validates the original combined `SHA256SUMS.txt` carried in the installer artifact against the reconstructed EXE, ZIP and installer.
 - Do not turn on `PublishTrimmed`, Native AOT or invariant globalization as a size shortcut for this WPF/WinRT application. The delivered EXE is already below 100 MB; trimming or runtime changes would risk reflection/XAML/WinRT compatibility and user-machine requirements without addressing the duplicated Actions bundle.
 - This is a packaging-only optimization. No app code, runtime dependency, persisted state or UI behavior changes.
+
+
+## 2026-12-06 — Native Core Audio output control (0.10.0)
+
+- Added a small Windows-only interop service over the built-in MMDevice / IAudioEndpointVolume COM interfaces. It reads and sets the default multimedia render endpoint's master scalar volume and mute state.
+- The System page now exposes endpoint volume in a slider, 5% step buttons and a mute toggle. It re-reads endpoint state with the existing 12-second System-page refresh; the timer runs only while the expanded System page is active.
+- Slider writes use a 140 ms interaction debounce so dragging does not repeatedly activate COM objects. No audio endpoint polling runs when the System page is hidden/collapsed.
+- Replaced synthetic volume-key injection with direct endpoint calls. COM failures appear as an unavailable endpoint state and are logged once per unavailable period; the app does not display a false success.
+- No NuGet runtime package, persisted setting or background worker was added. Build/COM activation is CI-verifiable; matching physical device changes, USB/Bluetooth reconnects and live synchronization with Windows Settings still require manual Windows QA.
