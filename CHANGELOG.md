@@ -2,7 +2,19 @@
 
 All notable changes to this project are documented here.
 
-## [0.6.0] - Unreleased
+## [0.7.0] - Unreleased
+
+### Added
+- Added a configurable personal-bottle quick-add amount (50–2,000 ml) while retaining the existing 150/250/500 ml presets.
+- Added configurable water-reminder windows and 30/45/60/90/120-minute intervals, including windows that cross midnight.
+- Added a pure-Core reminder policy that defers reminders until the next allowed window, pauses reminders after the daily goal is reached, and re-evaluates at the next local day.
+- Added Core tests for reminder intervals, daily goals, daytime and overnight windows, all-day windows, and invalid interval bounds.
+
+### Compatibility
+- Water reminder settings are additive to the existing settings JSON. Existing users keep the default 60-minute interval and their current reminder start/end values.
+- No runtime dependencies were added.
+
+## [0.6.0] - 2026-12-06
 
 ### Added
 - Moved persisted IslandTask and WaterEntry models into the platform-independent Core assembly without changing their JSON property names.

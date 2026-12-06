@@ -75,3 +75,13 @@ Run this checklist on Windows 10 build 19041+ and Windows 11. Record OS build, d
 
 - Mixed-DPI multi-monitor positioning, native WinGlass rendering and actual install/upgrade/uninstall need interactive Windows verification.
 - Full bilingual/theme settings, graphical Focus/Water statistics, actual Core Audio endpoint volume, File Shelf shell icons/cancellable UNC resolution and Windows toast notifications remain incomplete.
+
+
+## 0.7.0 — Water reminder settings
+
+- [ ] Save a personal-bottle amount at 50 ml and 2,000 ml; reject values outside the range and verify the quick-add button uses the saved amount.
+- [ ] Verify 30, 45, 60, 90 and 120-minute reminder intervals are saved and restored after restarting the app.
+- [ ] Set a same-day window (08:00–22:00): reminders must not appear before opening or after closing.
+- [ ] Set an overnight window (20:00–06:00): reminders may appear on both sides of midnight but not during daytime.
+- [ ] Reach the daily water goal: reminders stop until the next local day; a new day allows the schedule to resume.
+- [ ] Confirm the UI remains responsive while reminder scheduling changes and no periodic polling is introduced.
