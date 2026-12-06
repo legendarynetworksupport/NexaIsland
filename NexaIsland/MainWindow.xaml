@@ -106,10 +106,10 @@
                             <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
                             <StackPanel>
                                 <TextBlock Text="Lời bài hát" Style="{StaticResource SectionTitle}" />
-                                <TextBlock x:Name="LyricsStatus" Text="Tải lời đồng bộ cho bài đang phát." Style="{StaticResource MutedText}" />
+                                <TextBlock x:Name="LyricsStatus" Text="Tìm lời đồng bộ hoặc lời văn bản cho bài đang phát." Style="{StaticResource MutedText}" />
                             </StackPanel>
                             <ListBox x:Name="LyricsList" Grid.Row="1" Margin="0,8,0,8" />
-                            <Button Grid.Row="2" Content="Tải lời bài hát đồng bộ" HorizontalAlignment="Left" Click="LoadLyrics_Click" />
+                            <Button Grid.Row="2" Content="Tìm lời bài hát" HorizontalAlignment="Left" Click="LoadLyrics_Click" />
                         </Grid>
 
                         <!-- Focus -->

@@ -58,6 +58,7 @@ public partial class MainWindow : Window
     private Guid? _editingTaskId;
     private string _loadedLyricsTrack = "";
     private IReadOnlyList<LyricLine> _lyricLines = Array.Empty<LyricLine>();
+    private IReadOnlyList<string> _plainLyricLines = Array.Empty<string>();
 
     private WpfPoint _shelfDragStart;
     private string _currentPage = "Music";
@@ -558,6 +559,7 @@ public partial class MainWindow : Window
         {
             _lyricsCancellation?.Cancel();
             _lyricLines = Array.Empty<LyricLine>();
+            _plainLyricLines = Array.Empty<string>();
             LyricsList.Items.Clear();
             LyricsStatus.Text = "Bài hát đã thay đổi. Tải lời mới để đồng bộ.";
             _loadedLyricsTrack = "";
@@ -611,7 +613,7 @@ public partial class MainWindow : Window
             _lyricsCancellation?.Cancel();
             _lyricsCancellation?.Dispose();
             _lyricsCancellation = new CancellationTokenSource(TimeSpan.FromSeconds(12));
-            var results = await _lyricsService.GetSyncedLyricsAsync(snapshot.Title, snapshot.Artist,
+            var document = await _lyricsService.GetLyricsAsync(snapshot.Title, snapshot.Artist,
                 _lyricsCancellation.Token, snapshot.Duration, snapshot.Album);
             var latest = _media.Current;
             if (!string.Equals(snapshot.Title + "|" + snapshot.Artist, latest.Title + "|" + latest.Artist, StringComparison.Ordinal))
@@ -619,20 +621,44 @@ public partial class MainWindow : Window
                 LyricsStatus.Text = "Bài hát đã thay đổi trong lúc tải. Hãy tải lời cho bài hiện tại.";
                 return;
             }
-            _lyricLines = results;
+            _lyricLines = document.SyncedLines;
+            _plainLyricLines = document.PlainLines;
             _loadedLyricsTrack = snapshot.Title + "|" + snapshot.Artist;
             LyricsList.Items.Clear();
             _previousLyricIndex = -1;
-            foreach (var line in results)
+
+            IEnumerable<string> displayLines = document.Kind == LyricsKind.Synced
+                ? document.SyncedLines.Select(line => line.Text)
+                : document.PlainLines;
+            foreach (var line in displayLines)
             {
-                var item = new TextBlock { Text = line.Text, Foreground = LyricNormalBrush, FontSize = 13, Margin = new Thickness(5, 5, 5, 5), TextWrapping = TextWrapping.Wrap };
+                var item = new TextBlock
+                {
+                    Text = line,
+                    Foreground = LyricNormalBrush,
+                    FontSize = 13,
+                    Margin = new Thickness(5, 5, 5, 5),
+                    MinHeight = string.IsNullOrWhiteSpace(line) ? 8 : 0,
+                    TextWrapping = TextWrapping.Wrap
+                };
                 LyricsList.Items.Add(item);
             }
-            LyricsStatus.Text = results.Count == 0 ? "Không tìm thấy lời đồng bộ cho bài này." : $"Đã tải {results.Count} dòng lời đồng bộ · LRCLIB";
-            if (results.Count > 0 && PageLyrics.Visibility == Visibility.Visible)
+
+            LyricsStatus.Text = document.Kind switch
+            {
+                LyricsKind.Synced => $"Đã tải {document.SyncedLines.Count} dòng lời đồng bộ · LRCLIB",
+                LyricsKind.Plain => $"Đã tải {document.PlainLines.Count} dòng lời văn bản · LRCLIB (không đồng bộ thời gian)",
+                _ => "Không tìm thấy lời bài hát cho bài này."
+            };
+
+            if (document.Kind == LyricsKind.Synced && PageLyrics.Visibility == Visibility.Visible)
             {
                 _lyricsTimer.Start();
                 UpdateLyricsHighlight();
+            }
+            else
+            {
+                _lyricsTimer.Stop();
             }
         }
         catch (OperationCanceledException)
