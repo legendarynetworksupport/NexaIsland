@@ -28,8 +28,8 @@ Không cần cài .NET Runtime trên máy người dùng vì bản phát hành v
 ## Tính năng hiện tại
 
 - Pill nổi trên desktop, mở rộng/thu gọn bằng hover-intent, giữ trang vừa mở gần nhất.
-- Nhận diện Nexa Island mới: logo island/sun, Windows ICO đa kích thước, biểu tượng vector và bảng màu graphite / ivory / terracotta / sage.
-- Giao diện WPF đã chuẩn hóa token màu, typography Segoe UI, phân cấp navigation và trạng thái chọn; nút có hover/pressed/disabled và viền focus bàn phím rõ ràng.
+- Nhận diện Nexa Island mới: logo hòn đảo nổi đơn sắc, Windows ICO đa kích thước, biểu tượng vector và giao diện kính khói đen/trắng trong suốt.
+- Giao diện WPF dùng token đen kính/trắng, typography Segoe UI, phân cấp navigation rõ và trạng thái chọn; nút có hover/pressed/disabled và viền focus bàn phím rõ ràng.
 - Chống chạy nhiều instance; lần chạy tiếp theo kích hoạt cửa sổ đang mở.
 - Phát hiện fullscreen theo Windows notification-state và fallback kích thước cửa sổ; logic quyết định có unit test.
 - Tùy chọn chạy cùng Windows bằng tham số `--startup`, ẩn trước khi khởi tạo media và không chủ động chiếm focus khi khởi động.
