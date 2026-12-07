@@ -16,7 +16,21 @@ After pushing this repository to GitHub:
    - `NexaIsland-installer-win-x64`: per-user setup installer and SHA256.
 5. Choose one package; you do not need to download both.
 
-The Actions artifacts omit the extra standalone EXE because that same binary is already inside the portable ZIP and installer. When a `vX.Y.Z` tag is pushed, the release job extracts the byte-identical EXE from the checksum-verified ZIP and publishes the EXE, portable ZIP, installer and combined `SHA256SUMS.txt`. Code signing is not configured; Windows SmartScreen may warn about an unsigned executable.
+The Actions artifacts omit the extra standalone EXE because that same binary is already inside the portable ZIP and installer. When a `vX.Y.Z` tag points to a commit reachable from `main`, the release job validates the packages, publishes the EXE, portable ZIP, installer and combined `SHA256SUMS.txt`, and creates GitHub build-provenance attestations for release assets.
+
+**Code signing:** no private key or certificate is committed to the repository. The workflow supports optional Authenticode signing with SHA-256 and an RFC 3161 timestamp when the repository owner configures the protected Actions secrets `WINDOWS_SIGNING_CERT_BASE64` and `WINDOWS_SIGNING_CERT_PASSWORD`. Without a trusted publisher certificate, downloads remain unsigned and Windows SmartScreen or Chrome may still show a reputation/download warning. A signature verifies the publisher and detects changes; it does not guarantee that Safe Browsing will remove every warning.
+
+### Verify downloads
+
+For a GitHub Release asset, install GitHub CLI and verify the hash, Authenticode signature and build provenance:
+
+`powershell
+Get-FileHash .\NexaIsland.exe -Algorithm SHA256
+Get-AuthenticodeSignature .\NexaIsland.exe | Format-List Status,SignerCertificate
+gh attestation verify .\NexaIsland.exe -R legendarynetworksupport/NexaIsland
+`
+
+Compare SHA-256 with the corresponding entry in `SHA256SUMS.txt`. Check the installer in the same way. `NotSigned` means Authenticode is absent, not that the file has been confirmed clean. Attestations apply to release assets from the tag workflow, not every Actions/PR artifact. See [Chrome's download warning types](https://support.google.com/chrome/answer/6261569?hl=en); do not disable Safe Browsing to run a blocked file.
 
 ## Current features
 
