@@ -1,6 +1,6 @@
 # Upgrade status against the supplied 1.0 specification
 
-This file distinguishes source changes from runtime verification. The 0.10.1 increment adds the Nexa Island identity and WPF UI refresh on top of 0.10.0 Core Audio controls; it is still an intermediate step toward 1.0.
+This file distinguishes source changes from runtime verification. The 0.10.2 increment adds security hardening and release provenance on top of the 0.10.1 monochrome identity/UI and 0.10.0 Core Audio controls; it is still an intermediate step toward 1.0.
 
 | Item | Status | What is present / what remains |
 |---|---|---|
