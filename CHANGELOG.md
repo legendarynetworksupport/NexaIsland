@@ -6,7 +6,7 @@ All notable changes to this project are documented here.
 
 ### Security
 - Added NuGet auditing across dependency scopes and fails restores/builds for advisories NU1901–NU1904.
-- Added CodeQL C# analysis, pull-request dependency review and weekly Dependabot updates for NuGet and GitHub Actions.
+- Added CodeQL C# analysis, NuGet vulnerability reporting and weekly Dependabot updates for NuGet and GitHub Actions. GitHub pull-request Dependency Review remains pending until the repository owner enables the Dependency Graph setting.
 - Pinned GitHub Actions to immutable commit SHAs, scoped job permissions and require release tags to reference commits reachable from `main`.
 - Added GitHub build-provenance attestations for release assets and documented SHA-256, Authenticode and attestation verification.
 - Added optional Authenticode SHA-256/RFC 3161 signing for trusted release builds; a trusted publisher certificate must be supplied through protected Actions secrets.
