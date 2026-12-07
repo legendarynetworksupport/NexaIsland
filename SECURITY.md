@@ -20,7 +20,7 @@ Never send signing certificates, PFX files, passwords, API keys, or other secret
 - App settings and logs are stored locally under `%LOCALAPPDATA%\NexaIsland`. The app does not upload settings or logs.
 - Lyrics lookup contacts only the configured LRCLIB HTTPS API. Responses and persisted JSON have explicit size/depth limits.
 - File Shelf opens paths explicitly pinned by the user and asks for confirmation before launching executable/script/shortcut file types.
-- CI performs NuGet vulnerability auditing and CodeQL C# analysis. Dependabot checks NuGet and GitHub Actions dependencies weekly.
+- CI performs NuGet vulnerability auditing and CodeQL C# analysis. Dependabot checks NuGet and GitHub Actions dependencies weekly. GitHub Dependency Review is not enabled yet because the repository's Dependency Graph setting is off; enable it in Settings → Security → Code security and analysis before re-adding the PR review workflow.
 - Release builds are restricted to commits reachable from `main`; release assets receive GitHub build-provenance attestations and SHA-256 manifests.
 
 ## Signing status
