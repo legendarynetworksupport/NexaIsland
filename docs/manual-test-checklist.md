@@ -110,3 +110,15 @@ Run this checklist on Windows 10 build 19041+ and Windows 11. Record OS build, d
 - [ ] Set an overnight window (20:00–06:00): reminders may appear on both sides of midnight but not during daytime.
 - [ ] Reach the daily water goal: reminders stop until the next local day; a new day allows the schedule to resume.
 - [ ] Confirm the UI remains responsive while reminder scheduling changes and no periodic polling is introduced.
+
+
+## Security and download verification
+
+- [ ] Confirm settings files larger than 2 MiB or JSON deeper than 24 levels are rejected safely; confirm a valid `.bak` still recovers.
+- [ ] Verify oversized LRCLIB responses (over 2 MiB), oversized lyric strings (over 256 KiB), and very large candidate arrays are rejected/bounded without hanging the UI.
+- [ ] Verify every executable/script/shortcut extension in File Shelf prompts before launch, including `.ps1`, `.hta`, `.url`, `.reg`, `.lnk`, `.msi`, `.scr` and `.com`.
+- [ ] Check NuGet restore for NU1901–NU1904, run CodeQL C# analysis and dependency review.
+- [ ] Verify workflow action references are immutable SHAs and PR workflows receive no signing certificate secrets.
+- [ ] On a tagged GitHub Release, run `gh attestation verify <asset> -R legendarynetworksupport/NexaIsland` and compare each file hash with `SHA256SUMS.txt`.
+- [ ] When a trusted publisher certificate is configured, verify EXE and installer with `Get-AuthenticodeSignature` (Status `Valid`) and SignTool; check SHA-256 and timestamp. When no certificate exists, document the artifact as unsigned.
+- [ ] Scan release EXE, ZIP and installer with Microsoft Defender and a reputable multi-engine service before requesting a Google Safe Browsing review. Do not ask users to disable Safe Browsing or SmartScreen.
