@@ -24,11 +24,11 @@ The Actions artifacts omit the extra standalone EXE because that same binary is 
 
 For a GitHub Release asset, install GitHub CLI and verify the hash, Authenticode signature and build provenance:
 
-`powershell
+```powershell
 Get-FileHash .\NexaIsland.exe -Algorithm SHA256
 Get-AuthenticodeSignature .\NexaIsland.exe | Format-List Status,SignerCertificate
 gh attestation verify .\NexaIsland.exe -R legendarynetworksupport/NexaIsland
-`
+```
 
 Compare SHA-256 with the corresponding entry in `SHA256SUMS.txt`. Check the installer in the same way. `NotSigned` means Authenticode is absent, not that the file has been confirmed clean. Attestations apply to release assets from the tag workflow, not every Actions/PR artifact. See [Chrome's download warning types](https://support.google.com/chrome/answer/6261569?hl=en); do not disable Safe Browsing to run a blocked file.
 

@@ -12,7 +12,9 @@ public static class FileExecutionPolicy
     {
         ".exe", ".bat", ".cmd", ".com", ".scr", ".pif", ".msi", ".msp",
         ".ps1", ".psm1", ".psd1", ".vbs", ".vbe", ".js", ".jse", ".wsf", ".wsh", ".hta",
-        ".cpl", ".msc", ".reg", ".lnk", ".url", ".application", ".jar", ".scf", ".gadget"
+        ".cpl", ".msc", ".reg", ".lnk", ".url", ".application", ".jar", ".scf", ".gadget",
+        ".py", ".pyw", ".sh", ".bash", ".zsh", ".fish", ".pl", ".rb", ".php", ".lua", ".ahk", ".au3",
+        ".chm", ".docm", ".dotm", ".xlsm", ".xltm", ".pptm", ".ppam", ".xlam", ".xll"
     };
 
     /// <summary>

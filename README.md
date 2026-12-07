@@ -20,7 +20,7 @@ Artifact Actions không đính kèm thêm EXE độc lập vì EXE đã nằm tr
 
 ```bash
 git tag vX.Y.Z
-git push origin v0.9.1
+git push origin vX.Y.Z
 ```
 
 Không cần cài .NET Runtime trên máy người dùng vì bản phát hành vẫn là self-contained single-file `win-x64`. **Tình trạng ký mã:** source repo không chứa private key hoặc certificate. Workflow hỗ trợ Authenticode SHA-256 + RFC 3161 timestamp khi chủ repo cấu hình hai GitHub Actions secrets `WINDOWS_SIGNING_CERT_BASE64` và `WINDOWS_SIGNING_CERT_PASSWORD`. Khi chưa có certificate từ CA đáng tin cậy, file sẽ vẫn unsigned; SmartScreen hoặc Chrome có thể cảnh báo. Ký mã giúp xác minh nhà phát hành/toàn vẹn, không đảm bảo Safe Browsing gỡ mọi cảnh báo.
@@ -29,11 +29,11 @@ Không cần cài .NET Runtime trên máy người dùng vì bản phát hành v
 
 Với GitHub Release được tạo từ tag `v*` trỏ tới commit có trong `main`, workflow tạo build-provenance attestation cho các file phát hành. Có thể kiểm tra SHA-256, chữ ký Authenticode và provenance bằng PowerShell/GitHub CLI:
 
-`powershell
+```powershell
 Get-FileHash .\NexaIsland.exe -Algorithm SHA256
 Get-AuthenticodeSignature .\NexaIsland.exe | Format-List Status,SignerCertificate
 gh attestation verify .\NexaIsland.exe -R legendarynetworksupport/NexaIsland
-`
+```
 
 Đối chiếu SHA-256 với dòng tương ứng trong `SHA256SUMS.txt`. Thực hiện `Get-AuthenticodeSignature` với installer tương tự. Nếu trạng thái là `NotSigned`, file chưa được ký Authenticode; đây không phải kết quả xác nhận file sạch. Attestation chỉ có trên tài sản của GitHub Release theo quy trình tag, không áp dụng cho mọi artifact CI/PR. Xem [các loại cảnh báo tải xuống của Chrome](https://support.google.com/chrome/answer/6261569?hl=vi) để phân biệt “Suspicious/uncommon” và “Dangerous”; không tắt Safe Browsing để chạy file bị chặn.
 
