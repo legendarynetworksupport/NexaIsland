@@ -32,7 +32,8 @@ jobs:
       - name: Restore with NuGet audit enabled
         run: dotnet restore NexaIsland.sln
       - name: List vulnerable direct and transitive packages
-        run: dotnet list tests/NexaIsland.Core.Tests/NexaIsland.Core.Tests.csproj package --vulnerable --include-transitive
+        run: dotnet list NexaIsland/NexaIsland.csproj package --vulnerable --include-transitive
+dotnet list tests/NexaIsland.Core.Tests/NexaIsland.Core.Tests.csproj package --vulnerable --include-transitive
 
   codeql:
     name: CodeQL C# analysis
