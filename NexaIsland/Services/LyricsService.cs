@@ -31,16 +31,18 @@ public sealed class LyricsService
         TimeSpan? duration = null,
         string album = "")
     {
-        var queryTitle = LyricsMetadataNormalizer.NormalizeTrackTitle(title);
-        var queryArtist = LyricsMetadataNormalizer.NormalizeArtist(artist);
-        var safeAlbum = album?.Trim() ?? string.Empty;
-        if (queryTitle.Length == 0 ||
-            queryTitle.Length > 512 ||
-            queryArtist.Length > 512 ||
-            safeAlbum.Length > 512)
+        if (string.IsNullOrWhiteSpace(title) || title.Length > 512 ||
+            artist is { Length: > 512 } || album is { Length: > 512 })
             return LyricsDocument.Empty;
 
-        var cacheKey = BuildCacheKey(queryTitle, queryArtist, safeAlbum, duration);
+        var queryTitle = LyricsMetadataNormalizer.NormalizeTrackTitle(title);
+        var queryArtist = LyricsMetadataNormalizer.NormalizeArtist(artist ?? string.Empty);
+        var safeAlbum = album?.Trim() ?? string.Empty;
+        if (queryTitle.Length == 0)
+            return LyricsDocument.Empty;
+
+        var safeDuration = duration is { TotalSeconds: > 0 and <= 86400 } ? duration : null;
+        var cacheKey = BuildCacheKey(queryTitle, queryArtist, safeAlbum, safeDuration);
         if (Cache.TryGetValue(cacheKey, out var cached))
         {
             if (cached.ExpiresAtUtc > DateTimeOffset.UtcNow)
@@ -51,14 +53,14 @@ public sealed class LyricsService
         var getUrl = $"https://lrclib.net/api/get?track_name={Uri.EscapeDataString(queryTitle)}&artist_name={Uri.EscapeDataString(queryArtist)}";
         if (safeAlbum.Length > 0)
             getUrl += $"&album_name={Uri.EscapeDataString(safeAlbum)}";
-        if (duration is { TotalSeconds: > 0 and <= 86400 } trackDuration)
+        if (safeDuration is { } trackDuration)
             getUrl += $"&duration={(int)Math.Round(trackDuration.TotalSeconds, MidpointRounding.AwayFromZero)}";
 
         LyricsDocument result;
         using var response = await SendWithSingleRetryAsync(getUrl, cancellationToken);
         if (response.StatusCode == HttpStatusCode.NotFound)
         {
-            result = await SearchFallbackAsync(queryTitle, queryArtist, safeAlbum, duration, cancellationToken);
+            result = await SearchFallbackAsync(queryTitle, queryArtist, safeAlbum, safeDuration, cancellationToken);
         }
         else
         {
@@ -152,6 +154,18 @@ public sealed class LyricsService
             cancellationToken);
     }
 
+    private static double? TryGetDuration(JsonElement item)
+    {
+        if (item.ValueKind != JsonValueKind.Object ||
+            !item.TryGetProperty("duration", out var property) ||
+            !property.TryGetDouble(out var seconds) ||
+            !double.IsFinite(seconds) ||
+            seconds is <= 0 or > 86400)
+            return null;
+
+        return seconds;
+    }
+
     private static string BuildCacheKey(string title, string artist, string album, TimeSpan? duration)
         => string.Join("\u001f", new[]
         {
@@ -202,9 +216,7 @@ public sealed class LyricsService
             .Select(item => new SearchCandidate(
                 TryGetString(item, "syncedLyrics", out var synced) ? synced : string.Empty,
                 TryGetString(item, "plainLyrics", out var plain) ? plain : string.Empty,
-                item.TryGetProperty("duration", out var seconds) && seconds.TryGetDouble(out var value)
-                    ? value : (double?)null))
-            .Where(candidate => !candidate.Duration.HasValue || double.IsFinite(candidate.Duration.Value))
+                TryGetDuration(item)))
             .Where(candidate => candidate.SyncedLyrics.Length > 0 || candidate.PlainLyrics.Length > 0)
             .ToArray();
 
