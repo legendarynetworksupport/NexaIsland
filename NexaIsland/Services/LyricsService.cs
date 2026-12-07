@@ -13,6 +13,9 @@ public sealed class LyricsService
     private static readonly HttpClient Client = CreateClient();
     private static readonly ConcurrentDictionary<string, CacheEntry> Cache = new(StringComparer.OrdinalIgnoreCase);
     private const int MaximumCacheEntries = 64;
+    private const int MaximumResponseBytes = 2 * 1024 * 1024;
+    private const int MaximumLyricsCharacters = 256 * 1024;
+    private const int MaximumSearchCandidates = 50;
 
     private static HttpClient CreateClient()
     {
@@ -30,10 +33,14 @@ public sealed class LyricsService
     {
         var queryTitle = LyricsMetadataNormalizer.NormalizeTrackTitle(title);
         var queryArtist = LyricsMetadataNormalizer.NormalizeArtist(artist);
-        if (queryTitle.Length == 0)
+        var safeAlbum = album?.Trim() ?? string.Empty;
+        if (queryTitle.Length == 0 ||
+            queryTitle.Length > 512 ||
+            queryArtist.Length > 512 ||
+            safeAlbum.Length > 512)
             return LyricsDocument.Empty;
 
-        var cacheKey = BuildCacheKey(queryTitle, queryArtist, album, duration);
+        var cacheKey = BuildCacheKey(queryTitle, queryArtist, safeAlbum, duration);
         if (Cache.TryGetValue(cacheKey, out var cached))
         {
             if (cached.ExpiresAtUtc > DateTimeOffset.UtcNow)
@@ -42,22 +49,21 @@ public sealed class LyricsService
         }
 
         var getUrl = $"https://lrclib.net/api/get?track_name={Uri.EscapeDataString(queryTitle)}&artist_name={Uri.EscapeDataString(queryArtist)}";
-        if (!string.IsNullOrWhiteSpace(album))
-            getUrl += $"&album_name={Uri.EscapeDataString(album)}";
-        if (duration is { TotalSeconds: > 0 } trackDuration)
+        if (safeAlbum.Length > 0)
+            getUrl += $"&album_name={Uri.EscapeDataString(safeAlbum)}";
+        if (duration is { TotalSeconds: > 0 and <= 86400 } trackDuration)
             getUrl += $"&duration={(int)Math.Round(trackDuration.TotalSeconds, MidpointRounding.AwayFromZero)}";
 
         LyricsDocument result;
         using var response = await SendWithSingleRetryAsync(getUrl, cancellationToken);
         if (response.StatusCode == HttpStatusCode.NotFound)
         {
-            result = await SearchFallbackAsync(queryTitle, queryArtist, album, duration, cancellationToken);
+            result = await SearchFallbackAsync(queryTitle, queryArtist, safeAlbum, duration, cancellationToken);
         }
         else
         {
             response.EnsureSuccessStatusCode();
-            await using var stream = await response.Content.ReadAsStreamAsync(cancellationToken);
-            using var json = await JsonDocument.ParseAsync(stream, cancellationToken: cancellationToken);
+            using var json = await ReadJsonDocumentAsync(response.Content, cancellationToken);
             result = ParseDocument(json.RootElement);
         }
 
@@ -102,7 +108,48 @@ public sealed class LyricsService
         return item.ValueKind == JsonValueKind.Object &&
                item.TryGetProperty(propertyName, out var property) &&
                property.ValueKind == JsonValueKind.String &&
-               !string.IsNullOrWhiteSpace(value = property.GetString() ?? string.Empty);
+               TryReadBoundedString(property, out value);
+    }
+
+    private static bool TryReadBoundedString(JsonElement property, out string value)
+    {
+        value = string.Empty;
+        var candidate = property.GetString();
+        if (string.IsNullOrWhiteSpace(candidate) || candidate.Length > MaximumLyricsCharacters)
+            return false;
+
+        value = candidate;
+        return true;
+    }
+
+    private static async Task<JsonDocument> ReadJsonDocumentAsync(
+        HttpContent content,
+        CancellationToken cancellationToken)
+    {
+        if (content.Headers.ContentLength is long contentLength && contentLength > MaximumResponseBytes)
+            throw new InvalidDataException("The lyrics provider response exceeded the 2 MiB safety limit.");
+
+        await using var source = await content.ReadAsStreamAsync(cancellationToken);
+        using var buffer = new MemoryStream();
+        var chunk = new byte[16 * 1024];
+
+        while (true)
+        {
+            var read = await source.ReadAsync(chunk.AsMemory(), cancellationToken);
+            if (read == 0)
+                break;
+
+            if (buffer.Length + read > MaximumResponseBytes)
+                throw new InvalidDataException("The lyrics provider response exceeded the 2 MiB safety limit.");
+
+            await buffer.WriteAsync(chunk.AsMemory(0, read), cancellationToken);
+        }
+
+        buffer.Position = 0;
+        return await JsonDocument.ParseAsync(
+            buffer,
+            new JsonDocumentOptions { MaxDepth = 24 },
+            cancellationToken);
     }
 
     private static string BuildCacheKey(string title, string artist, string album, TimeSpan? duration)
@@ -146,17 +193,18 @@ public sealed class LyricsService
         if (!response.IsSuccessStatusCode)
             return LyricsDocument.Empty;
 
-        await using var stream = await response.Content.ReadAsStreamAsync(cancellationToken);
-        using var json = await JsonDocument.ParseAsync(stream, cancellationToken: cancellationToken);
+        using var json = await ReadJsonDocumentAsync(response.Content, cancellationToken);
         if (json.RootElement.ValueKind != JsonValueKind.Array)
             return LyricsDocument.Empty;
 
         var candidates = json.RootElement.EnumerateArray()
+            .Take(MaximumSearchCandidates)
             .Select(item => new SearchCandidate(
                 TryGetString(item, "syncedLyrics", out var synced) ? synced : string.Empty,
                 TryGetString(item, "plainLyrics", out var plain) ? plain : string.Empty,
                 item.TryGetProperty("duration", out var seconds) && seconds.TryGetDouble(out var value)
                     ? value : (double?)null))
+            .Where(candidate => !candidate.Duration.HasValue || double.IsFinite(candidate.Duration.Value))
             .Where(candidate => candidate.SyncedLyrics.Length > 0 || candidate.PlainLyrics.Length > 0)
             .ToArray();
 
