@@ -93,9 +93,19 @@ jobs:
             exit 0
           }
           $certificatePath = Join-Path $env:RUNNER_TEMP 'nexa-signing.pfx'
-          $sdkTools = Join-Path ${env:ProgramFiles(x86)} 'Windows Kits\10\bin'
+          $sdkTools = Join-Path $env:ProgramFiles(x86) 'Windows Kits\10\bin'
           $signtool = Get-ChildItem -Path $sdkTools -Filter signtool.exe -Recurse -ErrorAction Stop |
-            Where-Object { $_.FullName -match '\\x64\\signtool.exe      - name: Verify formatting of new platform-independent files
+            Where-Object { $_.FullName.EndsWith('\x64\signtool.exe', [StringComparison]::OrdinalIgnoreCase) } |
+            Sort-Object FullName -Descending |
+            Select-Object -First 1
+          if (-not $signtool) { throw 'Windows SDK SignTool was not found.' }
+          [IO.File]::WriteAllBytes($certificatePath, [Convert]::FromBase64String($env:WINDOWS_SIGNING_CERT_BASE64))
+          $exe = (Resolve-Path 'NexaIsland/publish/NexaIsland.exe').Path
+          & $signtool.FullName sign /fd SHA256 /f $certificatePath /p $env:WINDOWS_SIGNING_CERT_PASSWORD /tr http://timestamp.digicert.com /td SHA256 /d 'Nexa Island' $exe
+          if ($LASTEXITCODE -ne 0) { throw "SignTool failed to sign the app EXE (exit $LASTEXITCODE)." }
+          & $signtool.FullName verify /pa /v $exe
+          if ($LASTEXITCODE -ne 0) { throw "SignTool could not verify the app EXE (exit $LASTEXITCODE)." }
+      - name: Verify formatting of new platform-independent files
         shell: pwsh
         run: dotnet format whitespace NexaIsland.sln --verify-no-changes --no-restore --include NexaIsland.Core/Lyrics/LrcParser.cs NexaIsland.Core/Lyrics/LyricsDocument.cs NexaIsland.Core/Lyrics/PlainLyricsParser.cs NexaIsland.Core/Lyrics/LyricsMetadataNormalizer.cs NexaIsland.Core/Focus/FocusSessionState.cs NexaIsland.Core/Focus/FocusSessionRecord.cs NexaIsland.Core/Focus/FocusStatisticsService.cs NexaIsland.Core/Focus/FocusSessionClock.cs NexaIsland.Core/Tasks/QuickTaskEntryParser.cs NexaIsland.Core/Tasks/TaskRecurrenceScheduler.cs NexaIsland.Core/Tasks/TaskCollectionService.cs NexaIsland.Core/Water/WaterIntakeService.cs NexaIsland.Core/Water/WaterReminderPolicy.cs tests/NexaIsland.Core.Tests/WaterReminderPolicyTests.cs tests/NexaIsland.Core.Tests/PlainLyricsParserTests.cs tests/NexaIsland.Core.Tests/LyricsMetadataNormalizerTests.cs NexaIsland.Core/Models/IslandTask.cs NexaIsland.Core/Models/WaterEntry.cs tests/NexaIsland.Core.Tests/FocusSessionClockTests.cs tests/NexaIsland.Core.Tests/FocusStatisticsServiceTests.cs tests/NexaIsland.Core.Tests/QuickTaskEntryParserTests.cs tests/NexaIsland.Core.Tests/TaskRecurrenceSchedulerTests.cs tests/NexaIsland.Core.Tests/TaskCollectionServiceTests.cs tests/NexaIsland.Core.Tests/WaterIntakeServiceTests.cs tests/NexaIsland.Core.Tests/PersistenceCompatibilityTests.cs NexaIsland/Services/GlassBackdropService.cs NexaIsland/Services/MediaSessionService.cs NexaIsland/Services/LyricsService.cs NexaIsland/Services/AudioEndpointService.cs NexaIsland/Models/IslandState.cs NexaIsland/Services/StateStore.cs
       - name: Smoke-test published EXE and single-instance behavior
@@ -139,14 +149,26 @@ jobs:
         run: |
           $certificatePath = Join-Path $env:RUNNER_TEMP 'nexa-signing.pfx'
           try {
-            if ([string]::IsNullOrWhiteSpace($env:WINDOWS_SIGNING_CERT_PASSWORD) -or
-                -not (Test-Path $certificatePath)) {
+            if ([string]::IsNullOrWhiteSpace($env:WINDOWS_SIGNING_CERT_PASSWORD) -or -not (Test-Path $certificatePath)) {
               Write-Host 'Publisher certificate is not configured; installer will be unsigned.'
               exit 0
             }
-            $sdkTools = Join-Path ${env:ProgramFiles(x86)} 'Windows Kits\10\bin'
+            $sdkTools = Join-Path $env:ProgramFiles(x86) 'Windows Kits\10\bin'
             $signtool = Get-ChildItem -Path $sdkTools -Filter signtool.exe -Recurse -ErrorAction Stop |
-              Where-Object { $_.FullName -match '\\x64\\signtool.exe      - name: Assemble portable package and checksums
+              Where-Object { $_.FullName.EndsWith('\x64\signtool.exe', [StringComparison]::OrdinalIgnoreCase) } |
+              Sort-Object FullName -Descending |
+              Select-Object -First 1
+            if (-not $signtool) { throw 'Windows SDK SignTool was not found.' }
+            $setup = (Resolve-Path 'dist/installer/NexaIsland-Setup-${{ steps.version.outputs.version }}.exe').Path
+            & $signtool.FullName sign /fd SHA256 /f $certificatePath /p $env:WINDOWS_SIGNING_CERT_PASSWORD /tr http://timestamp.digicert.com /td SHA256 /d 'Nexa Island Setup' $setup
+            if ($LASTEXITCODE -ne 0) { throw "SignTool failed to sign the installer (exit $LASTEXITCODE)." }
+            & $signtool.FullName verify /pa /v $setup
+            if ($LASTEXITCODE -ne 0) { throw "SignTool could not verify the installer (exit $LASTEXITCODE)." }
+          }
+          finally {
+            Remove-Item $certificatePath -Force -ErrorAction SilentlyContinue
+          }
+      - name: Assemble portable package and checksums
         shell: pwsh
         run: |
           $dist = Join-Path $PWD 'dist'
@@ -262,429 +284,6 @@ jobs:
         uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4
         with:
           subject-path: 'dist/release/*'
-      - name: Create GitHub Release
-        uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3.0.5
-        with:
-          generate_release_notes: true
-          files: |
-            dist/release/NexaIsland.exe
-            dist/release/NexaIsland-win-x64.zip
-            dist/release/NexaIsland-Setup-*.exe
-            dist/release/SHA256SUMS.txt
- } |
-            Sort-Object FullName -Descending |
-            Select-Object -First 1
-          if (-not $signtool) { throw 'Windows SDK SignTool was not found.' }
-          [IO.File]::WriteAllBytes($certificatePath, [Convert]::FromBase64String($env:WINDOWS_SIGNING_CERT_BASE64))
-          $exe = (Resolve-Path 'NexaIsland/publish/NexaIsland.exe').Path
-          & $signtool.FullName sign /fd SHA256 /f $certificatePath /p $env:WINDOWS_SIGNING_CERT_PASSWORD /tr http://timestamp.digicert.com /td SHA256 /d 'Nexa Island' $exe
-          if ($LASTEXITCODE -ne 0) { throw "SignTool failed to sign the app EXE (exit $LASTEXITCODE)." }
-          & $signtool.FullName verify /pa /v $exe
-          if ($LASTEXITCODE -ne 0) { throw "SignTool could not verify the app EXE (exit $LASTEXITCODE)." }
-      - name: Verify formatting of new platform-independent files
-        shell: pwsh
-        run: dotnet format whitespace NexaIsland.sln --verify-no-changes --no-restore --include NexaIsland.Core/Lyrics/LrcParser.cs NexaIsland.Core/Lyrics/LyricsDocument.cs NexaIsland.Core/Lyrics/PlainLyricsParser.cs NexaIsland.Core/Lyrics/LyricsMetadataNormalizer.cs NexaIsland.Core/Focus/FocusSessionState.cs NexaIsland.Core/Focus/FocusSessionRecord.cs NexaIsland.Core/Focus/FocusStatisticsService.cs NexaIsland.Core/Focus/FocusSessionClock.cs NexaIsland.Core/Tasks/QuickTaskEntryParser.cs NexaIsland.Core/Tasks/TaskRecurrenceScheduler.cs NexaIsland.Core/Tasks/TaskCollectionService.cs NexaIsland.Core/Water/WaterIntakeService.cs NexaIsland.Core/Water/WaterReminderPolicy.cs tests/NexaIsland.Core.Tests/WaterReminderPolicyTests.cs tests/NexaIsland.Core.Tests/PlainLyricsParserTests.cs tests/NexaIsland.Core.Tests/LyricsMetadataNormalizerTests.cs NexaIsland.Core/Models/IslandTask.cs NexaIsland.Core/Models/WaterEntry.cs tests/NexaIsland.Core.Tests/FocusSessionClockTests.cs tests/NexaIsland.Core.Tests/FocusStatisticsServiceTests.cs tests/NexaIsland.Core.Tests/QuickTaskEntryParserTests.cs tests/NexaIsland.Core.Tests/TaskRecurrenceSchedulerTests.cs tests/NexaIsland.Core.Tests/TaskCollectionServiceTests.cs tests/NexaIsland.Core.Tests/WaterIntakeServiceTests.cs tests/NexaIsland.Core.Tests/PersistenceCompatibilityTests.cs NexaIsland/Services/GlassBackdropService.cs NexaIsland/Services/MediaSessionService.cs NexaIsland/Services/LyricsService.cs NexaIsland/Services/AudioEndpointService.cs NexaIsland/Models/IslandState.cs NexaIsland/Services/StateStore.cs
-      - name: Smoke-test published EXE and single-instance behavior
-        shell: pwsh
-        run: |
-          $exe = (Resolve-Path 'NexaIsland/publish/NexaIsland.exe').Path
-          $first = Start-Process -FilePath $exe -ArgumentList '--startup' -PassThru -WindowStyle Hidden
-          Start-Sleep -Seconds 5
-          $first.Refresh()
-          if ($first.HasExited) {
-            throw "NexaIsland.exe exited during startup smoke test (exit code $($first.ExitCode))."
-          }
-          $second = Start-Process -FilePath $exe -ArgumentList '--startup' -PassThru -WindowStyle Hidden
-          Start-Sleep -Seconds 2
-          $second.Refresh()
-          if (-not $second.HasExited) {
-            Stop-Process -Id $second.Id -Force -ErrorAction SilentlyContinue
-            throw 'A second NexaIsland process stayed alive; single-instance check failed.'
-          }
-          $first.Refresh()
-          if ($first.HasExited) { throw 'The primary NexaIsland process exited after the second launch.' }
-          Stop-Process -Id $first.Id -Force
-      - name: Install Inno Setup
-        shell: pwsh
-        run: choco install innosetup --no-progress --yes
-      - name: Build per-user installer
-        shell: pwsh
-        run: |
-          $inno = Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6\ISCC.exe'
-          if (-not (Test-Path $inno)) { throw "Inno Setup compiler not found: $inno" }
-          New-Item -ItemType Directory -Path 'dist/installer' -Force | Out-Null
-          & $inno "/O$(Join-Path $PWD 'dist/installer')" "/DAppVersion=${{ steps.version.outputs.version }}" 'installer/nexa.iss'
-          if ($LASTEXITCODE -ne 0) { throw "Inno Setup exited with code $LASTEXITCODE." }
-          $setup = "dist/installer/NexaIsland-Setup-${{ steps.version.outputs.version }}.exe"
-          if (-not (Test-Path $setup)) { throw "Expected installer was not created: $setup" }
-      - name: Assemble portable package and checksums
-        shell: pwsh
-        run: |
-          $dist = Join-Path $PWD 'dist'
-          $portable = Join-Path $dist 'portable'
-          New-Item -ItemType Directory -Path $portable -Force | Out-Null
-          Copy-Item 'NexaIsland/publish/NexaIsland.exe' (Join-Path $dist 'NexaIsland.exe')
-          Copy-Item 'NexaIsland/publish/NexaIsland.exe' $portable
-          Copy-Item 'README.md', 'README.en.md', 'CHANGELOG.md', 'LICENSE.TODO' $portable
-          # Keep the editable logo assets beside the README's relative image link.
-          $brandAssets = Join-Path (Join-Path $portable 'NexaIsland') 'Assets'
-          New-Item -ItemType Directory -Path $brandAssets -Force | Out-Null
-          Copy-Item 'NexaIsland/Assets/nexa-logo.svg', 'NexaIsland/Assets/nexa-mark.svg' $brandAssets
-          $portableZip = Join-Path $dist 'NexaIsland-win-x64.zip'
-          Compress-Archive -Path (Join-Path $portable '*') -DestinationPath $portableZip -Force
-
-          $setup = Join-Path $dist 'installer/NexaIsland-Setup-${{ steps.version.outputs.version }}.exe'
-          $files = @(
-            (Join-Path $dist 'NexaIsland.exe'),
-            $portableZip,
-            $setup
-          )
-          $lines = foreach ($file in $files) {
-            if (-not (Test-Path $file)) { throw "Cannot checksum missing file: $file" }
-            $hash = (Get-FileHash $file -Algorithm SHA256).Hash.ToLowerInvariant()
-            "$hash  $(Split-Path $file -Leaf)"
-          }
-          $lines | Set-Content -Path (Join-Path $dist 'SHA256SUMS.txt') -Encoding ascii
-
-          # Keep the two user choices in separate downloads. The standalone EXE
-          # is recoverable byte-for-byte from the portable ZIP for GitHub Releases.
-          $portableArtifact = Join-Path $dist 'artifacts/portable'
-          $installerArtifact = Join-Path $dist 'artifacts/installer'
-          New-Item -ItemType Directory -Path $portableArtifact, $installerArtifact -Force | Out-Null
-
-          Copy-Item $portableZip (Join-Path $portableArtifact 'NexaIsland-win-x64.zip')
-          $portableHash = (Get-FileHash $portableZip -Algorithm SHA256).Hash.ToLowerInvariant()
-          "$portableHash  NexaIsland-win-x64.zip" | Set-Content -Path (Join-Path $portableArtifact 'SHA256SUMS.txt') -Encoding ascii
-
-          Copy-Item $setup $installerArtifact
-          $setupHash = (Get-FileHash $setup -Algorithm SHA256).Hash.ToLowerInvariant()
-          "$setupHash  $(Split-Path $setup -Leaf)" | Set-Content -Path (Join-Path $installerArtifact 'SHA256SUMS.txt') -Encoding ascii
-          Copy-Item (Join-Path $dist 'SHA256SUMS.txt') (Join-Path $installerArtifact 'SHA256SUMS-release.txt')
-
-          $exeMb = [math]::Round((Get-Item 'NexaIsland/publish/NexaIsland.exe').Length / 1MB, 2)
-          $portableMb = [math]::Round((Get-Item $portableZip).Length / 1MB, 2)
-          $installerMb = [math]::Round((Get-Item $setup).Length / 1MB, 2)
-          Write-Host "Package sizes: self-contained EXE=$exeMb MB; portable ZIP=$portableMb MB; installer=$installerMb MB."
-      - name: Upload portable artifact
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: NexaIsland-portable-win-x64
-          path: dist/artifacts/portable/*
-          if-no-files-found: error
-          retention-days: 14
-      - name: Upload installer artifact
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: NexaIsland-installer-win-x64
-          path: dist/artifacts/installer/*
-          if-no-files-found: error
-          retention-days: 14
-
-  release:
-    name: Publish GitHub Release
-    if: startsWith(github.ref, 'refs/tags/v')
-    needs: windows-build
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - name: Download portable package
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: NexaIsland-portable-win-x64
-          path: dist/download-portable
-      - name: Download installer package
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: NexaIsland-installer-win-x64
-          path: dist/download-installer
-      - name: Reassemble and validate release assets
-        shell: bash
-        run: |
-          set -euo pipefail
-          mkdir -p dist/release
-
-          (cd dist/download-portable && sha256sum -c SHA256SUMS.txt)
-          (cd dist/download-installer && sha256sum -c SHA256SUMS.txt)
-
-          cp dist/download-portable/NexaIsland-win-x64.zip dist/release/
-          cp dist/download-installer/NexaIsland-Setup-*.exe dist/release/
-          unzip -p dist/release/NexaIsland-win-x64.zip NexaIsland.exe > dist/release/NexaIsland.exe
-          test -s dist/release/NexaIsland.exe
-
-          cp dist/download-installer/SHA256SUMS-release.txt dist/release/SHA256SUMS.txt
-          (cd dist/release && sha256sum -c SHA256SUMS.txt)
-      - name: Create GitHub Release
-        uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3.0.5
-        with:
-          generate_release_notes: true
-          files: |
-            dist/release/NexaIsland.exe
-            dist/release/NexaIsland-win-x64.zip
-            dist/release/NexaIsland-Setup-*.exe
-            dist/release/SHA256SUMS.txt
- } |
-              Sort-Object FullName -Descending |
-              Select-Object -First 1
-            if (-not $signtool) { throw 'Windows SDK SignTool was not found.' }
-            $setup = (Resolve-Path 'dist/installer/NexaIsland-Setup-${{ steps.version.outputs.version }}.exe').Path
-            & $signtool.FullName sign /fd SHA256 /f $certificatePath /p $env:WINDOWS_SIGNING_CERT_PASSWORD /tr http://timestamp.digicert.com /td SHA256 /d 'Nexa Island Setup' $setup
-            if ($LASTEXITCODE -ne 0) { throw "SignTool failed to sign the installer (exit $LASTEXITCODE)." }
-            & $signtool.FullName verify /pa /v $setup
-            if ($LASTEXITCODE -ne 0) { throw "SignTool could not verify the installer (exit $LASTEXITCODE)." }
-          }
-          finally {
-            Remove-Item $certificatePath -Force -ErrorAction SilentlyContinue
-          }
-      - name: Assemble portable package and checksums
-        shell: pwsh
-        run: |
-          $dist = Join-Path $PWD 'dist'
-          $portable = Join-Path $dist 'portable'
-          New-Item -ItemType Directory -Path $portable -Force | Out-Null
-          Copy-Item 'NexaIsland/publish/NexaIsland.exe' (Join-Path $dist 'NexaIsland.exe')
-          Copy-Item 'NexaIsland/publish/NexaIsland.exe' $portable
-          Copy-Item 'README.md', 'README.en.md', 'CHANGELOG.md', 'LICENSE.TODO' $portable
-          # Keep the editable logo assets beside the README's relative image link.
-          $brandAssets = Join-Path (Join-Path $portable 'NexaIsland') 'Assets'
-          New-Item -ItemType Directory -Path $brandAssets -Force | Out-Null
-          Copy-Item 'NexaIsland/Assets/nexa-logo.svg', 'NexaIsland/Assets/nexa-mark.svg' $brandAssets
-          $portableZip = Join-Path $dist 'NexaIsland-win-x64.zip'
-          Compress-Archive -Path (Join-Path $portable '*') -DestinationPath $portableZip -Force
-
-          $setup = Join-Path $dist 'installer/NexaIsland-Setup-${{ steps.version.outputs.version }}.exe'
-          $files = @(
-            (Join-Path $dist 'NexaIsland.exe'),
-            $portableZip,
-            $setup
-          )
-          $lines = foreach ($file in $files) {
-            if (-not (Test-Path $file)) { throw "Cannot checksum missing file: $file" }
-            $hash = (Get-FileHash $file -Algorithm SHA256).Hash.ToLowerInvariant()
-            "$hash  $(Split-Path $file -Leaf)"
-          }
-          $lines | Set-Content -Path (Join-Path $dist 'SHA256SUMS.txt') -Encoding ascii
-
-          # Keep the two user choices in separate downloads. The standalone EXE
-          # is recoverable byte-for-byte from the portable ZIP for GitHub Releases.
-          $portableArtifact = Join-Path $dist 'artifacts/portable'
-          $installerArtifact = Join-Path $dist 'artifacts/installer'
-          New-Item -ItemType Directory -Path $portableArtifact, $installerArtifact -Force | Out-Null
-
-          Copy-Item $portableZip (Join-Path $portableArtifact 'NexaIsland-win-x64.zip')
-          $portableHash = (Get-FileHash $portableZip -Algorithm SHA256).Hash.ToLowerInvariant()
-          "$portableHash  NexaIsland-win-x64.zip" | Set-Content -Path (Join-Path $portableArtifact 'SHA256SUMS.txt') -Encoding ascii
-
-          Copy-Item $setup $installerArtifact
-          $setupHash = (Get-FileHash $setup -Algorithm SHA256).Hash.ToLowerInvariant()
-          "$setupHash  $(Split-Path $setup -Leaf)" | Set-Content -Path (Join-Path $installerArtifact 'SHA256SUMS.txt') -Encoding ascii
-          Copy-Item (Join-Path $dist 'SHA256SUMS.txt') (Join-Path $installerArtifact 'SHA256SUMS-release.txt')
-
-          $exeMb = [math]::Round((Get-Item 'NexaIsland/publish/NexaIsland.exe').Length / 1MB, 2)
-          $portableMb = [math]::Round((Get-Item $portableZip).Length / 1MB, 2)
-          $installerMb = [math]::Round((Get-Item $setup).Length / 1MB, 2)
-          Write-Host "Package sizes: self-contained EXE=$exeMb MB; portable ZIP=$portableMb MB; installer=$installerMb MB."
-      - name: Upload portable artifact
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: NexaIsland-portable-win-x64
-          path: dist/artifacts/portable/*
-          if-no-files-found: error
-          retention-days: 14
-      - name: Upload installer artifact
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: NexaIsland-installer-win-x64
-          path: dist/artifacts/installer/*
-          if-no-files-found: error
-          retention-days: 14
-
-  release:
-    name: Publish GitHub Release
-    if: startsWith(github.ref, 'refs/tags/v')
-    needs: windows-build
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - name: Download portable package
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: NexaIsland-portable-win-x64
-          path: dist/download-portable
-      - name: Download installer package
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: NexaIsland-installer-win-x64
-          path: dist/download-installer
-      - name: Reassemble and validate release assets
-        shell: bash
-        run: |
-          set -euo pipefail
-          mkdir -p dist/release
-
-          (cd dist/download-portable && sha256sum -c SHA256SUMS.txt)
-          (cd dist/download-installer && sha256sum -c SHA256SUMS.txt)
-
-          cp dist/download-portable/NexaIsland-win-x64.zip dist/release/
-          cp dist/download-installer/NexaIsland-Setup-*.exe dist/release/
-          unzip -p dist/release/NexaIsland-win-x64.zip NexaIsland.exe > dist/release/NexaIsland.exe
-          test -s dist/release/NexaIsland.exe
-
-          cp dist/download-installer/SHA256SUMS-release.txt dist/release/SHA256SUMS.txt
-          (cd dist/release && sha256sum -c SHA256SUMS.txt)
-      - name: Create GitHub Release
-        uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3.0.5
-        with:
-          generate_release_notes: true
-          files: |
-            dist/release/NexaIsland.exe
-            dist/release/NexaIsland-win-x64.zip
-            dist/release/NexaIsland-Setup-*.exe
-            dist/release/SHA256SUMS.txt
- } |
-            Sort-Object FullName -Descending |
-            Select-Object -First 1
-          if (-not $signtool) { throw 'Windows SDK SignTool was not found.' }
-          [IO.File]::WriteAllBytes($certificatePath, [Convert]::FromBase64String($env:WINDOWS_SIGNING_CERT_BASE64))
-          $exe = (Resolve-Path 'NexaIsland/publish/NexaIsland.exe').Path
-          & $signtool.FullName sign /fd SHA256 /f $certificatePath /p $env:WINDOWS_SIGNING_CERT_PASSWORD /tr http://timestamp.digicert.com /td SHA256 /d 'Nexa Island' $exe
-          if ($LASTEXITCODE -ne 0) { throw "SignTool failed to sign the app EXE (exit $LASTEXITCODE)." }
-          & $signtool.FullName verify /pa /v $exe
-          if ($LASTEXITCODE -ne 0) { throw "SignTool could not verify the app EXE (exit $LASTEXITCODE)." }
-      - name: Verify formatting of new platform-independent files
-        shell: pwsh
-        run: dotnet format whitespace NexaIsland.sln --verify-no-changes --no-restore --include NexaIsland.Core/Lyrics/LrcParser.cs NexaIsland.Core/Lyrics/LyricsDocument.cs NexaIsland.Core/Lyrics/PlainLyricsParser.cs NexaIsland.Core/Lyrics/LyricsMetadataNormalizer.cs NexaIsland.Core/Focus/FocusSessionState.cs NexaIsland.Core/Focus/FocusSessionRecord.cs NexaIsland.Core/Focus/FocusStatisticsService.cs NexaIsland.Core/Focus/FocusSessionClock.cs NexaIsland.Core/Tasks/QuickTaskEntryParser.cs NexaIsland.Core/Tasks/TaskRecurrenceScheduler.cs NexaIsland.Core/Tasks/TaskCollectionService.cs NexaIsland.Core/Water/WaterIntakeService.cs NexaIsland.Core/Water/WaterReminderPolicy.cs tests/NexaIsland.Core.Tests/WaterReminderPolicyTests.cs tests/NexaIsland.Core.Tests/PlainLyricsParserTests.cs tests/NexaIsland.Core.Tests/LyricsMetadataNormalizerTests.cs NexaIsland.Core/Models/IslandTask.cs NexaIsland.Core/Models/WaterEntry.cs tests/NexaIsland.Core.Tests/FocusSessionClockTests.cs tests/NexaIsland.Core.Tests/FocusStatisticsServiceTests.cs tests/NexaIsland.Core.Tests/QuickTaskEntryParserTests.cs tests/NexaIsland.Core.Tests/TaskRecurrenceSchedulerTests.cs tests/NexaIsland.Core.Tests/TaskCollectionServiceTests.cs tests/NexaIsland.Core.Tests/WaterIntakeServiceTests.cs tests/NexaIsland.Core.Tests/PersistenceCompatibilityTests.cs NexaIsland/Services/GlassBackdropService.cs NexaIsland/Services/MediaSessionService.cs NexaIsland/Services/LyricsService.cs NexaIsland/Services/AudioEndpointService.cs NexaIsland/Models/IslandState.cs NexaIsland/Services/StateStore.cs
-      - name: Smoke-test published EXE and single-instance behavior
-        shell: pwsh
-        run: |
-          $exe = (Resolve-Path 'NexaIsland/publish/NexaIsland.exe').Path
-          $first = Start-Process -FilePath $exe -ArgumentList '--startup' -PassThru -WindowStyle Hidden
-          Start-Sleep -Seconds 5
-          $first.Refresh()
-          if ($first.HasExited) {
-            throw "NexaIsland.exe exited during startup smoke test (exit code $($first.ExitCode))."
-          }
-          $second = Start-Process -FilePath $exe -ArgumentList '--startup' -PassThru -WindowStyle Hidden
-          Start-Sleep -Seconds 2
-          $second.Refresh()
-          if (-not $second.HasExited) {
-            Stop-Process -Id $second.Id -Force -ErrorAction SilentlyContinue
-            throw 'A second NexaIsland process stayed alive; single-instance check failed.'
-          }
-          $first.Refresh()
-          if ($first.HasExited) { throw 'The primary NexaIsland process exited after the second launch.' }
-          Stop-Process -Id $first.Id -Force
-      - name: Install Inno Setup
-        shell: pwsh
-        run: choco install innosetup --no-progress --yes
-      - name: Build per-user installer
-        shell: pwsh
-        run: |
-          $inno = Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6\ISCC.exe'
-          if (-not (Test-Path $inno)) { throw "Inno Setup compiler not found: $inno" }
-          New-Item -ItemType Directory -Path 'dist/installer' -Force | Out-Null
-          & $inno "/O$(Join-Path $PWD 'dist/installer')" "/DAppVersion=${{ steps.version.outputs.version }}" 'installer/nexa.iss'
-          if ($LASTEXITCODE -ne 0) { throw "Inno Setup exited with code $LASTEXITCODE." }
-          $setup = "dist/installer/NexaIsland-Setup-${{ steps.version.outputs.version }}.exe"
-          if (-not (Test-Path $setup)) { throw "Expected installer was not created: $setup" }
-      - name: Assemble portable package and checksums
-        shell: pwsh
-        run: |
-          $dist = Join-Path $PWD 'dist'
-          $portable = Join-Path $dist 'portable'
-          New-Item -ItemType Directory -Path $portable -Force | Out-Null
-          Copy-Item 'NexaIsland/publish/NexaIsland.exe' (Join-Path $dist 'NexaIsland.exe')
-          Copy-Item 'NexaIsland/publish/NexaIsland.exe' $portable
-          Copy-Item 'README.md', 'README.en.md', 'CHANGELOG.md', 'LICENSE.TODO' $portable
-          # Keep the editable logo assets beside the README's relative image link.
-          $brandAssets = Join-Path (Join-Path $portable 'NexaIsland') 'Assets'
-          New-Item -ItemType Directory -Path $brandAssets -Force | Out-Null
-          Copy-Item 'NexaIsland/Assets/nexa-logo.svg', 'NexaIsland/Assets/nexa-mark.svg' $brandAssets
-          $portableZip = Join-Path $dist 'NexaIsland-win-x64.zip'
-          Compress-Archive -Path (Join-Path $portable '*') -DestinationPath $portableZip -Force
-
-          $setup = Join-Path $dist 'installer/NexaIsland-Setup-${{ steps.version.outputs.version }}.exe'
-          $files = @(
-            (Join-Path $dist 'NexaIsland.exe'),
-            $portableZip,
-            $setup
-          )
-          $lines = foreach ($file in $files) {
-            if (-not (Test-Path $file)) { throw "Cannot checksum missing file: $file" }
-            $hash = (Get-FileHash $file -Algorithm SHA256).Hash.ToLowerInvariant()
-            "$hash  $(Split-Path $file -Leaf)"
-          }
-          $lines | Set-Content -Path (Join-Path $dist 'SHA256SUMS.txt') -Encoding ascii
-
-          # Keep the two user choices in separate downloads. The standalone EXE
-          # is recoverable byte-for-byte from the portable ZIP for GitHub Releases.
-          $portableArtifact = Join-Path $dist 'artifacts/portable'
-          $installerArtifact = Join-Path $dist 'artifacts/installer'
-          New-Item -ItemType Directory -Path $portableArtifact, $installerArtifact -Force | Out-Null
-
-          Copy-Item $portableZip (Join-Path $portableArtifact 'NexaIsland-win-x64.zip')
-          $portableHash = (Get-FileHash $portableZip -Algorithm SHA256).Hash.ToLowerInvariant()
-          "$portableHash  NexaIsland-win-x64.zip" | Set-Content -Path (Join-Path $portableArtifact 'SHA256SUMS.txt') -Encoding ascii
-
-          Copy-Item $setup $installerArtifact
-          $setupHash = (Get-FileHash $setup -Algorithm SHA256).Hash.ToLowerInvariant()
-          "$setupHash  $(Split-Path $setup -Leaf)" | Set-Content -Path (Join-Path $installerArtifact 'SHA256SUMS.txt') -Encoding ascii
-          Copy-Item (Join-Path $dist 'SHA256SUMS.txt') (Join-Path $installerArtifact 'SHA256SUMS-release.txt')
-
-          $exeMb = [math]::Round((Get-Item 'NexaIsland/publish/NexaIsland.exe').Length / 1MB, 2)
-          $portableMb = [math]::Round((Get-Item $portableZip).Length / 1MB, 2)
-          $installerMb = [math]::Round((Get-Item $setup).Length / 1MB, 2)
-          Write-Host "Package sizes: self-contained EXE=$exeMb MB; portable ZIP=$portableMb MB; installer=$installerMb MB."
-      - name: Upload portable artifact
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: NexaIsland-portable-win-x64
-          path: dist/artifacts/portable/*
-          if-no-files-found: error
-          retention-days: 14
-      - name: Upload installer artifact
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: NexaIsland-installer-win-x64
-          path: dist/artifacts/installer/*
-          if-no-files-found: error
-          retention-days: 14
-
-  release:
-    name: Publish GitHub Release
-    if: startsWith(github.ref, 'refs/tags/v')
-    needs: windows-build
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - name: Download portable package
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: NexaIsland-portable-win-x64
-          path: dist/download-portable
-      - name: Download installer package
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: NexaIsland-installer-win-x64
-          path: dist/download-installer
-      - name: Reassemble and validate release assets
-        shell: bash
-        run: |
-          set -euo pipefail
-          mkdir -p dist/release
-
-          (cd dist/download-portable && sha256sum -c SHA256SUMS.txt)
-          (cd dist/download-installer && sha256sum -c SHA256SUMS.txt)
-
-          cp dist/download-portable/NexaIsland-win-x64.zip dist/release/
-          cp dist/download-installer/NexaIsland-Setup-*.exe dist/release/
-          unzip -p dist/release/NexaIsland-win-x64.zip NexaIsland.exe > dist/release/NexaIsland.exe
-          test -s dist/release/NexaIsland.exe
-
-          cp dist/download-installer/SHA256SUMS-release.txt dist/release/SHA256SUMS.txt
-          (cd dist/release && sha256sum -c SHA256SUMS.txt)
       - name: Create GitHub Release
         uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3.0.5
         with:
