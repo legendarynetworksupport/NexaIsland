@@ -80,6 +80,9 @@ public sealed class StateStore
         try
         {
             var json = JsonSerializer.Serialize(state, _options);
+            if (System.Text.Encoding.UTF8.GetByteCount(json) > MaximumSettingsFileBytes)
+                throw new InvalidDataException("The settings would exceed the 2 MiB storage safety limit. Remove old history or unused File Shelf pins before saving.");
+
             using (var stream = new FileStream(temporaryFile, FileMode.Create, FileAccess.Write, FileShare.None))
             using (var writer = new StreamWriter(stream))
             {
@@ -161,8 +164,10 @@ public sealed class StateStore
         {
             if (File.Exists(_file))
             {
-                var corruptPath = _file + ".corrupt-" + DateTime.Now.ToString("yyyyMMddHHmmssfff");
-                File.Copy(_file, corruptPath, overwrite: false);
+                var corruptPath = _file + ".corrupt-" + DateTime.Now.ToString("yyyyMMddHHmmssfff") + "-" + Guid.NewGuid().ToString("N");
+                // Rename instead of copying: a corrupt/oversized local file must not cause
+                // the recovery path to duplicate gigabytes of untrusted input.
+                File.Move(_file, corruptPath, overwrite: false);
             }
         }
         catch (Exception ex)
