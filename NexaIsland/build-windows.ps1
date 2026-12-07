@@ -42,7 +42,8 @@ dotnet publish $project -c Release -r win-x64 --self-contained true `
     -p:InvariantGlobalization=false `
     -p:IncludeNativeLibrariesForSelfExtract=true `
     -p:EnableCompressionInSingleFile=true `
-    -p:DebugType=embedded `
+    -p:DebugType=none `
+    -p:DebugSymbols=false `
     -o $output
 if ($LASTEXITCODE -ne 0) { throw 'Build/publish failed.' }
 
