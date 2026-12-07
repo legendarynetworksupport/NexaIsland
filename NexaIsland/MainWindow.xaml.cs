@@ -1307,9 +1307,15 @@ public partial class MainWindow : Window
     {
         if (sender is not Button button || button.Tag is not string path) return;
 
-        var extension = Path.GetExtension(path.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar));
+        var normalizedPath = path.Trim().TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+        var extension = Path.GetExtension(normalizedPath).TrimEnd(' ', '.');
         var executableExtensions = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
-            { ".exe", ".bat", ".cmd", ".ps1", ".vbs", ".js", ".msi", ".lnk", ".scr", ".com" };
+        {
+            ".exe", ".bat", ".cmd", ".ps1", ".psm1", ".psd1",
+            ".vbs", ".vbe", ".js", ".jse", ".wsf", ".wsh", ".hta",
+            ".msi", ".msp", ".lnk", ".scr", ".com", ".pif",
+            ".cpl", ".msc", ".reg", ".url", ".application", ".jar", ".scf", ".gadget"
+        };
         if (executableExtensions.Contains(extension))
         {
             var answer = MessageBox.Show(
