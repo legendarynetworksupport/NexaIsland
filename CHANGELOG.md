@@ -2,6 +2,17 @@
 
 All notable changes to this project are documented here.
 
+## [0.10.2] - Unreleased
+
+### Security
+- Added NuGet auditing across dependency scopes and fails restores/builds for advisories NU1901–NU1904.
+- Added CodeQL C# analysis, pull-request dependency review and weekly Dependabot updates for NuGet and GitHub Actions.
+- Pinned GitHub Actions to immutable commit SHAs, scoped job permissions and require release tags to reference commits reachable from `main`.
+- Added GitHub build-provenance attestations for release assets and documented SHA-256, Authenticode and attestation verification.
+- Added optional Authenticode SHA-256/RFC 3161 signing for trusted release builds; a trusted publisher certificate must be supplied through protected Actions secrets.
+- Bounded settings writes/reads and lyrics response size, JSON depth, metadata length and candidate count; hardened File Shelf confirmation for Windows executable/script/shortcut types.
+- No elevation, telemetry, settings schema migration or runtime dependency was added.
+
 ## [0.10.1] - Unreleased
 
 ### Added
