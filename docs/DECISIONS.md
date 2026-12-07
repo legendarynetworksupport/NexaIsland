@@ -147,7 +147,7 @@ The supplied upgrade specification's Phases 1–9 are not complete. Highest prio
 ## 2026-12-07 — Security baseline and release provenance
 
 - Enabled NuGet vulnerability auditing for all dependency scopes and treats NuGet advisories NU1901–NU1904 (low through critical) as errors during restore/build.
-- Added scheduled CodeQL C# analysis, NuGet vulnerability reporting, dependency review on pull requests, and weekly Dependabot updates for NuGet and GitHub Actions.
+- Added CodeQL C# analysis, NuGet vulnerability reporting and weekly Dependabot updates for NuGet and GitHub Actions. Pull-request Dependency Review is deferred until the repository's Dependency Graph setting is enabled.
 - Pinned workflow actions to reviewed immutable commit SHAs; reduced job permissions to the minimum required.
 - Added explicit size/depth/count limits to remote LRCLIB responses and local settings JSON; rejects oversized metadata and bounds search candidates. Expanded File Shelf's executable/script/shortcut confirmation list.
 - Release builds now require their tag commit to be reachable from `main`, publish SHA-256 manifests, and create GitHub artifact attestations for release assets. These attestations show build provenance; they are not a malware scan or a guarantee that a file is safe.
