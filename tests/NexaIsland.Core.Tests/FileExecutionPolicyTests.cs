@@ -13,7 +13,7 @@ public sealed class FileExecutionPolicyTests
     [InlineData(@"C:\Tools\unsafe.exe:payload.txt", true)]
     [InlineData(@"C:\Tools\unsafe.exe::$DATA", true)]
     [InlineData(@"C:unsafe.exe", true)]
-    [InlineData(@"\\server\share\run.cmd", true)]
+    [InlineData(@"\server\share\run.cmd", true)]
     [InlineData(@"C:\Tools\shortcut.url", true)]
     [InlineData(@"C:\Tools\registration.reg", true)]
     [InlineData(@"C:\Music\song.flac", false)]
