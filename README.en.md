@@ -2,7 +2,7 @@
 
 <p align="center"><img src="NexaIsland/Assets/nexa-logo.svg" alt="Nexa Island" width="420" /></p>
 
-A lightweight Dynamic Island-style desktop companion for Windows 10 (build 19041+) and Windows 11, built with WPF and .NET 10. This source package is the **0.10.1 development increment**, not a certified 1.0 release. Manual QA on real Windows devices is still required.
+A lightweight Dynamic Island-style desktop companion for Windows 10 (build 19041+) and Windows 11, built with WPF and .NET 10. This source package is the **0.10.2 development increment**, not a certified 1.0 release. Manual QA on real Windows devices is still required.
 
 ## Get a build
 
