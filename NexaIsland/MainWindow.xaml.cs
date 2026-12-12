@@ -74,7 +74,7 @@ public partial class MainWindow : Window
     private bool _updatingVolumeSlider;
     private bool _audioEndpointUnavailable;
     private byte[]? _cachedArtworkBytes;
-    private BitmapImage? _cachedArtworkBitmap
+    private BitmapImage? _cachedArtworkBitmap;
     private int _previousLyricIndex = -1;
     private CancellationTokenSource? _lyricsCancellation;
     private string _requestedLyricsTrack = "";
