@@ -1,15 +1,15 @@
 # Nexa Island — Master Design System
 
 > WPF / .NET 10 desktop utility · Development version 0.10.2 · 1.0 release preparation  
-> Style source: UI/UX Pro Max design-intelligence workflow, WPF stack guidance and UX rules, adapted to a fixed-size Windows Dynamic Island surface.
+> Style source: UI/UX Pro Max design-intelligence workflow, WPF stack guidance and UX rules, adapted to Nexa's floating desktop notch and utility workspace.
 
 ## Product and visual direction
 
 - Product: productivity and desktop utility surface for media, lyrics, focus, water, tasks, files and system controls.
 - Platform: Windows 10 (19041+) and Windows 11, WPF.
-- Style: **Fluent 2 restraint × warm smoked glass**, with a Nusa-inspired living notch interaction model. Keep the visual language original to Nexa Island.
+- Style: **Fluent 2 restraint × warm smoked glass**, with an original hover-expand notch, an independent left-side icon rail, and artwork-responsive media surfaces.
 - Visual character: smoked charcoal glass, fine warm-white/champagne edges, cream typography, a restrained sage/champagne semantic accent and album artwork as the media focal point. Avoid saturated blue/purple and neon gradients.
-- The app is intentionally dark and compact. This is not a mobile layout and does not inherit mobile bottom-navigation or touch-only assumptions.
+- The app is intentionally dark, compact and desktop-first. The expanded workspace uses a narrow vertical rail on the left; the music page uses a cover-led Now Playing layout. These are Nexa-specific composition choices, not a replica of another product.
 
 ## Semantic tokens
 
@@ -47,7 +47,7 @@
 - Keep attached Grid/Dock properties for layout and ScrollViewer for long pages.
 - Use vector geometry for structural navigation icons. Icon-only actions require an AutomationProperties.Name.
 - Ensure keyboard focus is visible, focus order follows visual order, and disabled controls are unmistakable.
-- Retain device-independent units and PerMonitorV2 DPI behavior. The expanded page selector is a centered horizontal icon dock with hover tooltips, mouse-wheel and Alt+Arrow navigation; it is desktop-oriented and keyboard-accessible.
+- Retain device-independent units and PerMonitorV2 DPI behavior. The expanded page selector is an independent vertical left rail with hover tooltips; mouse-wheel and Alt+Arrow navigation are optional keyboard/mouse shortcuts.
 - No new recurring timer or blur-heavy effect for decorative purposes. Use the existing event-driven Windows Media Session and bounded artwork cache; do not poll media just for artwork.
 
 ## Interaction states
