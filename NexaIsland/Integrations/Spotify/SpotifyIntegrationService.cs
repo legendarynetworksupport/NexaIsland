@@ -329,14 +329,11 @@ public sealed class SpotifyIntegrationService : IMusicProvider, IDisposable
     private sealed record SpotifyTokens(string ClientId, string AccessToken, string RefreshToken, DateTimeOffset ExpiresAtUtc);
     private sealed class TokenResponse
     {
-        public string AccessToken { get; set; } = "";
-        public string RefreshToken { get; set; } = "";
-        public int ExpiresIn { get; set; }
         [System.Text.Json.Serialization.JsonPropertyName("access_token")]
-        public string AccessTokenJson { set => AccessToken = value; }
+        public string AccessToken { get; set; } = "";
         [System.Text.Json.Serialization.JsonPropertyName("refresh_token")]
-        public string RefreshTokenJson { set => RefreshToken = value; }
+        public string RefreshToken { get; set; } = "";
         [System.Text.Json.Serialization.JsonPropertyName("expires_in")]
-        public int ExpiresInJson { set => ExpiresIn = value; }
+        public int ExpiresIn { get; set; }
     }
 }
