@@ -1,35 +1,35 @@
 # Nexa Island — Brand Guidelines
 
-Version: 0.10.1 development  
+Version: 0.10.2 development · 1.0.0 preparation  
 Status: source-of-truth for the current app identity
 
 ## Brand idea
 
-Nexa Island is a small, calm layer above the desktop: present when useful, quiet when not. The mark uses a white floating island and sun above a smoked-black platform. The product should feel like a considered Windows utility, not a futuristic AI product.
+Nexa Island is a small, calm layer above the desktop: present when useful, quiet when not. The current mark is a project-authored geometric island-and-sun symbol over a smoked-black platform; all production logo and icon artwork must remain original to Nexa. The product should feel like a considered Windows utility, not a futuristic AI product.
 
 ## Visual language
 
-- **Primary direction:** Fluent 2 restraint with monochrome frosted-glass minimalism.
-- **Mood:** quiet, precise, airy, premium and useful.
+- **Primary direction:** Fluent 2 restraint with warm smoked-glass surfaces, champagne edges and a quiet sage accent.
+- **Mood:** quiet, precise, warm, premium and useful.
 - **Avoid:** cyan/blue/purple accents, neon, colorful AI gradients, excessive blur, emoji as navigation icons, decorative animation and mixed icon families.
-- **Materials:** smoked-black translucent surfaces, fine white borders, layered dark cards and clear white typography.
+- **Materials:** charcoal translucent surfaces, fine champagne-tinted borders, cream typography, restrained sage feedback, and track artwork used as a local accent only.
 
 ## Palette
 
 | Token | Hex | Role |
 |---|---|---|
-| Black 950 | `#060608` | Window base |
-| Black Glass | `#C608080B` | Main shell tint |
-| Surface | `#7A17171B` | Recessed panel |
-| Raised Glass | `#C6222227` | Controls and cards |
-| Hover Glass | `#D9323238` | Hover state |
-| Ivory White | `#F7F7F8` | Primary text and mark |
-| Soft White | `#E4E4E6` | Secondary text |
-| Silver | `#B8B8BE` | Muted labels |
-| Glass Border | `#70FFFFFF` | Translucent borders |
-| Selection | `#2EFFFFFF` | Selected navigation surface |
+| Black 950 | `#090B0A` | Window base |
+| Black Glass | `#E6101311` | Main shell tint |
+| Surface | `#821F211C` | Recessed panel |
+| Raised Glass | `#B82B2D27` | Controls and cards |
+| Hover Glass | `#CC41433B` | Hover state |
+| Cream White | `#F6F2E9` | Primary text and mark |
+| Soft Cream | `#E0DDD4` | Secondary text |
+| Warm Gray | `#ADA99F` | Muted labels |
+| Champagne Edge | `#68F0E4CC` | Translucent borders |
+| Selection | `#3DDCC69A` | Selected navigation surface |
 
-The interface is monochrome. Statuses still need a textual label or icon; color alone must never carry meaning. Keep text contrast strong on both the native backdrop and the Windows 10 fallback.
+The interface is near-monochrome with restrained champagne and sage accents. Statuses still need a textual label or icon; color alone must never carry meaning. Keep text contrast strong on both the native backdrop and the Windows 10 fallback.
 
 ## Typography
 
@@ -42,10 +42,10 @@ The interface is monochrome. Statuses still need a textual label or icon; color 
 ## Layout and components
 
 - Use a 4/8 px rhythm: 4, 8, 12, 16, 24 and 32.
-- Keep the Dynamic Island silhouette and its compact/expanded behavior.
+- Keep the Nexa floating-notch silhouette and its compact/expanded behavior.
 - Use 10 px control corners, 14 px cards and a 22 px outer shell.
 - Buttons have a minimum 34 px height, stable bounds and visible hover, pressed, disabled and keyboard-focus states.
-- Navigation uses one outline-vector family, 17 px icons and text labels. The selected destination changes both surface and foreground.
+- Navigation uses an original outline-vector family, 17 px icons and a narrow vertical left rail. Tooltips name icon-only destinations; selected destination changes both surface and foreground.
 - Inputs retain visible labels, clear focus borders and readable selection colors.
 - Keep long lists inside scrollable regions; do not clip labels to force density.
 
