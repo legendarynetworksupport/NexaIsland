@@ -16,7 +16,7 @@ After pushing this repository to GitHub:
    - `NexaIsland-installer-win-x64`: per-user setup installer and SHA256.
 5. Choose one package; you do not need to download both.
 
-The Actions artifacts omit the extra standalone EXE because that same binary is already inside the portable ZIP and installer. When a `vX.Y.Z` tag points to a commit reachable from `main`, the release job validates the packages, publishes the EXE, portable ZIP, installer and combined `SHA256SUMS.txt`, and creates GitHub build-provenance attestations for release assets.
+The Actions artifacts omit the extra standalone EXE because that same binary is already inside the portable ZIP and installer. When a `vX.Y.Z` tag points to a commit reachable from `main`, the release job validates the packages, publishes the EXE, portable ZIP, installer and combined `SHA256SUMS.txt`, and creates GitHub build-provenance attestations for release assets. The `v1.0.0` tag is additionally blocked until an owner-approved `LICENSE` exists, `LICENSE.TODO` is removed, and the rights/Windows QA checklists are fully completed. See `docs/RIGHTS-AND-RELEASE-CHECKLIST.md`.
 
 **Code signing:** no private key or certificate is committed to the repository. The workflow supports optional Authenticode signing with SHA-256 and an RFC 3161 timestamp when the repository owner configures the protected Actions secrets `WINDOWS_SIGNING_CERT_BASE64` and `WINDOWS_SIGNING_CERT_PASSWORD`. Without a trusted publisher certificate, downloads remain unsigned and Windows SmartScreen or Chrome may still show a reputation/download warning. A signature verifies the publisher and detects changes; it does not guarantee that Safe Browsing will remove every warning.
 
