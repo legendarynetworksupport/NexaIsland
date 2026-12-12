@@ -10,7 +10,7 @@ namespace NexaIsland.Services;
 
 public sealed class StateStore
 {
-    private const int CurrentSchemaVersion = 1;
+    private const int CurrentSchemaVersion = 2;
     private const int MaximumSettingsFileBytes = 2 * 1024 * 1024;
     private const int MaximumWaterEntries = 10_000;
     private readonly string _directory = Path.Combine(
@@ -57,6 +57,12 @@ public sealed class StateStore
             try { File.Copy(_backupFile, _file, overwrite: true); }
             catch (Exception ex) { CrashLogger.Write("Storage", ex, "Could not restore the backup to settings.json."); }
         }
+        // Schema 2 changes the first-run fullscreen behavior. Schema 1 wrote
+        // HideInFullscreen=true even when the user had never enabled the option,
+        // which could hide the island immediately on some Windows notification states.
+        if (state.SchemaVersion < 2)
+            state.HideInFullscreen = false;
+
         Normalize(state);
         if (state.SchemaVersion < CurrentSchemaVersion)
         {
