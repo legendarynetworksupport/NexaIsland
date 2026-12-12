@@ -60,6 +60,8 @@ public partial class MainWindow : Window
     private bool _hiddenByUser;
     private bool _hiddenByFullscreen;
     private bool _expanded;
+    private int _windowTransitionVersion;
+    private int _pageTransitionVersion;
     private bool _lyricsLoading;
     private Guid? _editingTaskId;
     private string _loadedLyricsTrack = "";
@@ -257,32 +259,118 @@ public partial class MainWindow : Window
             UpdatePageTimers();
             return;
         }
+
+        var fromWidth = ActualWidth > 0 ? ActualWidth : Width;
+        var fromHeight = ActualHeight > 0 ? ActualHeight : Height;
+        var fromLeft = Left;
+        var fromTop = Top;
+
+        BeginAnimation(FrameworkElement.WidthProperty, null);
+        BeginAnimation(FrameworkElement.HeightProperty, null);
+        BeginAnimation(Window.LeftProperty, null);
+        BeginAnimation(Window.TopProperty, null);
+        Width = fromWidth;
+        Height = fromHeight;
+        Left = fromLeft;
+        Top = fromTop;
+
         _expanded = expanded;
         Width = expanded ? 960 : 520;
         Height = expanded ? 520 : 66;
         SetWindowPosition();
 
+        var toWidth = Width;
+        var toHeight = Height;
+        var toLeft = Left;
+        var toTop = Top;
+        var transition = ++_windowTransitionVersion;
+        var animate = IsLoaded && SystemParameters.ClientAreaAnimation;
+
+        ExpandedArea.BeginAnimation(UIElement.OpacityProperty, null);
         if (expanded)
         {
-            ExpandedArea.BeginAnimation(UIElement.OpacityProperty, null);
-            ExpandedArea.Opacity = 0;
             ExpandedArea.Visibility = Visibility.Visible;
-            var fadeIn = new System.Windows.Media.Animation.DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(190))
+            ExpandedArea.Opacity = animate ? 0 : 1;
+            var offset = new TranslateTransform(0, animate ? 12 : 0);
+            ExpandedArea.RenderTransform = offset;
+
+            if (animate)
             {
-                EasingFunction = new System.Windows.Media.Animation.QuadraticEase
+                var fadeIn = new System.Windows.Media.Animation.DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(250))
                 {
-                    EasingMode = System.Windows.Media.Animation.EasingMode.EaseOut
-                }
+                    EasingFunction = new System.Windows.Media.Animation.CubicEase { EasingMode = System.Windows.Media.Animation.EasingMode.EaseOut },
+                    FillBehavior = System.Windows.Media.Animation.FillBehavior.Stop
+                };
+                ExpandedArea.Opacity = 1;
+                ExpandedArea.BeginAnimation(UIElement.OpacityProperty, fadeIn);
+
+                var slideIn = new System.Windows.Media.Animation.DoubleAnimation(12, 0, TimeSpan.FromMilliseconds(300))
+                {
+                    EasingFunction = new System.Windows.Media.Animation.CubicEase { EasingMode = System.Windows.Media.Animation.EasingMode.EaseOut },
+                    FillBehavior = System.Windows.Media.Animation.FillBehavior.Stop
+                };
+                offset.Y = 0;
+                offset.BeginAnimation(TranslateTransform.YProperty, slideIn);
+            }
+            else
+            {
+                ExpandedArea.RenderTransform = Transform.Identity;
+            }
+        }
+        else if (animate)
+        {
+            ExpandedArea.Opacity = 0;
+            var fadeOut = new System.Windows.Media.Animation.DoubleAnimation(1, 0, TimeSpan.FromMilliseconds(125))
+            {
+                EasingFunction = new System.Windows.Media.Animation.QuadraticEase { EasingMode = System.Windows.Media.Animation.EasingMode.EaseIn },
+                FillBehavior = System.Windows.Media.Animation.FillBehavior.Stop
             };
-            ExpandedArea.BeginAnimation(UIElement.OpacityProperty, fadeIn);
-            SelectPage(_currentPage);
+            fadeOut.Completed += (_, _) =>
+            {
+                if (transition != _windowTransitionVersion || _expanded) return;
+                ExpandedArea.Visibility = Visibility.Collapsed;
+                ExpandedArea.Opacity = 1;
+                ExpandedArea.RenderTransform = Transform.Identity;
+            };
+            ExpandedArea.BeginAnimation(UIElement.OpacityProperty, fadeOut);
         }
         else
         {
-            ExpandedArea.BeginAnimation(UIElement.OpacityProperty, null);
-            ExpandedArea.Opacity = 1;
             ExpandedArea.Visibility = Visibility.Collapsed;
+            ExpandedArea.Opacity = 1;
+            ExpandedArea.RenderTransform = Transform.Identity;
         }
+
+        if (animate)
+        {
+            var duration = TimeSpan.FromMilliseconds(320);
+            BeginAnimation(FrameworkElement.WidthProperty,
+                new System.Windows.Media.Animation.DoubleAnimation(fromWidth, toWidth, duration)
+                {
+                    EasingFunction = new System.Windows.Media.Animation.CubicEase { EasingMode = System.Windows.Media.Animation.EasingMode.EaseOut },
+                    FillBehavior = System.Windows.Media.Animation.FillBehavior.Stop
+                });
+            BeginAnimation(FrameworkElement.HeightProperty,
+                new System.Windows.Media.Animation.DoubleAnimation(fromHeight, toHeight, duration)
+                {
+                    EasingFunction = new System.Windows.Media.Animation.CubicEase { EasingMode = System.Windows.Media.Animation.EasingMode.EaseOut },
+                    FillBehavior = System.Windows.Media.Animation.FillBehavior.Stop
+                });
+            BeginAnimation(Window.LeftProperty,
+                new System.Windows.Media.Animation.DoubleAnimation(fromLeft, toLeft, duration)
+                {
+                    EasingFunction = new System.Windows.Media.Animation.CubicEase { EasingMode = System.Windows.Media.Animation.EaseOut },
+                    FillBehavior = System.Windows.Media.Animation.FillBehavior.Stop
+                });
+            BeginAnimation(Window.TopProperty,
+                new System.Windows.Media.Animation.DoubleAnimation(fromTop, toTop, duration)
+                {
+                    EasingFunction = new System.Windows.Media.Animation.CubicEase { EasingMode = System.Windows.Media.Animation.EaseOut },
+                    FillBehavior = System.Windows.Media.Animation.FillBehavior.Stop
+                });
+        }
+
+        if (expanded) SelectPage(_currentPage);
         UpdatePageTimers();
     }
 
@@ -345,21 +433,124 @@ public partial class MainWindow : Window
     private void SelectPage(string page)
     {
         if (!IsValidPage(page)) page = "Music";
+        var previousPage = _currentPage;
         _currentPage = page;
         _state.LastPage = page;
         if (IsLoaded) SaveState();
-        PageMusic.Visibility = page == "Music" ? Visibility.Visible : Visibility.Collapsed;
-        PageLyrics.Visibility = page == "Lyrics" ? Visibility.Visible : Visibility.Collapsed;
-        PageFocus.Visibility = page == "Focus" ? Visibility.Visible : Visibility.Collapsed;
-        PageWater.Visibility = page == "Water" ? Visibility.Visible : Visibility.Collapsed;
-        PageTasks.Visibility = page == "Tasks" ? Visibility.Visible : Visibility.Collapsed;
-        PageShelf.Visibility = page == "Shelf" ? Visibility.Visible : Visibility.Collapsed;
-        PageSystem.Visibility = page == "System" ? Visibility.Visible : Visibility.Collapsed;
-        PageSettings.Visibility = page == "Settings" ? Visibility.Visible : Visibility.Collapsed;
+
+        if (previousPage == page || !_expanded || !IsLoaded || !SystemParameters.ClientAreaAnimation)
+            SetPageVisibility(page);
+        else
+            AnimatePageTransition(GetPageElement(previousPage), GetPageElement(page));
+
         UpdateNavigationState();
         if (page == "System") UpdateSystemInfo();
         if (page == "Music") UpdateMedia(_media.Current);
         UpdatePageTimers();
+    }
+
+    private FrameworkElement? GetPageElement(string page) => page switch
+    {
+        "Music" => PageMusic,
+        "Lyrics" => PageLyrics,
+        "Focus" => PageFocus,
+        "Water" => PageWater,
+        "Tasks" => PageTasks,
+        "Shelf" => PageShelf,
+        "System" => PageSystem,
+        "Settings" => PageSettings,
+        _ => null
+    };
+
+    private FrameworkElement[] GetPageElements() =>
+    [
+        PageMusic, PageLyrics, PageFocus, PageWater,
+        PageTasks, PageShelf, PageSystem, PageSettings
+    ];
+
+    private void SetPageVisibility(string page)
+    {
+        var selected = GetPageElement(page);
+        foreach (var element in GetPageElements())
+        {
+            element.BeginAnimation(UIElement.OpacityProperty, null);
+            if (element.RenderTransform is TranslateTransform translate)
+                translate.BeginAnimation(TranslateTransform.YProperty, null);
+            element.RenderTransform = Transform.Identity;
+            element.Opacity = 1;
+            element.Visibility = ReferenceEquals(element, selected)
+                ? Visibility.Visible
+                : Visibility.Collapsed;
+        }
+        _pageTransitionVersion++;
+    }
+
+    private void AnimatePageTransition(FrameworkElement? outgoing, FrameworkElement? incoming)
+    {
+        if (outgoing is null || incoming is null || ReferenceEquals(outgoing, incoming))
+        {
+            SetPageVisibility(_currentPage);
+            return;
+        }
+
+        var transition = ++_pageTransitionVersion;
+        foreach (var element in GetPageElements())
+        {
+            if (ReferenceEquals(element, outgoing) || ReferenceEquals(element, incoming))
+                continue;
+            element.BeginAnimation(UIElement.OpacityProperty, null);
+            element.Visibility = Visibility.Collapsed;
+            element.Opacity = 1;
+            element.RenderTransform = Transform.Identity;
+        }
+
+        var outgoingOpacity = Math.Clamp(outgoing.Opacity, 0, 1);
+        outgoing.BeginAnimation(UIElement.OpacityProperty, null);
+        outgoing.Opacity = 0;
+        outgoing.RenderTransform = Transform.Identity;
+        outgoing.Visibility = Visibility.Visible;
+
+        incoming.BeginAnimation(UIElement.OpacityProperty, null);
+        incoming.Visibility = Visibility.Visible;
+        incoming.Opacity = 1;
+        var slide = new TranslateTransform(0, 0);
+        incoming.RenderTransform = slide;
+
+        var fadeOut = new System.Windows.Media.Animation.DoubleAnimation(
+            outgoingOpacity, 0, TimeSpan.FromMilliseconds(135))
+        {
+            EasingFunction = new System.Windows.Media.Animation.QuadraticEase { EasingMode = System.Windows.Media.Animation.EasingMode.EaseIn },
+            FillBehavior = System.Windows.Media.Animation.FillBehavior.Stop
+        };
+        fadeOut.Completed += (_, _) =>
+        {
+            if (transition != _pageTransitionVersion || ReferenceEquals(outgoing, GetPageElement(_currentPage)))
+                return;
+            outgoing.Visibility = Visibility.Collapsed;
+            outgoing.Opacity = 1;
+            outgoing.RenderTransform = Transform.Identity;
+        };
+        outgoing.BeginAnimation(UIElement.OpacityProperty, fadeOut);
+
+        var fadeIn = new System.Windows.Media.Animation.DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(235))
+        {
+            EasingFunction = new System.Windows.Media.Animation.CubicEase { EasingMode = System.Windows.Media.Animation.EasingMode.EaseOut },
+            FillBehavior = System.Windows.Media.Animation.FillBehavior.Stop
+        };
+        fadeIn.Completed += (_, _) =>
+        {
+            if (transition != _pageTransitionVersion) return;
+            incoming.Opacity = 1;
+            incoming.RenderTransform = Transform.Identity;
+        };
+        incoming.BeginAnimation(UIElement.OpacityProperty, fadeIn);
+
+        var slideIn = new System.Windows.Media.Animation.DoubleAnimation(14, 0, TimeSpan.FromMilliseconds(250))
+        {
+            EasingFunction = new System.Windows.Media.Animation.CubicEase { EasingMode = System.Windows.Media.Animation.EasingMode.EaseOut },
+            FillBehavior = System.Windows.Media.Animation.FillBehavior.Stop
+        };
+        slide.BeginAnimation(TranslateTransform.YProperty, slideIn);
     }
 
     private void UpdateNavigationState()
@@ -772,11 +963,56 @@ public partial class MainWindow : Window
 
     private void ApplyArtworkAccent(BitmapSource? artwork)
     {
-        var brush = CreateArtworkAccent(artwork);
-        var edge = brush ?? (System.Windows.Media.Brush)FindResource("GlassEdgeBrush");
+        var sampled = CreateArtworkAccent(artwork);
+        var accent = sampled is null
+            ? Color.FromRgb(225, 204, 170)
+            : Color.FromRgb(sampled.Color.R, sampled.Color.G, sampled.Color.B);
+
+        AnimateResourceColor("AccentBrush", accent);
+        AnimateResourceColor("AccentHoverBrush", BlendColor(accent, Colors.White, 0.16));
+        AnimateResourceColor("FocusBrush", accent);
+        AnimateResourceColor("GlassEdgeBrush", Color.FromArgb(0x78, accent.R, accent.G, accent.B));
+        AnimateResourceColor("MediaTintBrush", Color.FromArgb(0x38, accent.R, accent.G, accent.B));
+        AnimateResourceColor("NavigationSelectedBrush", Color.FromArgb(0x3D, accent.R, accent.G, accent.B));
+        AnimateResourceColor("NavigationSelectedBorderBrush", Color.FromArgb(0x82, accent.R, accent.G, accent.B));
+
+        var edge = (System.Windows.Media.Brush)FindResource("GlassEdgeBrush");
         TrackArtworkContainer.BorderBrush = edge;
         CompactArtworkContainer.BorderBrush = edge;
-        CompactMediaProgress.Foreground = brush ?? (System.Windows.Media.Brush)FindResource("AccentBrush");
+        CompactMediaProgress.Foreground = (System.Windows.Media.Brush)FindResource("AccentBrush");
+        UpdateNavigationState();
+    }
+
+    private static Color BlendColor(Color source, Color target, double amount)
+    {
+        amount = Math.Clamp(amount, 0, 1);
+        return Color.FromRgb(
+            (byte)Math.Clamp((int)Math.Round(source.R + (target.R - source.R) * amount), 0, 255),
+            (byte)Math.Clamp((int)Math.Round(source.G + (target.G - source.G) * amount), 0, 255),
+            (byte)Math.Clamp((int)Math.Round(source.B + (target.B - source.B) * amount), 0, 255));
+    }
+
+    private static void AnimateResourceColor(string key, Color target)
+    {
+        if (Application.Current.Resources[key] is not SolidColorBrush original)
+            return;
+
+        var brush = original.IsFrozen ? original.CloneCurrentValue() : original;
+        var from = brush.Color;
+        if (!ReferenceEquals(brush, original))
+            Application.Current.Resources[key] = brush;
+
+        brush.BeginAnimation(SolidColorBrush.ColorProperty, null);
+        brush.Color = target;
+        if (!SystemParameters.ClientAreaAnimation)
+            return;
+
+        brush.BeginAnimation(SolidColorBrush.ColorProperty,
+            new System.Windows.Media.Animation.ColorAnimation(from, target, TimeSpan.FromMilliseconds(420))
+            {
+                EasingFunction = new System.Windows.Media.Animation.CubicEase { EasingMode = System.Windows.Media.Animation.EasingMode.EaseOut },
+                FillBehavior = System.Windows.Media.Animation.FillBehavior.Stop
+            });
     }
 
     private static string FriendlyMediaSource(string source)
