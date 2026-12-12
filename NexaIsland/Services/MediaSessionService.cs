@@ -1,5 +1,7 @@
 using Windows.Media.Control;
+using Windows.Storage.Streams;
 using NexaIsland.Models;
+using NexaIsland.Integrations.Common;
 using NexaIsland.Core.Lyrics;
 
 namespace NexaIsland.Services;
@@ -13,9 +15,10 @@ public sealed class MediaSnapshot : EventArgs
     public TimeSpan Position { get; init; }
     public TimeSpan Duration { get; init; }
     public string Source { get; init; } = "";
+    public byte[]? ThumbnailBytes { get; init; }
 }
 
-public sealed class MediaSessionService : IDisposable
+public sealed class MediaSessionService : IMusicProvider, IDisposable
 {
     private readonly SemaphoreSlim _refreshGate = new(1, 1);
     private int _refreshPending;
@@ -25,11 +28,25 @@ public sealed class MediaSessionService : IDisposable
     private DateTimeOffset _lastTimelineUpdate = DateTimeOffset.UtcNow;
     private double _playbackRate = 1d;
     private bool _isPlaying;
+    private string _lastArtworkKey = "";
+    private byte[]? _lastArtworkBytes;
     private bool _started;
     private bool _disposed;
 
     public event EventHandler<MediaSnapshot>? Changed;
+    public MusicProviderKind Kind => MusicProviderKind.WindowsMedia;
     public MediaSnapshot Current { get; private set; } = new();
+
+    public async Task<MusicPlaybackState?> GetPlaybackAsync(CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        await RefreshAsync().ConfigureAwait(false);
+        var snapshot = Current;
+        if (string.IsNullOrWhiteSpace(snapshot.Title) || snapshot.Title == "Chưa có nội dung đang phát") return null;
+        var track = new MusicTrack(snapshot.Source, snapshot.Title, snapshot.Artist, snapshot.Album,
+            null, null, snapshot.Duration > TimeSpan.Zero ? snapshot.Duration : null, snapshot.IsPlaying);
+        return new MusicPlaybackState(Kind, track, CurrentPosition, snapshot.IsPlaying);
+    }
 
     public TimeSpan CurrentPosition => EstimatePosition(Current.Duration);
 
@@ -121,12 +138,67 @@ public sealed class MediaSessionService : IDisposable
         }
     }
 
+    private GlobalSystemMediaTransportControlsSession? GetPreferredSession()
+    {
+        if (_manager is null) return null;
+
+        var current = _manager.GetCurrentSession();
+        if (IsPlaying(current)) return current;
+
+        // Browsers sometimes keep multiple media sessions alive. If Windows' current
+        // session is paused/empty, prefer another session that is actually playing.
+        try
+        {
+            return _manager.GetSessions().FirstOrDefault(IsPlaying) ?? current;
+        }
+        catch (Exception ex)
+        {
+            CrashLogger.Write("Media", ex, "Could not inspect all Windows media sessions; using the current session.");
+            return current;
+        }
+    }
+
+    private static bool IsPlaying(GlobalSystemMediaTransportControlsSession? session)
+    {
+        if (session is null) return false;
+        try
+        {
+            return session.GetPlaybackInfo().PlaybackStatus ==
+                GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing;
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
+    private static async Task<byte[]?> ReadThumbnailAsync(IRandomAccessStreamReference? thumbnail)
+    {
+        if (thumbnail is null) return null;
+        try
+        {
+            using var stream = await thumbnail.OpenReadAsync();
+            if (stream.Size is 0 or > 4 * 1024 * 1024) return null;
+            using var reader = new DataReader(stream.GetInputStreamAt(0));
+            var loaded = await reader.LoadAsync((uint)stream.Size);
+            if (loaded == 0) return null;
+            var bytes = new byte[checked((int)loaded)];
+            reader.ReadBytes(bytes);
+            return bytes;
+        }
+        catch (Exception ex)
+        {
+            CrashLogger.Write("MediaArtwork", ex, "Could not read the active media artwork; continuing without a cover image.");
+            return null;
+        }
+    }
+
     private async Task RefreshCoreAsync()
     {
         if (_disposed) return;
         try
         {
-            var next = _manager?.GetCurrentSession();
+            var next = GetPreferredSession();
             if (!ReferenceEquals(next, _session))
             {
                 if (_session is not null)
@@ -137,6 +209,8 @@ public sealed class MediaSessionService : IDisposable
                 }
 
                 _session = next;
+                _lastArtworkKey = "";
+                _lastArtworkBytes = null;
                 if (_session is not null)
                 {
                     _session.MediaPropertiesChanged += Session_MediaPropertiesChanged;
@@ -149,11 +223,20 @@ public sealed class MediaSessionService : IDisposable
             {
                 _isPlaying = false;
                 _lastTimelinePosition = TimeSpan.Zero;
+                _lastArtworkKey = "";
+                _lastArtworkBytes = null;
                 Publish(new MediaSnapshot());
                 return;
             }
 
             var properties = await _session.TryGetMediaPropertiesAsync();
+            var artworkKey = properties.Title + "\0" + properties.Artist + "\0" + properties.AlbumTitle;
+            if (!string.Equals(artworkKey, _lastArtworkKey, StringComparison.Ordinal))
+            {
+                _lastArtworkKey = artworkKey;
+                _lastArtworkBytes = await ReadThumbnailAsync(properties.Thumbnail);
+            }
+            var thumbnailBytes = _lastArtworkBytes;
             var playback = _session.GetPlaybackInfo();
             var timeline = _session.GetTimelineProperties();
             var duration = timeline.EndTime >= timeline.StartTime ? timeline.EndTime - timeline.StartTime : TimeSpan.Zero;
@@ -170,7 +253,8 @@ public sealed class MediaSessionService : IDisposable
                 IsPlaying = _isPlaying,
                 Position = EstimatePosition(duration),
                 Duration = duration,
-                Source = _session.SourceAppUserModelId ?? ""
+                Source = _session.SourceAppUserModelId ?? "",
+                ThumbnailBytes = thumbnailBytes
             });
         }
         catch (Exception ex)
@@ -216,12 +300,17 @@ public sealed class MediaSessionService : IDisposable
 
         // Playback position is extrapolated by CurrentPosition and the visible-page
         // timer. Position-only updates do not need another WPF layout/dispatcher pass.
+        // The service retains the same cached byte-array instance until the track changes.
+        // Reference identity avoids comparing up to 4 MiB of artwork on each media event.
+        var artworkUnchanged = ReferenceEquals(previous.ThumbnailBytes, snapshot.ThumbnailBytes);
+
         if (previous.Title == snapshot.Title &&
             previous.Artist == snapshot.Artist &&
             previous.Album == snapshot.Album &&
             previous.IsPlaying == snapshot.IsPlaying &&
             previous.Duration == snapshot.Duration &&
-            previous.Source == snapshot.Source)
+            previous.Source == snapshot.Source &&
+            artworkUnchanged)
             return;
 
         Changed?.Invoke(this, snapshot);

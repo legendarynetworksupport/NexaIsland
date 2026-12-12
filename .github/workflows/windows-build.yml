@@ -24,6 +24,35 @@ jobs:
     steps:
       - name: Checkout source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Enforce 1.0.0 license and manual QA release gates
+        if: github.ref == 'refs/tags/v1.0.0'
+        shell: pwsh
+        run: |
+          if (Test-Path 'LICENSE.TODO') {
+            throw 'Refusing v1.0.0: LICENSE.TODO still exists. The project owner must select and commit the approved license.'
+          }
+          if (-not (Test-Path 'LICENSE') -or (Get-Item 'LICENSE').Length -eq 0) {
+            throw 'Refusing v1.0.0: an owner-approved LICENSE file is required.'
+          }
+          if (-not (Test-Path 'THIRD-PARTY-NOTICES.md')) {
+            throw 'Refusing v1.0.0: THIRD-PARTY-NOTICES.md is missing.'
+          }
+          if (Select-String -Path 'THIRD-PARTY-NOTICES.md' -Pattern 'PENDING|NOT COMPLETE|TODO') {
+            throw 'Refusing v1.0.0: THIRD-PARTY-NOTICES.md still contains pending license work.'
+          }
+          $checklists = @(
+            'docs/RIGHTS-AND-RELEASE-CHECKLIST.md',
+            'docs/manual-test-checklist.md'
+          )
+          foreach ($checklist in $checklists) {
+            if (-not (Test-Path $checklist)) { throw "Required release checklist is missing: $checklist" }
+            $unchecked = Select-String -Path $checklist -Pattern '^\s*-\s*\[\s\]'
+            if ($unchecked) {
+              $sample = ($unchecked | Select-Object -First 5 | ForEach-Object { "$($_.Path):$($_.LineNumber)" }) -join ', '
+              throw "Refusing v1.0.0: unchecked release items remain in $checklist ($sample)."
+            }
+          }
+          Write-Host 'v1.0.0 license and manual QA gates passed.'
       - name: Set up .NET 10 SDK
         uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:

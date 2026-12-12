@@ -2,7 +2,7 @@
 
 <p align="center"><img src="NexaIsland/Assets/nexa-logo.svg" alt="Nexa Island" width="420" /></p>
 
-Dynamic Island gọn nhẹ cho Windows 10 (build 19041 trở lên) và Windows 11, viết bằng WPF/.NET 10. Bản source này là **nhánh phát triển 0.10.2**, chưa được chứng nhận là bản 1.0 hoàn thiện; các hạng mục QA trên Windows thật vẫn cần thực hiện.
+Nexa Island là tiện ích nổi gọn nhẹ cho Windows 10 (build 19041 trở lên) và Windows 11, viết bằng WPF/.NET 10. Nhận diện, mã nguồn và tài sản đồ họa được phát triển riêng cho Nexa. Bản source này là **nhánh phát triển 0.10.2**, chưa được chứng nhận là bản 1.0 hoàn thiện; các hạng mục QA trên Windows thật vẫn cần thực hiện.
 
 ## Tải bản chạy thử
 
@@ -16,7 +16,7 @@ Sau khi source được đưa lên GitHub:
    - `NexaIsland-installer-win-x64`: bộ cài per-user và SHA256.
 5. Chỉ cần tải một trong hai gói; không phải tải cả installer lẫn portable.
 
-Artifact Actions không đính kèm thêm EXE độc lập vì EXE đã nằm trong ZIP và installer. Khi push tag `vX.Y.Z`, workflow tái tạo EXE byte-for-byte từ ZIP đã xác minh, kiểm tra SHA256 rồi tạo GitHub Release đầy đủ với EXE, ZIP, installer và `SHA256SUMS.txt`. Ví dụ:
+Artifact Actions không đính kèm thêm EXE độc lập vì EXE đã nằm trong ZIP và installer. Khi push tag `vX.Y.Z`, workflow tái tạo EXE byte-for-byte từ ZIP đã xác minh, kiểm tra SHA256 rồi tạo GitHub Release đầy đủ với EXE, ZIP, installer và `SHA256SUMS.txt`. Riêng tag `v1.0.0` sẽ bị từ chối nếu chưa có `LICENSE` do chủ dự án duyệt, `LICENSE.TODO` vẫn còn, hoặc checklist quyền sở hữu/pháp lý và QA Windows chưa hoàn tất. Xem `docs/RIGHTS-AND-RELEASE-CHECKLIST.md`. Ví dụ:
 
 ```bash
 git tag vX.Y.Z
@@ -39,9 +39,15 @@ gh attestation verify .\NexaIsland.exe -R legendarynetworksupport/NexaIsland
 
 ## Tính năng hiện tại
 
+- Notch nổi ở mép trên, tự mở rộng theo hover-intent; thanh mini hiển thị ảnh bìa, bài đang phát, điều khiển và tiến trình media.
+- Workspace mở rộng có rail điều hướng dọc riêng của Nexa ở cạnh trái; các biểu tượng có tooltip và hỗ trợ chuyển trang bằng cuộn chuột hoặc Alt+←/→.
+- Giao diện warm glass: than đen kính, viền champagne mảnh, điểm nhấn sage dịu và ảnh bìa là tâm điểm; không dùng neon xanh/tím.
+- Chuyển mở/thu gọn bằng morph 320 ms với cubic easing, đổi trang bằng fade + slide; tôn trọng thiết lập giảm chuyển động của Windows.
+- Bảng màu tự thích ứng theo artwork đang phát: accent, viền kính, trạng thái chọn và thanh tiến trình chuyển màu mềm; trở về champagne khi không có ảnh bìa.
+
 - Pill nổi trên desktop, mở rộng/thu gọn bằng hover-intent, giữ trang vừa mở gần nhất.
 - Nhận diện Nexa Island mới: logo hòn đảo nổi đơn sắc, Windows ICO đa kích thước, biểu tượng vector và giao diện kính khói đen/trắng trong suốt.
-- Giao diện WPF dùng token đen kính/trắng, typography Segoe UI, phân cấp navigation rõ và trạng thái chọn; nút có hover/pressed/disabled và viền focus bàn phím rõ ràng.
+- Giao diện WPF dùng token warm-smoked-glass, champagne/sage, typography Segoe UI, rail điều hướng icon dọc, tooltips và trạng thái hover/pressed/disabled/focus rõ ràng.
 - Chống chạy nhiều instance; lần chạy tiếp theo kích hoạt cửa sổ đang mở.
 - Phát hiện fullscreen theo Windows notification-state và fallback kích thước cửa sổ; logic quyết định có unit test.
 - Tùy chọn chạy cùng Windows bằng tham số `--startup`, ẩn trước khi khởi tạo media và không chủ động chiếm focus khi khởi động.
@@ -78,6 +84,10 @@ Chạy unit test Core:
 dotnet test tests/NexaIsland.Core.Tests/NexaIsland.Core.Tests.csproj --configuration Release
 ```
 
+## Quyền sở hữu và thông báo bên thứ ba
+
+Trước khi phát hành 1.0.0, phải hoàn thiện `docs/RIGHTS-AND-RELEASE-CHECKLIST.md` và `THIRD-PARTY-NOTICES.md`. Repo hiện chưa có license nguồn được chủ dự án phê duyệt; không được coi mã nguồn công khai là được phép sao chép/tái phân phối.
+
 ## Cấu trúc source
 
 - `NexaIsland/`: ứng dụng WPF/Windows.
@@ -86,6 +96,10 @@ dotnet test tests/NexaIsland.Core.Tests/NexaIsland.Core.Tests.csproj --configura
 - `.github/workflows/windows-build.yml`: CI và release pipeline.
 - `installer/nexa.iss`: cấu hình Inno Setup.
 - `docs/`: quyết định kỹ thuật, kiến trúc và checklist QA.
+
+## Tích hợp Spotify trong bản public
+
+Spotify vẫn phát bình thường qua ứng dụng/trình duyệt và Nexa nhận diện qua Windows Media Session khi có hỗ trợ. Direct Spotify Web API/OAuth được tắt và loại khỏi bản build public mặc định cho tới khi dự án được Spotify Business access phê duyệt. Không nhúng Client Secret. Xem `docs/MUSIC-INTEGRATIONS.md`.
 
 ## Quyền riêng tư
 

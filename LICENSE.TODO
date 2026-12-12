@@ -1,8 +1,16 @@
-Nexa Island license decision required.
+# Source license decision required — release blocker
 
-The repository owner must choose and approve a license before publishing a 1.0 release. Candidate licenses include:
-- MIT: permissive, short, and allows redistribution with attribution/copyright notice.
-- Apache-2.0: permissive with an explicit patent grant and additional notice requirements.
-- GPL-3.0: copyleft; derivative distributions must comply with GPL terms.
+The repository owner has not selected a license for Nexa Island. This file is a reminder only; it is **not** a software license and does not grant reuse, redistribution, modification or sublicensing rights.
 
-No license has been selected by the project owner. Do not treat this file as a software license.
+Before creating a public 1.0.0 release, the rights holder must explicitly decide:
+
+1. Whether Nexa Island source code is proprietary or open source.
+2. Which license to use (for example MIT, Apache-2.0 or GPL-3.0 only if the owner deliberately approves its terms).
+3. The correct legal copyright-holder name and copyright year.
+4. Whether all code, icons, logos and other assets were created by, assigned to, or properly licensed for the project.
+5. Whether all contributors have granted the project the necessary rights.
+6. Which separate third-party notices and license texts must accompany the source and binary distributions.
+
+Do not assume MIT or another permissive license. Do not copy a license from another project or product. Do not advertise the source as open-source until a valid LICENSE file is committed.
+
+A public repository without a LICENSE file is not automatically open-source or licensed for reuse. See `docs/RIGHTS-AND-RELEASE-CHECKLIST.md` for the full release review.
