@@ -41,7 +41,7 @@ public partial class MusicIntegrationsWindow : Window
         try
         {
             SpotifyClientIdBox.Text = _credentialStore.Read(SpotifyClientIdTarget) ?? "";
-            YouTubeApiKeyBox.Text = _credentialStore.Read(YouTubeApiKeyTarget) ?? "";
+            YouTubeApiKeyBox.Password = _credentialStore.Read(YouTubeApiKeyTarget) ?? "";
             ConfigureYouTubeService();
             await _windowsMedia.StartAsync();
             UpdateWindowsMediaStatus();
@@ -180,12 +180,13 @@ public partial class MusicIntegrationsWindow : Window
     {
         try
         {
-            var key = YouTubeApiKeyBox.Text.Trim();
+            var key = YouTubeApiKeyBox.Password.Trim();
             if (key.Length == 0)
             {
                 _credentialStore.Delete(YouTubeApiKeyTarget);
                 _youtube?.Dispose();
                 _youtube = null;
+                YouTubeApiKeyBox.Password = "";
                 YouTubeStatus.Text = "Đã xóa API key.";
                 return;
             }
