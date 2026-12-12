@@ -82,6 +82,10 @@ Chạy unit test Core:
 dotnet test tests/NexaIsland.Core.Tests/NexaIsland.Core.Tests.csproj --configuration Release
 ```
 
+## Quyền sở hữu và thông báo bên thứ ba
+
+Trước khi phát hành 1.0.0, phải hoàn thiện `docs/RIGHTS-AND-RELEASE-CHECKLIST.md` và `THIRD-PARTY-NOTICES.md`. Repo hiện chưa có license nguồn được chủ dự án phê duyệt; không được coi mã nguồn công khai là được phép sao chép/tái phân phối.
+
 ## Cấu trúc source
 
 - `NexaIsland/`: ứng dụng WPF/Windows.
