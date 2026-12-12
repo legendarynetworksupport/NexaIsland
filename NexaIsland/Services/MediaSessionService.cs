@@ -1,5 +1,6 @@
 using Windows.Media.Control;
 using NexaIsland.Models;
+using NexaIsland.Integrations.Common;
 using NexaIsland.Core.Lyrics;
 
 namespace NexaIsland.Services;
@@ -15,7 +16,7 @@ public sealed class MediaSnapshot : EventArgs
     public string Source { get; init; } = "";
 }
 
-public sealed class MediaSessionService : IDisposable
+public sealed class MediaSessionService : IMusicProvider, IDisposable
 {
     private readonly SemaphoreSlim _refreshGate = new(1, 1);
     private int _refreshPending;
@@ -29,7 +30,19 @@ public sealed class MediaSessionService : IDisposable
     private bool _disposed;
 
     public event EventHandler<MediaSnapshot>? Changed;
+    public MusicProviderKind Kind => MusicProviderKind.WindowsMedia;
     public MediaSnapshot Current { get; private set; } = new();
+
+    public async Task<MusicPlaybackState?> GetPlaybackAsync(CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        await RefreshAsync().ConfigureAwait(false);
+        var snapshot = Current;
+        if (string.IsNullOrWhiteSpace(snapshot.Title) || snapshot.Title == "Chưa có nội dung đang phát") return null;
+        var track = new MusicTrack(snapshot.Source, snapshot.Title, snapshot.Artist, snapshot.Album,
+            null, null, snapshot.Duration > TimeSpan.Zero ? snapshot.Duration : null, snapshot.IsPlaying);
+        return new MusicPlaybackState(Kind, track, CurrentPosition, snapshot.IsPlaying);
+    }
 
     public TimeSpan CurrentPosition => EstimatePosition(Current.Duration);
 
