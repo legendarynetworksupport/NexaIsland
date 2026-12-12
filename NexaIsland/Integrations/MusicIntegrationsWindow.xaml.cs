@@ -1,0 +1,257 @@
+using System.Collections.ObjectModel;
+using System.Diagnostics;
+using System.Windows;
+using System.Windows.Threading;
+using NexaIsland.Integrations.Common;
+using NexaIsland.Integrations.Spotify;
+using NexaIsland.Integrations.YouTube;
+using NexaIsland.Services;
+
+namespace NexaIsland.Integrations;
+
+public partial class MusicIntegrationsWindow : Window
+{
+    private const string SpotifyClientIdTarget = "NexaIsland/Spotify/ClientId";
+    private const string YouTubeApiKeyTarget = "NexaIsland/YouTube/DataApiKey";
+    private readonly WindowsCredentialStore _credentialStore = new();
+    private readonly SpotifyIntegrationService _spotify = new();
+    private readonly MediaSessionService _windowsMedia = new();
+    private readonly DispatcherTimer _refreshTimer;
+    private readonly ObservableCollection<MusicSearchResult> _spotifyResults = [];
+    private readonly ObservableCollection<MusicSearchResult> _youtubeResults = [];
+    private YouTubeDataService? _youtube;
+    private MusicPlaybackState? _spotifyPlayback;
+    private bool _closing;
+
+    public MusicIntegrationsWindow()
+    {
+        InitializeComponent();
+        SpotifyResults.ItemsSource = _spotifyResults;
+        YouTubeResults.ItemsSource = _youtubeResults;
+        _windowsMedia.Changed += WindowsMedia_Changed;
+        _refreshTimer = new DispatcherTimer(DispatcherPriority.Background)
+        {
+            Interval = TimeSpan.FromSeconds(8)
+        };
+        _refreshTimer.Tick += async (_, _) => await RefreshSpotifyAsync();
+    }
+
+    private async void Window_Loaded(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            SpotifyClientIdBox.Text = _credentialStore.Read(SpotifyClientIdTarget) ?? "";
+            YouTubeApiKeyBox.Text = _credentialStore.Read(YouTubeApiKeyTarget) ?? "";
+            ConfigureYouTubeService();
+            await _windowsMedia.StartAsync();
+            UpdateWindowsMediaStatus();
+            if (_spotify.IsConnected)
+            {
+                SpotifyStatus.Text = "Spotify token đã lưu an toàn. Đang kiểm tra phiên phát…";
+                await RefreshSpotifyAsync();
+                _refreshTimer.Start();
+            }
+            OverallStatus.Text = "Providers ready";
+        }
+        catch (Exception ex)
+        {
+            OverallStatus.Text = "Một số provider chưa sẵn sàng";
+            SpotifyStatus.Text = "Không thể khởi tạo: " + ex.Message;
+            CrashLogger.Write("MusicIntegrations", ex, "Music integration window initialization failed.");
+        }
+    }
+
+    private async void SpotifyConnect_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            var clientId = SpotifyClientIdBox.Text.Trim();
+            if (clientId.Length == 0)
+            {
+                SpotifyStatus.Text = "Nhập Spotify Client ID trước.";
+                return;
+            }
+            _credentialStore.Write(SpotifyClientIdTarget, clientId);
+            SpotifyStatus.Text = "Đang mở trình duyệt để bạn cấp quyền Spotify…";
+            await _spotify.AuthorizeAsync(clientId);
+            SpotifyStatus.Text = "Đã kết nối Spotify. Lệnh phát sẽ điều khiển thiết bị Spotify đang hoạt động.";
+            await RefreshSpotifyAsync();
+            _refreshTimer.Start();
+        }
+        catch (OperationCanceledException)
+        {
+            SpotifyStatus.Text = "Đã hủy hoặc hết thời gian chờ xác thực Spotify.";
+        }
+        catch (Exception ex)
+        {
+            SpotifyStatus.Text = "Kết nối Spotify thất bại: " + ex.Message;
+            CrashLogger.Write("Spotify", ex, "Spotify OAuth connection failed.");
+        }
+    }
+
+    private void SpotifyDisconnect_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            _refreshTimer.Stop();
+            _spotify.Disconnect();
+            SpotifyTrack.Text = "Chưa có phiên phát";
+            SpotifyArtist.Text = "";
+            SpotifyStatus.Text = "Đã xóa token Spotify khỏi Windows Credential Manager.";
+        }
+        catch (Exception ex) { SpotifyStatus.Text = "Không thể ngắt kết nối: " + ex.Message; }
+    }
+
+    private async Task RefreshSpotifyAsync()
+    {
+        if (_closing || !_spotify.IsConnected) return;
+        try
+        {
+            _spotifyPlayback = await _spotify.GetPlaybackAsync();
+            if (_spotifyPlayback?.Track is { } track)
+            {
+                SpotifyTrack.Text = track.Title;
+                SpotifyArtist.Text = track.Artist + (_spotifyPlayback.IsPlaying ? " · Playing" : " · Paused");
+                SpotifyStatus.Text = "Đã kết nối · Spotify active device";
+            }
+            else
+            {
+                SpotifyTrack.Text = "Không có bài hát đang phát";
+                SpotifyArtist.Text = "";
+                SpotifyStatus.Text = "Đã kết nối · Mở Spotify và bắt đầu phát trên một thiết bị.";
+            }
+        }
+        catch (Exception ex)
+        {
+            SpotifyStatus.Text = "Spotify: " + ex.Message;
+            if (ex is HttpRequestException { StatusCode: System.Net.HttpStatusCode.Unauthorized })
+                SpotifyStatus.Text += " Hãy kết nối lại tài khoản.";
+        }
+    }
+
+    private async void SpotifyToggle_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            if (_spotifyPlayback?.IsPlaying == true) await _spotify.PauseAsync();
+            else await _spotify.ResumeAsync();
+            await RefreshSpotifyAsync();
+        }
+        catch (Exception ex) { SpotifyStatus.Text = "Không điều khiển được Spotify: " + ex.Message; }
+    }
+
+    private async void SpotifyNext_Click(object sender, RoutedEventArgs e)
+    {
+        try { await _spotify.NextAsync(); await RefreshSpotifyAsync(); }
+        catch (Exception ex) { SpotifyStatus.Text = ex.Message; }
+    }
+
+    private async void SpotifyPrevious_Click(object sender, RoutedEventArgs e)
+    {
+        try { await _spotify.PreviousAsync(); await RefreshSpotifyAsync(); }
+        catch (Exception ex) { SpotifyStatus.Text = ex.Message; }
+    }
+
+    private async void SpotifySearch_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            if (!_spotify.IsConnected) { SpotifyStatus.Text = "Kết nối Spotify trước khi tìm kiếm."; return; }
+            _spotifyResults.Clear();
+            var results = await _spotify.SearchTracksAsync(SpotifySearchBox.Text);
+            foreach (var result in results) _spotifyResults.Add(result);
+            SpotifyStatus.Text = $"Tìm thấy {results.Count} kết quả Spotify.";
+        }
+        catch (Exception ex) { SpotifyStatus.Text = "Spotify search: " + ex.Message; }
+    }
+
+    private async void SpotifyPlaySelected_Click(object sender, RoutedEventArgs e)
+    {
+        if (SpotifyResults.SelectedItem is not MusicSearchResult selected) return;
+        try
+        {
+            await _spotify.StartTrackAsync("spotify:track:" + selected.Id);
+            await RefreshSpotifyAsync();
+        }
+        catch (Exception ex) { SpotifyStatus.Text = "Không thể phát bài đã chọn: " + ex.Message; }
+    }
+
+    private void SaveYouTubeKey_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            var key = YouTubeApiKeyBox.Text.Trim();
+            if (key.Length == 0)
+            {
+                _credentialStore.Delete(YouTubeApiKeyTarget);
+                _youtube?.Dispose();
+                _youtube = null;
+                YouTubeStatus.Text = "Đã xóa API key.";
+                return;
+            }
+            _credentialStore.Write(YouTubeApiKeyTarget, key);
+            ConfigureYouTubeService();
+            YouTubeStatus.Text = "Đã lưu API key trong Windows Credential Manager.";
+        }
+        catch (Exception ex) { YouTubeStatus.Text = "Không lưu được API key: " + ex.Message; }
+    }
+
+    private void ConfigureYouTubeService()
+    {
+        var key = _credentialStore.Read(YouTubeApiKeyTarget);
+        _youtube?.Dispose();
+        _youtube = string.IsNullOrWhiteSpace(key) ? null : new YouTubeDataService(key);
+        if (_youtube is null) YouTubeStatus.Text = "Chưa cấu hình YouTube Data API key.";
+    }
+
+    private async void YouTubeSearch_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            if (_youtube is null) { YouTubeStatus.Text = "Nhập API key rồi chọn Save API key."; return; }
+            _youtubeResults.Clear();
+            var results = await _youtube.SearchVideosAsync(YouTubeSearchBox.Text);
+            foreach (var result in results) _youtubeResults.Add(result);
+            YouTubeStatus.Text = $"Tìm thấy {results.Count} video có thể nhúng.";
+        }
+        catch (Exception ex) { YouTubeStatus.Text = "YouTube search: " + ex.Message; }
+    }
+
+    private async void YouTubePlaySelected_Click(object sender, RoutedEventArgs e)
+    {
+        if (YouTubeResults.SelectedItem is not MusicSearchResult selected) return;
+        try
+        {
+            await YouTubePlayer.PlayVideoAsync(selected.Id);
+            YouTubeStatus.Text = "Đang mở player YouTube chính thức.";
+        }
+        catch (Exception ex) { YouTubeStatus.Text = "Không thể mở player: " + ex.Message; }
+    }
+
+    private void OpenYouTubeMusic_Click(object sender, RoutedEventArgs e) =>
+        Process.Start(new ProcessStartInfo("https://music.youtube.com/") { UseShellExecute = true });
+
+    private void WindowsMedia_Changed(object? sender, MediaSnapshot e)
+    {
+        if (_closing) return;
+        _ = Dispatcher.BeginInvoke(UpdateWindowsMediaStatus);
+    }
+
+    private void UpdateWindowsMediaStatus()
+    {
+        var media = _windowsMedia.Current;
+        WindowsMediaStatus.Text = media.Title == "Chưa có nội dung đang phát"
+            ? "Chưa phát nội dung nào trong Windows Media Session."
+            : $"{media.Title} — {media.Artist}\nNguồn: {media.Source}\nTrạng thái: {(media.IsPlaying ? "Đang phát" : "Tạm dừng")}";
+    }
+
+    private void Window_Closing(object? sender, System.ComponentModel.CancelEventArgs e)
+    {
+        _closing = true;
+        _refreshTimer.Stop();
+        _windowsMedia.Changed -= WindowsMedia_Changed;
+        _windowsMedia.Dispose();
+        _youtube?.Dispose();
+        _spotify.Dispose();
+    }
+}
