@@ -42,6 +42,8 @@ gh attestation verify .\NexaIsland.exe -R legendarynetworksupport/NexaIsland
 - Notch nổi ở mép trên, tự mở rộng theo hover-intent; thanh mini hiển thị ảnh bìa, bài đang phát, điều khiển và tiến trình media.
 - Workspace mở rộng có rail điều hướng dọc riêng của Nexa ở cạnh trái; các biểu tượng có tooltip và hỗ trợ chuyển trang bằng cuộn chuột hoặc Alt+←/→.
 - Giao diện warm glass: than đen kính, viền champagne mảnh, điểm nhấn sage dịu và ảnh bìa là tâm điểm; không dùng neon xanh/tím.
+- Chuyển mở/thu gọn bằng morph 320 ms với cubic easing, đổi trang bằng fade + slide; tôn trọng thiết lập giảm chuyển động của Windows.
+- Bảng màu tự thích ứng theo artwork đang phát: accent, viền kính, trạng thái chọn và thanh tiến trình chuyển màu mềm; trở về champagne khi không có ảnh bìa.
 
 - Pill nổi trên desktop, mở rộng/thu gọn bằng hover-intent, giữ trang vừa mở gần nhất.
 - Nhận diện Nexa Island mới: logo hòn đảo nổi đơn sắc, Windows ICO đa kích thước, biểu tượng vector và giao diện kính khói đen/trắng trong suốt.
