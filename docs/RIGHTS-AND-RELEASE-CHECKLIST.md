@@ -30,7 +30,9 @@ This file is an engineering checklist, not legal advice or a guarantee that a re
 ## YouTube integration
 
 - Use YouTube Data API v3 and the official embedded player only. Do not scrape YouTube/YouTube Music pages or use unofficial APIs.
-- Keep the official player visible and unobstructed, with controls, branding and ads intact. Do not add overlays over the player or its controls, hide/minimize the player while playback continues, play videos in the background, download videos, or separate audio/video.
+- Before any embed, query `videos.list?part=id,status` and check `status.madeForKids` and `status.embeddable`. Only embed when the API explicitly reports `madeForKids=false` and `embeddable=true`; open in YouTube's own site if status is true, missing or unknown.
+- Keep the official player visible and unobstructed, with controls, branding and ads intact. Do not add overlays over the player or its controls, hide/minimize/deactivate the player window while playback continues, play videos in the background, download videos, or separate audio/video.
+- The Music Center stops and clears the player when its window becomes hidden, minimized, deactivated or closed. The main always-on-top notch is temporarily lowered while the Music Center is open so it cannot overlay the embedded player.
 - Display YouTube-provided titles and thumbnails without altering their meaning or appearance. Do not use YouTube's logo/brand features in a way that suggests Nexa is endorsed by YouTube.
 - YouTube API data and embedded playback requirements are documented in [Developer Policies](https://developers.google.com/youtube/terms/developer-policies), [Developer Policy Guide](https://developers.google.com/youtube/terms/developer-policies-guide), [Required Minimum Functionality](https://developers.google.com/youtube/terms/required-minimum-functionality), and [Branding Guidelines](https://developers.google.com/youtube/terms/branding-guidelines).
 
