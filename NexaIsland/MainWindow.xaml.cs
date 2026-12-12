@@ -257,7 +257,7 @@ public partial class MainWindow : Window
             return;
         }
         _expanded = expanded;
-        Width = expanded ? 860 : 520;
+        Width = expanded ? 960 : 520;
         Height = expanded ? 520 : 66;
         SetWindowPosition();
 
