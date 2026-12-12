@@ -206,20 +206,37 @@ public sealed class SpotifyIntegrationService : IMusicProvider, IDisposable
     private async Task<HttpResponseMessage> SendApiAsync(HttpMethod method, string path, HttpContent? content, CancellationToken cancellationToken)
     {
         var token = await GetAccessTokenAsync(cancellationToken).ConfigureAwait(false);
-        var request = new HttpRequestMessage(method, "https://api.spotify.com/v1/" + path) { Content = content };
+        var body = content is null ? null : await content.ReadAsByteArrayAsync(cancellationToken).ConfigureAwait(false);
+        var contentHeaders = content?.Headers
+            .Select(header => new KeyValuePair<string, string[]>(header.Key, header.Value.ToArray()))
+            .ToArray() ?? [];
+
+        using var request = new HttpRequestMessage(method, "https://api.spotify.com/v1/" + path)
+        {
+            Content = CreateContent(body, contentHeaders)
+        };
         request.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", token);
         var response = await _http.SendAsync(request, cancellationToken).ConfigureAwait(false);
-        request.Dispose();
-        if (response.StatusCode == HttpStatusCode.Unauthorized)
+        if (response.StatusCode != HttpStatusCode.Unauthorized)
+            return response;
+
+        response.Dispose();
+        await RefreshTokenAsync(cancellationToken, force: true).ConfigureAwait(false);
+        using var retry = new HttpRequestMessage(method, "https://api.spotify.com/v1/" + path)
         {
-            response.Dispose();
-            await RefreshTokenAsync(cancellationToken, force: true).ConfigureAwait(false);
-            var retry = new HttpRequestMessage(method, "https://api.spotify.com/v1/" + path);
-            retry.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", _tokens!.AccessToken);
-            response = await _http.SendAsync(retry, cancellationToken).ConfigureAwait(false);
-            retry.Dispose();
-        }
-        return response;
+            Content = CreateContent(body, contentHeaders)
+        };
+        retry.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", _tokens!.AccessToken);
+        return await _http.SendAsync(retry, cancellationToken).ConfigureAwait(false);
+    }
+
+    private static HttpContent? CreateContent(byte[]? body, IEnumerable<KeyValuePair<string, string[]>> headers)
+    {
+        if (body is null) return null;
+        var content = new ByteArrayContent(body);
+        foreach (var header in headers)
+            content.Headers.TryAddWithoutValidation(header.Key, header.Value);
+        return content;
     }
 
     private async Task<string> GetAccessTokenAsync(CancellationToken cancellationToken)
