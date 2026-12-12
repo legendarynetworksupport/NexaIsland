@@ -308,6 +308,17 @@ public partial class MainWindow : Window
         if (sender is Button button && button.Tag is string page) SelectPage(page);
     }
 
+    private void Navigation_MouseWheel(object sender, MouseWheelEventArgs e)
+    {
+        if (!_expanded || !IsVisible) return;
+        var pages = new[] { "Music", "Lyrics", "Focus", "Water", "Tasks", "Shelf", "System", "Settings" };
+        var index = Array.IndexOf(pages, _currentPage);
+        if (index < 0) index = 0;
+        var delta = e.Delta < 0 ? 1 : -1;
+        SelectPage(pages[(index + delta + pages.Length) % pages.Length]);
+        e.Handled = true;
+    }
+
     private void SelectPage(string page)
     {
         if (!IsValidPage(page)) page = "Music";
@@ -708,7 +719,20 @@ public partial class MainWindow : Window
 
     private async void Window_PreviewKeyDown(object sender, System.Windows.Input.KeyEventArgs e)
     {
-        if (!_expanded || !IsVisible || _currentPage != "Music")
+        if (!_expanded || !IsVisible)
+            return;
+
+        if (Keyboard.Modifiers == ModifierKeys.Alt && (e.Key == Key.Left || e.Key == Key.Right))
+        {
+            var pages = new[] { "Music", "Lyrics", "Focus", "Water", "Tasks", "Shelf", "System", "Settings" };
+            var index = Array.IndexOf(pages, _currentPage);
+            var nextIndex = (index + (e.Key == Key.Right ? 1 : pages.Length - 1)) % pages.Length;
+            SelectPage(pages[nextIndex]);
+            e.Handled = true;
+            return;
+        }
+
+        if (_currentPage != "Music")
             return;
 
         if (Keyboard.FocusedElement is System.Windows.Controls.Primitives.TextBoxBase or
@@ -1634,7 +1658,10 @@ public partial class MainWindow : Window
             "Mica" => (byte)0xD6,
             _ => (byte)0xE8
         };
-        Shell.Background = new SolidColorBrush(Color.FromArgb(alpha, 8, 8, 10));
+        Shell.Background = new LinearGradientBrush(
+            Color.FromArgb(alpha, 22, 22, 18),
+            Color.FromArgb(alpha, 8, 11, 10),
+            38d);
 
         GlassStatusText.Text = style switch
         {
