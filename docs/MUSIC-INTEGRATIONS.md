@@ -19,6 +19,7 @@ This document records the first implementation slice for the public, hybrid Spot
 - Spotify desktop OAuth using Authorization Code + PKCE, a loopback callback, a random `state` check, token refresh, and playback read / pause / resume / next / previous.
 - Spotify refresh/access tokens stored as a Windows generic credential for the current Windows user; no Spotify Client Secret is accepted or embedded.
 - YouTube Data API v3 public-video search with an explicit caller-supplied API key, bounded response size/depth, embeddable-video filtering, and a short in-memory search cache.
+- A `videos.list?part=id,status` verification step for every search batch. Nexa embeds only videos explicitly marked `status.embeddable=true` and `status.madeForKids=false`; true, missing or unknown Made for Kids state falls back to the user's browser.
 - A reusable WPF WebView2 control for the official YouTube embedded player. It keeps YouTube's own player controls/branding/ads, disables autoplay, sets a desktop Referer header, validates video IDs, and enforces a 480×270 minimum viewport.
 
 ## Current UI coverage and remaining work
@@ -42,7 +43,7 @@ Spotify's current access-tier rules distinguish Personal from Business. Personal
 
 - YouTube Data API keys are not secrets, but a key embedded in a public desktop executable can be extracted and abused. This implementation accepts a key at runtime and does not ship one. For a public release, use a controlled backend/proxy with quota monitoring and abuse controls, or let each user supply a key with clear setup instructions and quota limits.
 - The default YouTube Data API quota is limited; search is quota-expensive. Cache and throttle requests and monitor quota. Do not promise unlimited search.
-- YouTube embedded playback must remain visible, retain YouTube controls/branding/ads, and must not be hidden, obscured, audio-extracted, downloaded, or allowed to continue as background playback after the app/player is hidden or closed.
+- YouTube embedded playback must remain visible, retain YouTube controls/branding/ads, and must not be hidden, obscured, audio-extracted, downloaded, or allowed to continue as background playback. Nexa stops and clears playback when the Music Center is minimized, hidden, deactivated or closed. The app lowers its always-on-top notch while the Music Center is active so it cannot cover the player.
 - The embedded player needs a working Microsoft Edge WebView2 Runtime. Provide a browser fallback if it is unavailable.
 
 ## Security and QA before enabling the UI
@@ -51,7 +52,7 @@ Spotify's current access-tier rules distinguish Personal from Business. Personal
 
 - Test PKCE/state rejection, denied consent, callback timeout, refresh rotation, token expiry, credential deletion, and invalid/corrupt credential data.
 - Test Spotify 401/403/404/429 and Retry-After handling; do not aggressively poll playback.
-- Test YouTube invalid keys, quota exhaustion, non-embeddable results, oversized/malformed responses, and WebView2 runtime absence.
+- Test YouTube invalid keys, quota exhaustion, non-embeddable results, Made for Kids videos, missing/unknown audience status, oversized/malformed responses, and WebView2 runtime absence. Confirm all non-eligible videos open in the system browser instead of embedding.
 - Verify that no token, API key, authorization code, or raw OAuth callback is written to logs.
 - Add provider-specific UI tests and real Windows 10/11 QA before marking the feature complete.
 
