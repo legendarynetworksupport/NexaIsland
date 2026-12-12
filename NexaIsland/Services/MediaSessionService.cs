@@ -223,6 +223,8 @@ public sealed class MediaSessionService : IMusicProvider, IDisposable
             {
                 _isPlaying = false;
                 _lastTimelinePosition = TimeSpan.Zero;
+                _lastArtworkKey = "";
+                _lastArtworkBytes = null;
                 Publish(new MediaSnapshot());
                 return;
             }
