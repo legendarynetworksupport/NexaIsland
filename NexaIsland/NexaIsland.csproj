@@ -17,6 +17,9 @@
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>
     <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
     <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
+    <!-- Direct Spotify Web API support is disabled in public builds until the app has Business access approval. -->
+    <EnableSpotifyBusinessIntegration Condition="'$(EnableSpotifyBusinessIntegration)' == ''">false</EnableSpotifyBusinessIntegration>
+    <DefineConstants Condition="'$(EnableSpotifyBusinessIntegration)' == 'true'">$(DefineConstants);NEXA_SPOTIFY_BUSINESS_APPROVED</DefineConstants>
   </PropertyGroup>
   <ItemGroup>
     <Resource Include="Assets\nexa.ico" />
