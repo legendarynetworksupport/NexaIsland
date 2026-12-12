@@ -17,6 +17,7 @@
             <Setter Property="BorderBrush" Value="#555555"/><Setter Property="Padding" Value="9,7"/>
             <Setter Property="Margin" Value="0,5,0,7"/>
         </Style>
+        <Style TargetType="PasswordBox"><Setter Property="Foreground" Value="#FFFFFF"/><Setter Property="Background" Value="#202020"/><Setter Property="BorderBrush" Value="#555555"/><Setter Property="Padding" Value="9,7"/><Setter Property="Margin" Value="0,5,0,7"/></Style>
         <Style TargetType="ListBox">
             <Setter Property="Background" Value="#181818"/><Setter Property="Foreground" Value="#FFFFFF"/>
             <Setter Property="BorderBrush" Value="#444444"/><Setter Property="Padding" Value="5"/>
@@ -27,7 +28,7 @@
         <DockPanel Margin="0,0,0,16">
             <StackPanel>
                 <TextBlock Text="MUSIC CENTER" FontSize="22" FontWeight="Bold"/>
-                <TextBlock Text="Spotify · YouTube · YouTube Music · Windows Media Session" Foreground="#AFAFAF" Margin="0,4,0,0"/>
+                <TextBlock Text="Play nhạc trên web là đủ · Nexa tự hiện ở thanh nhỏ. Kết nối thêm chỉ khi cần tìm/phát trong app." Foreground="#AFAFAF" Margin="0,4,0,0" TextWrapping="Wrap" MaxWidth="710"/>
             </StackPanel>
             <TextBlock x:Name="OverallStatus" Text="Sẵn sàng" Foreground="#BBBBBB" DockPanel.Dock="Right" VerticalAlignment="Center"/>
         </DockPanel>
@@ -64,7 +65,7 @@
                         <StackPanel>
                             <TextBlock Text="YOUTUBE / YOUTUBE MUSIC" FontSize="15" FontWeight="Bold"/>
                             <TextBlock Text="YouTube Data API key" Foreground="#AAAAAA" Margin="0,8,0,0"/>
-                            <TextBox x:Name="YouTubeApiKeyBox" ToolTip="API key do bạn cấu hình trong Google Cloud"/>
+                            <PasswordBox x:Name="YouTubeApiKeyBox" ToolTip="API key do bạn cấu hình trong Google Cloud"/>
                             <WrapPanel>
                                 <Button Content="Save API key" Click="SaveYouTubeKey_Click"/>
                                 <Button Content="Open YouTube Music" Click="OpenYouTubeMusic_Click"/>
