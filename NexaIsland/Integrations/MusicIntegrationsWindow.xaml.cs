@@ -234,7 +234,7 @@ public partial class MusicIntegrationsWindow : Window
     private void WindowsMedia_Changed(object? sender, MediaSnapshot e)
     {
         if (_closing) return;
-        _ = Dispatcher.BeginInvoke(UpdateWindowsMediaStatus);
+        _ = Dispatcher.BeginInvoke(new Action(UpdateWindowsMediaStatus));
     }
 
     private void UpdateWindowsMediaStatus()
