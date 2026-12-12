@@ -1,4 +1,5 @@
 using Windows.Media.Control;
+using Windows.Storage.Streams;
 using NexaIsland.Models;
 using NexaIsland.Integrations.Common;
 using NexaIsland.Core.Lyrics;
@@ -14,6 +15,7 @@ public sealed class MediaSnapshot : EventArgs
     public TimeSpan Position { get; init; }
     public TimeSpan Duration { get; init; }
     public string Source { get; init; } = "";
+    public byte[]? ThumbnailBytes { get; init; }
 }
 
 public sealed class MediaSessionService : IMusicProvider, IDisposable
@@ -168,6 +170,27 @@ public sealed class MediaSessionService : IMusicProvider, IDisposable
         }
     }
 
+    private static async Task<byte[]?> ReadThumbnailAsync(IRandomAccessStreamReference? thumbnail)
+    {
+        if (thumbnail is null) return null;
+        try
+        {
+            using var stream = await thumbnail.OpenReadAsync();
+            if (stream.Size is 0 or > 4 * 1024 * 1024) return null;
+            using var reader = new DataReader(stream.GetInputStreamAt(0));
+            var loaded = await reader.LoadAsync((uint)stream.Size);
+            if (loaded == 0) return null;
+            var bytes = new byte[checked((int)loaded)];
+            reader.ReadBytes(bytes);
+            return bytes;
+        }
+        catch (Exception ex)
+        {
+            CrashLogger.Write("MediaArtwork", ex, "Could not read the active media artwork; continuing without a cover image.");
+            return null;
+        }
+    }
+
     private async Task RefreshCoreAsync()
     {
         if (_disposed) return;
@@ -201,6 +224,7 @@ public sealed class MediaSessionService : IMusicProvider, IDisposable
             }
 
             var properties = await _session.TryGetMediaPropertiesAsync();
+            var thumbnailBytes = await ReadThumbnailAsync(properties.Thumbnail);
             var playback = _session.GetPlaybackInfo();
             var timeline = _session.GetTimelineProperties();
             var duration = timeline.EndTime >= timeline.StartTime ? timeline.EndTime - timeline.StartTime : TimeSpan.Zero;
@@ -217,7 +241,8 @@ public sealed class MediaSessionService : IMusicProvider, IDisposable
                 IsPlaying = _isPlaying,
                 Position = EstimatePosition(duration),
                 Duration = duration,
-                Source = _session.SourceAppUserModelId ?? ""
+                Source = _session.SourceAppUserModelId ?? "",
+                ThumbnailBytes = thumbnailBytes
             });
         }
         catch (Exception ex)
@@ -263,12 +288,18 @@ public sealed class MediaSessionService : IMusicProvider, IDisposable
 
         // Playback position is extrapolated by CurrentPosition and the visible-page
         // timer. Position-only updates do not need another WPF layout/dispatcher pass.
+        var artworkUnchanged =
+            previous.ThumbnailBytes is null && snapshot.ThumbnailBytes is null ||
+            previous.ThumbnailBytes is not null && snapshot.ThumbnailBytes is not null &&
+            previous.ThumbnailBytes.AsSpan().SequenceEqual(snapshot.ThumbnailBytes);
+
         if (previous.Title == snapshot.Title &&
             previous.Artist == snapshot.Artist &&
             previous.Album == snapshot.Album &&
             previous.IsPlaying == snapshot.IsPlaying &&
             previous.Duration == snapshot.Duration &&
-            previous.Source == snapshot.Source)
+            previous.Source == snapshot.Source &&
+            artworkUnchanged)
             return;
 
         Changed?.Invoke(this, snapshot);
