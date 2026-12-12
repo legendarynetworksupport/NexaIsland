@@ -214,7 +214,9 @@ public partial class MusicIntegrationsWindow : Window
             _youtubeResults.Clear();
             var results = await _youtube.SearchVideosAsync(YouTubeSearchBox.Text);
             foreach (var result in results) _youtubeResults.Add(result);
-            YouTubeStatus.Text = $"Có {results.Count} video có thể phát.";
+            var verifiedEmbeds = results.Count(result => result.IsEmbeddable is true && result.IsMadeForKids is false);
+            var browserFallbacks = results.Count - verifiedEmbeds;
+            YouTubeStatus.Text = $"Có {results.Count} video. {verifiedEmbeds} video đủ điều kiện nhúng; {browserFallbacks} video sẽ mở trên YouTube để tuân thủ chính sách.";
         }
         catch (Exception ex) { YouTubeStatus.Text = "YouTube search: " + ex.Message; }
     }
@@ -224,7 +226,17 @@ public partial class MusicIntegrationsWindow : Window
         if (YouTubeResults.SelectedItem is not MusicSearchResult selected) return;
         try
         {
-            await YouTubePlayer.PlayVideoAsync(selected.Id);
+            if (selected.IsMadeForKids is not false || selected.IsEmbeddable is not true)
+            {
+                YouTubePlayer.StopPlayback();
+                YouTubeStatus.Text = selected.IsMadeForKids is true
+                    ? "Video được đánh dấu Made for Kids. Nexa không nhúng video này; đang mở trên YouTube."
+                    : "Chưa xác minh được quyền nhúng video. Đang mở trực tiếp trên YouTube.";
+                Process.Start(new ProcessStartInfo(selected.WebUrl.ToString()) { UseShellExecute = true });
+                return;
+            }
+
+            await YouTubePlayer.PlayVideoAsync(selected.Id, selected.IsEmbeddable.Value, selected.IsMadeForKids.Value);
             YouTubeStatus.Text = "Đang mở trình phát YouTube chính thức.";
         }
         catch (Exception ex) { YouTubeStatus.Text = "Không thể mở player: " + ex.Message; }
@@ -247,9 +259,25 @@ public partial class MusicIntegrationsWindow : Window
             : $"{media.Title} — {media.Artist}\nNguồn: {media.Source}\nTrạng thái: {(media.IsPlaying ? "Đang phát" : "Tạm dừng")}";
     }
 
+    private void Window_StateChanged(object? sender, EventArgs e)
+    {
+        if (WindowState == WindowState.Minimized)
+        {
+            YouTubePlayer.StopPlayback();
+            YouTubeStatus.Text = "Đã dừng video vì cửa sổ bị thu nhỏ. Mở lại và nhấn phát để tiếp tục.";
+        }
+    }
+
+    private void Window_IsVisibleChanged(object sender, DependencyPropertyChangedEventArgs e)
+    {
+        if (!IsVisible)
+            YouTubePlayer.StopPlayback();
+    }
+
     private void Window_Closing(object? sender, System.ComponentModel.CancelEventArgs e)
     {
         _closing = true;
+        YouTubePlayer.StopPlayback();
         _refreshTimer.Stop();
         _windowsMedia.Changed -= WindowsMedia_Changed;
         _windowsMedia.Dispose();
