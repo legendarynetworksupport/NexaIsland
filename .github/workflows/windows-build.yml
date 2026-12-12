@@ -126,8 +126,10 @@ jobs:
               [DllImport("user32.dll")]
               private static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint processId);
 
-              [DllImport("user32.dll")]
-              private static extern bool IsWindowVisible(IntPtr hWnd);
+              [DllImport("user32.dll", EntryPoint = "IsWindowVisible")]
+              private static extern bool IsWindowVisibleNative(IntPtr hWnd);
+
+              public static bool IsWindowVisible(IntPtr hWnd) => IsWindowVisibleNative(hWnd);
 
               public static IntPtr FindVisibleWindow(int targetProcessId)
               {
@@ -135,7 +137,7 @@ jobs:
                   EnumWindows((hWnd, lParam) =>
                   {
                       GetWindowThreadProcessId(hWnd, out uint processId);
-                      if (processId == (uint)targetProcessId && IsWindowVisible(hWnd))
+                      if (processId == (uint)targetProcessId && IsWindowVisibleNative(hWnd))
                       {
                           found = hWnd;
                           return false;
