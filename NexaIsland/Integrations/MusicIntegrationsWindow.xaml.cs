@@ -266,7 +266,7 @@ public partial class MusicIntegrationsWindow : Window
 
     private void Window_StateChanged(object? sender, EventArgs e)
     {
-        if (WindowState == WindowState.Minimized)
+        if (WindowState == System.Windows.WindowState.Minimized)
         {
             YouTubePlayer.StopPlayback();
             YouTubeStatus.Text = "Đã dừng video vì cửa sổ bị thu nhỏ. Mở lại và nhấn phát để tiếp tục.";
