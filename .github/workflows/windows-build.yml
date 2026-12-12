@@ -118,8 +118,32 @@ jobs:
           using System.Runtime.InteropServices;
           public static class NexaWindowProbe
           {
+              public delegate bool EnumWindowsProc(IntPtr hWnd, IntPtr lParam);
+
               [DllImport("user32.dll")]
-              public static extern bool IsWindowVisible(IntPtr hWnd);
+              private static extern bool EnumWindows(EnumWindowsProc callback, IntPtr lParam);
+
+              [DllImport("user32.dll")]
+              private static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint processId);
+
+              [DllImport("user32.dll")]
+              private static extern bool IsWindowVisible(IntPtr hWnd);
+
+              public static IntPtr FindVisibleWindow(int targetProcessId)
+              {
+                  IntPtr found = IntPtr.Zero;
+                  EnumWindows((hWnd, lParam) =>
+                  {
+                      GetWindowThreadProcessId(hWnd, out uint processId);
+                      if (processId == (uint)targetProcessId && IsWindowVisible(hWnd))
+                      {
+                          found = hWnd;
+                          return false;
+                      }
+                      return true;
+                  }, IntPtr.Zero);
+                  return found;
+              }
           }
           '@
 
@@ -136,7 +160,7 @@ jobs:
               if ($first.HasExited) {
                 throw "NexaIsland.exe exited during interactive startup (exit code $($first.ExitCode))."
               }
-              $handle = [IntPtr]$first.MainWindowHandle
+              $handle = [NexaWindowProbe]::FindVisibleWindow($first.Id)
               if ($handle -ne [IntPtr]::Zero -and [NexaWindowProbe]::IsWindowVisible($handle)) {
                 $visible = $true
                 break
