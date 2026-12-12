@@ -54,6 +54,7 @@ public partial class MainWindow : Window
     private readonly DispatcherTimer _volumeApplyTimer;
     private WinForms.NotifyIcon? _tray;
     private MusicIntegrationsWindow? _musicWindow;
+    private bool _musicWindowRestoreTopmost;
     private IslandState _state = new();
     private bool _reallyExit;
     private bool _hiddenByUser;
@@ -1791,8 +1792,17 @@ public partial class MainWindow : Window
     {
         if (_musicWindow is null)
         {
+            _musicWindowRestoreTopmost = Topmost;
+            // Do not leave a topmost notch floating above an embedded video player.
+            // The Music Center owns the foreground while it is open; the compact
+            // notch returns to its previous topmost setting when the window closes.
+            Topmost = false;
             _musicWindow = new MusicIntegrationsWindow { Owner = this };
-            _musicWindow.Closed += (_, _) => _musicWindow = null;
+            _musicWindow.Closed += (_, _) =>
+            {
+                _musicWindow = null;
+                Topmost = _musicWindowRestoreTopmost;
+            };
         }
         if (!_musicWindow.IsVisible) _musicWindow.Show();
         _musicWindow.Activate();
