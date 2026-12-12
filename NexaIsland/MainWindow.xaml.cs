@@ -7,6 +7,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Media.Imaging;
 using System.Windows.Interop;
 using System.Windows.Threading;
 using Microsoft.Win32;
@@ -254,8 +255,8 @@ public partial class MainWindow : Window
             return;
         }
         _expanded = expanded;
-        Width = expanded ? 760 : 520;
-        Height = expanded ? 470 : 66;
+        Width = expanded ? 860 : 520;
+        Height = expanded ? 520 : 66;
         SetWindowPosition();
         ExpandedArea.Visibility = expanded ? Visibility.Visible : Visibility.Collapsed;
         if (expanded) SelectPage(_currentPage);
@@ -572,7 +573,10 @@ public partial class MainWindow : Window
     {
         TrackTitle.Text = snapshot.Title;
         TrackArtist.Text = snapshot.Artist;
-        PlaybackSource.Text = string.IsNullOrWhiteSpace(snapshot.Source) ? "Windows Media Session" : snapshot.Source;
+        PlaybackSource.Text = string.IsNullOrWhiteSpace(snapshot.Source) ? "Windows Media Session" : FriendlyMediaSource(snapshot.Source);
+        var artwork = CreateArtworkBitmap(snapshot.ThumbnailBytes);
+        TrackArtwork.Source = artwork;
+        TrackArtworkFallback.Visibility = artwork is null ? Visibility.Visible : Visibility.Collapsed;
         PlayPauseButton.Content = snapshot.IsPlaying ? "Ⅱ Tạm dừng" : "▶ Phát";
         var duration = snapshot.Duration.TotalSeconds;
         SeekSlider.Maximum = duration > 0 ? duration : 100;
@@ -629,6 +633,10 @@ public partial class MainWindow : Window
         var hasTrack = !string.IsNullOrWhiteSpace(snapshot.Title) &&
             snapshot.Title is not "Chưa có nội dung đang phát" and not "Không đọc được phiên nhạc";
 
+        var artwork = CreateArtworkBitmap(snapshot.ThumbnailBytes);
+        CompactTrackArtwork.Source = artwork;
+        CompactArtworkContainer.Visibility = artwork is null ? Visibility.Collapsed : Visibility.Visible;
+        CompactLogo.Visibility = artwork is null ? Visibility.Visible : Visibility.Collapsed;
         CompactMediaControls.Visibility = hasTrack ? Visibility.Visible : Visibility.Collapsed;
         CompactMediaProgress.Visibility = hasTrack ? Visibility.Visible : Visibility.Collapsed;
         CompactPlayPauseButton.Content = snapshot.IsPlaying ? "Ⅱ" : "▶";
@@ -648,6 +656,31 @@ public partial class MainWindow : Window
         CompactStatus.Text = $"{(snapshot.IsPlaying ? "♫" : "Ⅱ")} {title}" +
             (artist.Length > 0 ? $" · {artist}" : "");
         CompactStatus.ToolTip = $"{snapshot.Title}\n{snapshot.Artist}\nNguồn: {FriendlyMediaSource(snapshot.Source)}";
+    }
+
+    private static BitmapImage? CreateArtworkBitmap(byte[]? bytes)
+    {
+        if (bytes is null || bytes.Length == 0 || bytes.Length > 4 * 1024 * 1024)
+            return null;
+
+        try
+        {
+            using var stream = new MemoryStream(bytes, writable: false);
+            var image = new BitmapImage();
+            image.BeginInit();
+            image.CacheOption = BitmapCacheOption.OnLoad;
+            image.CreateOptions = BitmapCreateOptions.IgnoreColorProfile;
+            image.DecodePixelWidth = 384;
+            image.StreamSource = stream;
+            image.EndInit();
+            image.Freeze();
+            return image;
+        }
+        catch (Exception ex)
+        {
+            CrashLogger.Write("MediaArtwork", ex, "Could not decode media artwork; showing the Nexa fallback cover.");
+            return null;
+        }
     }
 
     private static string FriendlyMediaSource(string source)
