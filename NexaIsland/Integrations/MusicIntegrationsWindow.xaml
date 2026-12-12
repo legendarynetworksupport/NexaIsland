@@ -4,7 +4,7 @@
         xmlns:youtube="clr-namespace:NexaIsland.Integrations.YouTube"
         Title="Trung tâm âm nhạc NexaIsland" Width="980" Height="700" MinWidth="900" MinHeight="620"
         WindowStartupLocation="CenterScreen" Background="#101010" Foreground="#F5F5F5"
-        Loaded="Window_Loaded" Closing="Window_Closing">
+        Loaded="Window_Loaded" Closing="Window_Closing" StateChanged="Window_StateChanged" IsVisibleChanged="Window_IsVisibleChanged">
     <Window.Resources>
         <Style TargetType="TextBlock"><Setter Property="Foreground" Value="#F5F5F5"/></Style>
         <Style TargetType="Button">
@@ -77,7 +77,7 @@
                             <TextBox x:Name="YouTubeSearchBox" ToolTip="Tên bài hát, video hoặc nghệ sĩ"/>
                             <Button Content="Tìm video YouTube" Click="YouTubeSearch_Click" HorizontalAlignment="Left"/>
                             <ListBox x:Name="YouTubeResults" Height="160" DisplayMemberPath="Title"/>
-                            <Button Content="Phát video đã chọn" Click="YouTubePlaySelected_Click" HorizontalAlignment="Left"/>
+                            <Button Content="Phát / mở video đã chọn" Click="YouTubePlaySelected_Click" HorizontalAlignment="Left"/>
                         </StackPanel>
                     </Border>
                     <Border Background="#1A1A1A" BorderBrush="#444444" BorderThickness="1" CornerRadius="12" Padding="14">
