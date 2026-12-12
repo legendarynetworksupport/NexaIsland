@@ -15,7 +15,7 @@ public partial class MusicIntegrationsWindow : Window
     private const string SpotifyClientIdTarget = "NexaIsland/Spotify/ClientId";
     private const string YouTubeApiKeyTarget = "NexaIsland/YouTube/DataApiKey";
     private readonly WindowsCredentialStore _credentialStore = new();
-    private readonly SpotifyIntegrationService _spotify = new();
+    private readonly SpotifyIntegrationService? _spotify;
     private readonly MediaSessionService _windowsMedia = new();
     private readonly DispatcherTimer _refreshTimer;
     private readonly ObservableCollection<MusicSearchResult> _spotifyResults = [];
@@ -27,6 +27,15 @@ public partial class MusicIntegrationsWindow : Window
     public MusicIntegrationsWindow()
     {
         InitializeComponent();
+#if NEXA_SPOTIFY_BUSINESS_APPROVED
+        _spotify = new SpotifyIntegrationService();
+        SpotifyIntegrationPanel.Visibility = Visibility.Visible;
+        SpotifyBusinessNotice.Visibility = Visibility.Collapsed;
+#else
+        _spotify = null;
+        SpotifyIntegrationPanel.Visibility = Visibility.Collapsed;
+        SpotifyBusinessNotice.Visibility = Visibility.Visible;
+#endif
         SpotifyResults.ItemsSource = _spotifyResults;
         YouTubeResults.ItemsSource = _youtubeResults;
         _windowsMedia.Changed += WindowsMedia_Changed;
@@ -34,24 +43,30 @@ public partial class MusicIntegrationsWindow : Window
         {
             Interval = TimeSpan.FromSeconds(8)
         };
+#if NEXA_SPOTIFY_BUSINESS_APPROVED
         _refreshTimer.Tick += async (_, _) => await RefreshSpotifyAsync();
+#endif
     }
 
     private async void Window_Loaded(object sender, RoutedEventArgs e)
     {
         try
         {
+#if NEXA_SPOTIFY_BUSINESS_APPROVED
             SpotifyClientIdBox.Text = _credentialStore.Read(SpotifyClientIdTarget) ?? "";
+#endif
             YouTubeApiKeyBox.Password = _credentialStore.Read(YouTubeApiKeyTarget) ?? "";
             ConfigureYouTubeService();
             await _windowsMedia.StartAsync();
             UpdateWindowsMediaStatus();
-            if (_spotify.IsConnected)
+#if NEXA_SPOTIFY_BUSINESS_APPROVED
+            if (_spotify is { IsConnected: true })
             {
                 SpotifyStatus.Text = "Spotify token đã lưu an toàn. Đang kiểm tra phiên phát…";
                 await RefreshSpotifyAsync();
                 _refreshTimer.Start();
             }
+#endif
             OverallStatus.Text = "Đã sẵn sàng";
         }
         catch (Exception ex)
@@ -64,6 +79,8 @@ public partial class MusicIntegrationsWindow : Window
 
     private async void SpotifyConnect_Click(object sender, RoutedEventArgs e)
     {
+        var spotify = _spotify;
+        if (spotify is null) return;
         try
         {
             var clientId = SpotifyClientIdBox.Text.Trim();
@@ -74,7 +91,7 @@ public partial class MusicIntegrationsWindow : Window
             }
             _credentialStore.Write(SpotifyClientIdTarget, clientId);
             SpotifyStatus.Text = "Đang mở trình duyệt để bạn cấp quyền Spotify…";
-            await _spotify.AuthorizeAsync(clientId);
+            await spotify.AuthorizeAsync(clientId);
             SpotifyStatus.Text = "Đã kết nối Spotify. Lệnh phát sẽ điều khiển thiết bị Spotify đang hoạt động.";
             await RefreshSpotifyAsync();
             _refreshTimer.Start();
@@ -92,10 +109,12 @@ public partial class MusicIntegrationsWindow : Window
 
     private void SpotifyDisconnect_Click(object sender, RoutedEventArgs e)
     {
+        var spotify = _spotify;
+        if (spotify is null) return;
         try
         {
             _refreshTimer.Stop();
-            _spotify.Disconnect();
+            spotify.Disconnect();
             SpotifyTrack.Text = "Chưa có phiên phát";
             SpotifyArtist.Text = "";
             SpotifyStatus.Text = "Đã xóa token Spotify khỏi Windows Credential Manager.";
@@ -105,10 +124,11 @@ public partial class MusicIntegrationsWindow : Window
 
     private async Task RefreshSpotifyAsync()
     {
-        if (_closing || !_spotify.IsConnected) return;
+        var spotify = _spotify;
+        if (_closing || spotify is null || !spotify.IsConnected) return;
         try
         {
-            _spotifyPlayback = await _spotify.GetPlaybackAsync();
+            _spotifyPlayback = await spotify.GetPlaybackAsync();
             if (_spotifyPlayback?.Track is { } track)
             {
                 SpotifyTrack.Text = track.Title;
@@ -132,10 +152,12 @@ public partial class MusicIntegrationsWindow : Window
 
     private async void SpotifyToggle_Click(object sender, RoutedEventArgs e)
     {
+        var spotify = _spotify;
+        if (spotify is null) return;
         try
         {
-            if (_spotifyPlayback?.IsPlaying == true) await _spotify.PauseAsync();
-            else await _spotify.ResumeAsync();
+            if (_spotifyPlayback?.IsPlaying == true) await spotify.PauseAsync();
+            else await spotify.ResumeAsync();
             await RefreshSpotifyAsync();
         }
         catch (Exception ex) { SpotifyStatus.Text = "Không điều khiển được Spotify: " + ex.Message; }
@@ -143,23 +165,29 @@ public partial class MusicIntegrationsWindow : Window
 
     private async void SpotifyNext_Click(object sender, RoutedEventArgs e)
     {
-        try { await _spotify.NextAsync(); await RefreshSpotifyAsync(); }
+        var spotify = _spotify;
+        if (spotify is null) return;
+        try { await spotify.NextAsync(); await RefreshSpotifyAsync(); }
         catch (Exception ex) { SpotifyStatus.Text = ex.Message; }
     }
 
     private async void SpotifyPrevious_Click(object sender, RoutedEventArgs e)
     {
-        try { await _spotify.PreviousAsync(); await RefreshSpotifyAsync(); }
+        var spotify = _spotify;
+        if (spotify is null) return;
+        try { await spotify.PreviousAsync(); await RefreshSpotifyAsync(); }
         catch (Exception ex) { SpotifyStatus.Text = ex.Message; }
     }
 
     private async void SpotifySearch_Click(object sender, RoutedEventArgs e)
     {
+        var spotify = _spotify;
+        if (spotify is null) return;
         try
         {
-            if (!_spotify.IsConnected) { SpotifyStatus.Text = "Kết nối Spotify trước khi tìm kiếm."; return; }
+            if (!spotify.IsConnected) { SpotifyStatus.Text = "Kết nối Spotify trước khi tìm kiếm."; return; }
             _spotifyResults.Clear();
-            var results = await _spotify.SearchTracksAsync(SpotifySearchBox.Text);
+            var results = await spotify.SearchTracksAsync(SpotifySearchBox.Text);
             foreach (var result in results) _spotifyResults.Add(result);
             SpotifyStatus.Text = $"Có {results.Count} kết quả Spotify.";
         }
@@ -168,10 +196,11 @@ public partial class MusicIntegrationsWindow : Window
 
     private async void SpotifyPlaySelected_Click(object sender, RoutedEventArgs e)
     {
-        if (SpotifyResults.SelectedItem is not MusicSearchResult selected) return;
+        var spotify = _spotify;
+        if (spotify is null || SpotifyResults.SelectedItem is not MusicSearchResult selected) return;
         try
         {
-            await _spotify.StartTrackAsync("spotify:track:" + selected.Id);
+            await spotify.StartTrackAsync("spotify:track:" + selected.Id);
             await RefreshSpotifyAsync();
         }
         catch (Exception ex) { SpotifyStatus.Text = "Không thể phát bài đã chọn: " + ex.Message; }
@@ -287,6 +316,6 @@ public partial class MusicIntegrationsWindow : Window
         _windowsMedia.Changed -= WindowsMedia_Changed;
         _windowsMedia.Dispose();
         _youtube?.Dispose();
-        _spotify.Dispose();
+        _spotify?.Dispose();
     }
 }
