@@ -95,6 +95,10 @@ Trước khi phát hành 1.0.0, phải hoàn thiện `docs/RIGHTS-AND-RELEASE-CH
 - `installer/nexa.iss`: cấu hình Inno Setup.
 - `docs/`: quyết định kỹ thuật, kiến trúc và checklist QA.
 
+## Tích hợp Spotify trong bản public
+
+Spotify vẫn phát bình thường qua ứng dụng/trình duyệt và Nexa nhận diện qua Windows Media Session khi có hỗ trợ. Direct Spotify Web API/OAuth được tắt và loại khỏi bản build public mặc định cho tới khi dự án được Spotify Business access phê duyệt. Không nhúng Client Secret. Xem `docs/MUSIC-INTEGRATIONS.md`.
+
 ## Quyền riêng tư
 
 Cấu hình, công việc, bản ghi nước và danh sách đường dẫn File Shelf được lưu cục bộ tại `%LOCALAPPDATA%\NexaIsland`. File Shelf chỉ lưu đường dẫn; ứng dụng không sao chép hoặc upload file gốc. Khi người dùng bấm tải lời bài hát, tên bài, nghệ sĩ, album và thời lượng (nếu có) được gửi qua HTTPS tới `lrclib.net`. Workflow không tạo tài khoản, không quảng cáo và không telemetry.
