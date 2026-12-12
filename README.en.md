@@ -82,6 +82,10 @@ Run Core tests:
 dotnet test tests/NexaIsland.Core.Tests/NexaIsland.Core.Tests.csproj --configuration Release
 ```
 
+## Spotify integration in public builds
+
+Spotify desktop/browser playback remains available through Windows Media Session when exposed by the player. Direct Spotify Web API/OAuth is excluded from default public builds until the project receives Spotify Business access approval. No Client Secret is embedded. See `docs/MUSIC-INTEGRATIONS.md`.
+
 ## Privacy
 
 Settings, tasks, water logs and File Shelf paths are stored locally in `%LOCALAPPDATA%\NexaIsland`. File Shelf stores paths only and does not upload or copy original files. When the user requests lyrics, track title, artist, album and (when available) duration are sent over HTTPS to `lrclib.net`. There are no accounts, ads or telemetry.
