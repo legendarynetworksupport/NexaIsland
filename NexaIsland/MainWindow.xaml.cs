@@ -359,13 +359,13 @@ public partial class MainWindow : Window
             BeginAnimation(Window.LeftProperty,
                 new System.Windows.Media.Animation.DoubleAnimation(fromLeft, toLeft, duration)
                 {
-                    EasingFunction = new System.Windows.Media.Animation.CubicEase { EasingMode = System.Windows.Media.Animation.EaseOut },
+                    EasingFunction = new System.Windows.Media.Animation.CubicEase { EasingMode = System.Windows.Media.Animation.EasingMode.EaseOut },
                     FillBehavior = System.Windows.Media.Animation.FillBehavior.Stop
                 });
             BeginAnimation(Window.TopProperty,
                 new System.Windows.Media.Animation.DoubleAnimation(fromTop, toTop, duration)
                 {
-                    EasingFunction = new System.Windows.Media.Animation.CubicEase { EasingMode = System.Windows.Media.Animation.EaseOut },
+                    EasingFunction = new System.Windows.Media.Animation.CubicEase { EasingMode = System.Windows.Media.Animation.EasingMode.EaseOut },
                     FillBehavior = System.Windows.Media.Animation.FillBehavior.Stop
                 });
         }
@@ -994,13 +994,13 @@ public partial class MainWindow : Window
 
     private static void AnimateResourceColor(string key, Color target)
     {
-        if (Application.Current.Resources[key] is not SolidColorBrush original)
+        if (System.Windows.Application.Current.Resources[key] is not SolidColorBrush original)
             return;
 
         var brush = original.IsFrozen ? original.CloneCurrentValue() : original;
         var from = brush.Color;
         if (!ReferenceEquals(brush, original))
-            Application.Current.Resources[key] = brush;
+            System.Windows.Application.Current.Resources[key] = brush;
 
         brush.BeginAnimation(SolidColorBrush.ColorProperty, null);
         brush.Color = target;
