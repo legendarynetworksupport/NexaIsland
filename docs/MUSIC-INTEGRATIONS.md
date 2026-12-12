@@ -16,8 +16,8 @@ This document records the first implementation slice for the public, hybrid Spot
 
 - Provider-neutral music records and an `IMusicProvider` contract.
 - Windows Media Session reads bounded album-art thumbnails (maximum 4 MiB), caches them per media track and presents them in the compact notch and expanded Now Playing card.
-- Spotify desktop OAuth using Authorization Code + PKCE, a loopback callback, a random `state` check, token refresh, and playback read / pause / resume / next / previous.
-- Spotify refresh/access tokens stored as a Windows generic credential for the current Windows user; no Spotify Client Secret is accepted or embedded.
+- Optional Spotify desktop OAuth using Authorization Code + PKCE, a loopback callback, a random `state` check, token refresh, and playback read / pause / resume / next / previous. This service is excluded from the default public binary and compiled only with `EnableSpotifyBusinessIntegration=true` after Business access approval.
+- In approved builds only, Spotify refresh/access tokens are stored as a Windows generic credential for the current Windows user; no Spotify Client Secret is accepted or embedded.
 - YouTube Data API v3 public-video search with an explicit caller-supplied API key, bounded response size/depth, embeddable-video filtering, and a short in-memory search cache.
 - A `videos.list?part=id,status` verification step for every search batch. Nexa embeds only videos explicitly marked `status.embeddable=true` and `status.madeForKids=false`; true, missing or unknown Made for Kids state falls back to the user's browser.
 - A reusable WPF WebView2 control for the official YouTube embedded player. It keeps YouTube's own player controls/branding/ads, disables autoplay, sets a desktop Referer header, validates video IDs, and enforces a 480×270 minimum viewport.
@@ -38,7 +38,7 @@ Spotify's current access-tier rules distinguish Personal from Business. Personal
 
 - Register the loopback redirect URI exactly as `http://127.0.0.1:43821/callback`.
 - Supply only the public Spotify Client ID at runtime. Never place a Client Secret in the desktop app.
-- The initial scopes are deliberately limited to current playback read, playback state read, and playback modification.
+- The initial scopes are deliberately limited to current playback read, playback state read, and playback modification. The public build does not compile this Spotify Web API service until approval.
 - Playback commands target the user's active Spotify device. A 404/no active device or 403/unsupported account must be shown as a capability limitation, not worked around.
 
 ### YouTube
