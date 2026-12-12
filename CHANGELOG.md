@@ -11,7 +11,9 @@ All notable changes to this project are documented here.
 - Added GitHub build-provenance attestations for release assets and documented SHA-256, Authenticode and attestation verification.
 - Added optional Authenticode SHA-256/RFC 3161 signing for trusted release builds; a trusted publisher certificate must be supplied through protected Actions secrets.
 - Bounded settings writes/reads and lyrics response size, JSON depth, metadata length and candidate count; hardened File Shelf confirmation for Windows executable/script/shortcut types.
-- No elevation, telemetry, settings schema migration or runtime dependency was added.
+- Fixed normal-launch visibility: the island is explicitly re-shown after WPF renders, startup exceptions show the exact crash-log path, and fullscreen auto-hide defaults off.
+- Migrated existing schema-1 settings to disable the old implicit fullscreen auto-hide default so existing installations do not remain invisible after upgrade.
+- Replaced the hidden startup-only CI probe with a Windows interactive-launch smoke test that asserts a visible window appears within 15 seconds and remains visible after a second launch.
 
 ## [0.10.1] - Unreleased
 
