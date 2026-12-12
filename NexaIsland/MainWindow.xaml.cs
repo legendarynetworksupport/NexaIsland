@@ -260,8 +260,28 @@ public partial class MainWindow : Window
         Width = expanded ? 860 : 520;
         Height = expanded ? 520 : 66;
         SetWindowPosition();
-        ExpandedArea.Visibility = expanded ? Visibility.Visible : Visibility.Collapsed;
-        if (expanded) SelectPage(_currentPage);
+
+        if (expanded)
+        {
+            ExpandedArea.BeginAnimation(UIElement.OpacityProperty, null);
+            ExpandedArea.Opacity = 0;
+            ExpandedArea.Visibility = Visibility.Visible;
+            var fadeIn = new System.Windows.Media.Animation.DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(190))
+            {
+                EasingFunction = new System.Windows.Media.Animation.QuadraticEase
+                {
+                    EasingMode = System.Windows.Media.Animation.EasingMode.EaseOut
+                }
+            };
+            ExpandedArea.BeginAnimation(UIElement.OpacityProperty, fadeIn);
+            SelectPage(_currentPage);
+        }
+        else
+        {
+            ExpandedArea.BeginAnimation(UIElement.OpacityProperty, null);
+            ExpandedArea.Opacity = 1;
+            ExpandedArea.Visibility = Visibility.Collapsed;
+        }
         UpdatePageTimers();
     }
 
