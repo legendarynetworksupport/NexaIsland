@@ -91,6 +91,10 @@
                               StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
                     </Button>
                 </StackPanel>
+                <ProgressBar x:Name="CompactMediaProgress" Grid.ColumnSpan="4" Height="2"
+                             Minimum="0" Maximum="100" Value="0" VerticalAlignment="Bottom"
+                             Margin="1,0,1,0" Background="#333333" Foreground="#F2F2F2"
+                             BorderThickness="0" Visibility="Collapsed" IsHitTestVisible="False" />
             </Grid>
 
             <!-- Expanded workspace -->
