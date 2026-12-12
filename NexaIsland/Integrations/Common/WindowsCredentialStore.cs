@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using System.Runtime.InteropServices;
+using System.Security.Cryptography;
 
 namespace NexaIsland.Integrations.Common;
 
@@ -103,18 +104,18 @@ public sealed class WindowsCredentialStore
         public string? UserName;
     }
 
-    [DllImport(" Advapi32.dll", EntryPoint = "CredWriteW", CharSet = CharSet.Unicode, SetLastError = true)]
+    [DllImport("Advapi32.dll", EntryPoint = "CredWriteW", CharSet = CharSet.Unicode, SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
     private static extern bool CredWriteW(ref NativeCredential credential, uint flags);
 
-    [DllImport(" Advapi32.dll", EntryPoint = "CredReadW", CharSet = CharSet.Unicode, SetLastError = true)]
+    [DllImport("Advapi32.dll", EntryPoint = "CredReadW", CharSet = CharSet.Unicode, SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
     private static extern bool CredReadW(string target, uint type, uint flags, out IntPtr credential);
 
-    [DllImport(" Advapi32.dll", EntryPoint = "CredDeleteW", CharSet = CharSet.Unicode, SetLastError = true)]
+    [DllImport("Advapi32.dll", EntryPoint = "CredDeleteW", CharSet = CharSet.Unicode, SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
     private static extern bool CredDeleteW(string target, uint type, uint flags);
 
-    [DllImport(" Advapi32.dll", EntryPoint = "CredFree", SetLastError = false)]
+    [DllImport("Advapi32.dll", EntryPoint = "CredFree", SetLastError = false)]
     private static extern void CredFree(IntPtr buffer);
 }
