@@ -9,7 +9,7 @@ namespace NexaIsland.Integrations.YouTube;
 /// Official YouTube embedded player. The player remains visible at the required minimum
 /// viewport size and retains YouTube's own controls, branding and advertising.
 /// </summary>
-public partial class YouTubePlayerView : UserControl
+public partial class YouTubePlayerView : System.Windows.Controls.UserControl
 {
     private const string AppReferrer = "https://github.com/legendarynetworksupport/NexaIsland/";
     private static readonly Regex VideoIdPattern = new("^[A-Za-z0-9_-]{11}$", RegexOptions.Compiled);
