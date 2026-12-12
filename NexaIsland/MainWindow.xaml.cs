@@ -745,16 +745,6 @@ public partial class MainWindow : Window
         return _cachedArtworkBitmap;
     }
 
-    private BitmapImage? GetArtworkBitmap(byte[]? bytes)
-    {
-        if (ReferenceEquals(bytes, _cachedArtworkBytes))
-            return _cachedArtworkBitmap;
-
-        _cachedArtworkBytes = bytes;
-        _cachedArtworkBitmap = CreateArtworkBitmap(bytes);
-        return _cachedArtworkBitmap;
-    }
-
     private static BitmapImage? CreateArtworkBitmap(byte[]? bytes)
     {
         if (bytes is null || bytes.Length == 0 || bytes.Length > 4 * 1024 * 1024)
