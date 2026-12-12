@@ -30,10 +30,10 @@
             <Setter Property="BorderBrush" Value="Transparent" />
             <Setter Property="BorderThickness" Value="1" />
             <Setter Property="Padding" Value="8" />
-            <Setter Property="Margin" Value="3,0" />
-            <Setter Property="Width" Value="44" />
-            <Setter Property="Height" Value="42" />
-            <Setter Property="MinHeight" Value="42" />
+            <Setter Property="Margin" Value="0,3" />
+            <Setter Property="Width" Value="48" />
+            <Setter Property="Height" Value="44" />
+            <Setter Property="MinHeight" Value="44" />
             <Setter Property="HorizontalContentAlignment" Value="Center" />
             <Setter Property="VerticalContentAlignment" Value="Center" />
             <Setter Property="HorizontalAlignment" Value="Center" />
@@ -107,19 +107,26 @@
 
             <!-- Expanded workspace -->
             <Grid x:Name="ExpandedArea" Grid.Row="1" Visibility="Collapsed" Margin="0,10,0,0">
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="*" />
-                    <RowDefinition Height="Auto" />
-                </Grid.RowDefinitions>
-                <Border Grid.Row="1" Background="{StaticResource SurfaceBrush}"
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="70" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <Border Grid.Column="0" Background="{StaticResource SurfaceBrush}"
                         BorderBrush="{StaticResource GlassEdgeBrush}" BorderThickness="1"
-                        CornerRadius="17" Padding="7,5" Margin="0,0,0,0">
+                        CornerRadius="18" Padding="5,9" Margin="0,0,10,0">
                     <Grid>
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
-                        <StackPanel x:Name="NavItems" Orientation="Horizontal" VerticalAlignment="Center" HorizontalAlignment="Center" PreviewMouseWheel="Navigation_MouseWheel" ToolTip="Cuộn để chuyển trang · Alt + ← / → cũng dùng được">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="*" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+                        <Image Grid.Row="0" Source="{StaticResource NexaMarkImage}" Width="38" Height="38"
+                               Stretch="Uniform" HorizontalAlignment="Center" Margin="0,2,0,12"
+                               AutomationProperties.Name="Nexa Island brand mark" />
+                        <StackPanel x:Name="NavItems" Grid.Row="1" Orientation="Vertical"
+                                    VerticalAlignment="Center" HorizontalAlignment="Center"
+                                    PreviewMouseWheel="Navigation_MouseWheel"
+                                    ToolTip="Cuộn để chuyển trang · Alt + ← / → cũng dùng được">
                             <Button Style="{StaticResource NavigationButton}" Tag="Music" Click="Nav_Click" ToolTip="Nhạc" AutomationProperties.Name="Nhạc">
                                 <StackPanel Orientation="Horizontal">
                                     <Path Data="{StaticResource IconMusic}" Width="17" Height="17" Stretch="Uniform"
@@ -193,11 +200,12 @@
                                 </StackPanel>
                             </Button>
                         </StackPanel>
-                        <TextBlock x:Name="VersionLabel" Grid.Column="1" Text="NEXA · 1.0.0"
-                                   Style="{StaticResource MutedText}" VerticalAlignment="Center" Margin="12,0,9,0"/>
+                        <TextBlock x:Name="VersionLabel" Grid.Row="2" Text="NEXA"
+                                   Style="{StaticResource MutedText}" FontSize="9"
+                                   HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,12,0,2"/>
                     </Grid>
                 </Border>
-                <Border Grid.Row="0" Background="{StaticResource PanelGlassGradient}"
+                <Border Grid.Column="1" Background="{StaticResource PanelGlassGradient}"
                         BorderBrush="{StaticResource GlassEdgeBrush}" BorderThickness="1"
                         CornerRadius="20" Padding="18" Margin="0,0,0,10">
                     <Grid>
