@@ -4,7 +4,9 @@ using System.Diagnostics;
 using System.Windows;
 using System.Windows.Threading;
 using NexaIsland.Integrations.Common;
+#if NEXA_SPOTIFY_BUSINESS_APPROVED
 using NexaIsland.Integrations.Spotify;
+#endif
 using NexaIsland.Integrations.YouTube;
 using NexaIsland.Services;
 
@@ -15,13 +17,17 @@ public partial class MusicIntegrationsWindow : Window
     private const string SpotifyClientIdTarget = "NexaIsland/Spotify/ClientId";
     private const string YouTubeApiKeyTarget = "NexaIsland/YouTube/DataApiKey";
     private readonly WindowsCredentialStore _credentialStore = new();
-    private readonly SpotifyIntegrationService? _spotify;
+#if NEXA_SPOTIFY_BUSINESS_APPROVED
+    private readonly SpotifyIntegrationService _spotify;
+#endif
     private readonly MediaSessionService _windowsMedia = new();
     private readonly DispatcherTimer _refreshTimer;
     private readonly ObservableCollection<MusicSearchResult> _spotifyResults = [];
     private readonly ObservableCollection<MusicSearchResult> _youtubeResults = [];
     private YouTubeDataService? _youtube;
+#if NEXA_SPOTIFY_BUSINESS_APPROVED
     private MusicPlaybackState? _spotifyPlayback;
+#endif
     private bool _closing;
 
     public MusicIntegrationsWindow()
@@ -32,7 +38,6 @@ public partial class MusicIntegrationsWindow : Window
         SpotifyIntegrationPanel.Visibility = Visibility.Visible;
         SpotifyBusinessNotice.Visibility = Visibility.Collapsed;
 #else
-        _spotify = null;
         SpotifyIntegrationPanel.Visibility = Visibility.Collapsed;
         SpotifyBusinessNotice.Visibility = Visibility.Visible;
 #endif
@@ -79,6 +84,7 @@ public partial class MusicIntegrationsWindow : Window
 
     private async void SpotifyConnect_Click(object sender, RoutedEventArgs e)
     {
+#if NEXA_SPOTIFY_BUSINESS_APPROVED
         var spotify = _spotify;
         if (spotify is null) return;
         try
@@ -105,10 +111,15 @@ public partial class MusicIntegrationsWindow : Window
             SpotifyStatus.Text = "Kết nối Spotify thất bại: " + ex.Message;
             CrashLogger.Write("Spotify", ex, "Spotify OAuth connection failed.");
         }
-    }
+    
+#else
+        await Task.CompletedTask;
+#endif
+}
 
     private void SpotifyDisconnect_Click(object sender, RoutedEventArgs e)
     {
+#if NEXA_SPOTIFY_BUSINESS_APPROVED
         var spotify = _spotify;
         if (spotify is null) return;
         try
@@ -120,10 +131,15 @@ public partial class MusicIntegrationsWindow : Window
             SpotifyStatus.Text = "Đã xóa token Spotify khỏi Windows Credential Manager.";
         }
         catch (Exception ex) { SpotifyStatus.Text = "Không thể ngắt kết nối: " + ex.Message; }
-    }
+    
+#else
+        // Spotify Web API is not enabled in the public build.
+#endif
+}
 
     private async Task RefreshSpotifyAsync()
     {
+#if NEXA_SPOTIFY_BUSINESS_APPROVED
         var spotify = _spotify;
         if (_closing || spotify is null || !spotify.IsConnected) return;
         try
@@ -148,10 +164,15 @@ public partial class MusicIntegrationsWindow : Window
             if (ex is HttpRequestException { StatusCode: System.Net.HttpStatusCode.Unauthorized })
                 SpotifyStatus.Text += " Hãy kết nối lại tài khoản.";
         }
-    }
+    
+#else
+        await Task.CompletedTask;
+#endif
+}
 
     private async void SpotifyToggle_Click(object sender, RoutedEventArgs e)
     {
+#if NEXA_SPOTIFY_BUSINESS_APPROVED
         var spotify = _spotify;
         if (spotify is null) return;
         try
@@ -161,26 +182,41 @@ public partial class MusicIntegrationsWindow : Window
             await RefreshSpotifyAsync();
         }
         catch (Exception ex) { SpotifyStatus.Text = "Không điều khiển được Spotify: " + ex.Message; }
-    }
+    
+#else
+        await Task.CompletedTask;
+#endif
+}
 
     private async void SpotifyNext_Click(object sender, RoutedEventArgs e)
     {
+#if NEXA_SPOTIFY_BUSINESS_APPROVED
         var spotify = _spotify;
         if (spotify is null) return;
         try { await spotify.NextAsync(); await RefreshSpotifyAsync(); }
         catch (Exception ex) { SpotifyStatus.Text = ex.Message; }
-    }
+    
+#else
+        await Task.CompletedTask;
+#endif
+}
 
     private async void SpotifyPrevious_Click(object sender, RoutedEventArgs e)
     {
+#if NEXA_SPOTIFY_BUSINESS_APPROVED
         var spotify = _spotify;
         if (spotify is null) return;
         try { await spotify.PreviousAsync(); await RefreshSpotifyAsync(); }
         catch (Exception ex) { SpotifyStatus.Text = ex.Message; }
-    }
+    
+#else
+        await Task.CompletedTask;
+#endif
+}
 
     private async void SpotifySearch_Click(object sender, RoutedEventArgs e)
     {
+#if NEXA_SPOTIFY_BUSINESS_APPROVED
         var spotify = _spotify;
         if (spotify is null) return;
         try
@@ -192,10 +228,15 @@ public partial class MusicIntegrationsWindow : Window
             SpotifyStatus.Text = $"Có {results.Count} kết quả Spotify.";
         }
         catch (Exception ex) { SpotifyStatus.Text = "Spotify search: " + ex.Message; }
-    }
+    
+#else
+        await Task.CompletedTask;
+#endif
+}
 
     private async void SpotifyPlaySelected_Click(object sender, RoutedEventArgs e)
     {
+#if NEXA_SPOTIFY_BUSINESS_APPROVED
         var spotify = _spotify;
         if (spotify is null || SpotifyResults.SelectedItem is not MusicSearchResult selected) return;
         try
@@ -204,7 +245,11 @@ public partial class MusicIntegrationsWindow : Window
             await RefreshSpotifyAsync();
         }
         catch (Exception ex) { SpotifyStatus.Text = "Không thể phát bài đã chọn: " + ex.Message; }
-    }
+    
+#else
+        await Task.CompletedTask;
+#endif
+}
 
     private void SaveYouTubeKey_Click(object sender, RoutedEventArgs e)
     {
@@ -316,6 +361,8 @@ public partial class MusicIntegrationsWindow : Window
         _windowsMedia.Changed -= WindowsMedia_Changed;
         _windowsMedia.Dispose();
         _youtube?.Dispose();
-        _spotify?.Dispose();
+#if NEXA_SPOTIFY_BUSINESS_APPROVED
+        _spotify.Dispose();
+#endif
     }
 }
