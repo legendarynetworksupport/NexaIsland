@@ -24,10 +24,12 @@ public partial class YouTubePlayerView : System.Windows.Controls.UserControl
         Player.CoreWebView2InitializationCompleted += OnInitializationCompleted;
     }
 
-    public async Task PlayVideoAsync(string videoId)
+    public async Task PlayVideoAsync(string videoId, bool isEmbeddable, bool? isMadeForKids)
     {
         if (!VideoIdPattern.IsMatch(videoId))
             throw new ArgumentException("YouTube video ID is invalid.", nameof(videoId));
+        if (!isEmbeddable || isMadeForKids is not false)
+            throw new InvalidOperationException("This video has not passed YouTube's embed eligibility checks.");
 
         _pendingVideoId = videoId;
         if (!_initialized)
@@ -96,9 +98,23 @@ public partial class YouTubePlayerView : System.Windows.Controls.UserControl
         Player.NavigateToString(html);
     }
 
-    private void OnUnloaded(object sender, RoutedEventArgs e)
+    /// <summary>
+    /// Stops and removes the iframe when its host window is hidden or minimized.
+    /// This prevents an embedded player from continuing as a background player.
+    /// </summary>
+    public void StopPlayback()
     {
-        try { Player.CoreWebView2?.Stop(); }
-        catch (Exception ex) { NexaIsland.Services.CrashLogger.Write("YouTube", ex, "Could not stop the embedded player during unload."); }
+        _pendingVideoId = null;
+        try
+        {
+            if (Player.CoreWebView2 is { } core)
+                core.Navigate("about:blank");
+        }
+        catch (Exception ex)
+        {
+            NexaIsland.Services.CrashLogger.Write("YouTube", ex, "Could not stop the embedded player.");
+        }
     }
+
+    private void OnUnloaded(object sender, RoutedEventArgs e) => StopPlayback();
 }
