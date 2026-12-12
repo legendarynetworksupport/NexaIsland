@@ -43,6 +43,7 @@ public sealed class WindowsCredentialStore
         finally
         {
             CryptographicOperations.ZeroMemory(bytes);
+            Marshal.Copy(new byte[bytes.Length], 0, blob, bytes.Length);
             Marshal.FreeHGlobal(blob);
         }
     }
