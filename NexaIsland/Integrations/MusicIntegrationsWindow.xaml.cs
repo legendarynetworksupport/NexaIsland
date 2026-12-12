@@ -52,7 +52,7 @@ public partial class MusicIntegrationsWindow : Window
                 await RefreshSpotifyAsync();
                 _refreshTimer.Start();
             }
-            OverallStatus.Text = "Providers ready";
+            OverallStatus.Text = "Đã sẵn sàng";
         }
         catch (Exception ex)
         {
@@ -112,8 +112,8 @@ public partial class MusicIntegrationsWindow : Window
             if (_spotifyPlayback?.Track is { } track)
             {
                 SpotifyTrack.Text = track.Title;
-                SpotifyArtist.Text = track.Artist + (_spotifyPlayback.IsPlaying ? " · Playing" : " · Paused");
-                SpotifyStatus.Text = "Đã kết nối · Spotify active device";
+                SpotifyArtist.Text = track.Artist + (_spotifyPlayback.IsPlaying ? " · Đang phát" : " · Đã tạm dừng");
+                SpotifyStatus.Text = "Đã kết nối · thiết bị Spotify đang hoạt động";
             }
             else
             {
@@ -161,7 +161,7 @@ public partial class MusicIntegrationsWindow : Window
             _spotifyResults.Clear();
             var results = await _spotify.SearchTracksAsync(SpotifySearchBox.Text);
             foreach (var result in results) _spotifyResults.Add(result);
-            SpotifyStatus.Text = $"Tìm thấy {results.Count} kết quả Spotify.";
+            SpotifyStatus.Text = $"Có {results.Count} kết quả Spotify.";
         }
         catch (Exception ex) { SpotifyStatus.Text = "Spotify search: " + ex.Message; }
     }
@@ -214,7 +214,7 @@ public partial class MusicIntegrationsWindow : Window
             _youtubeResults.Clear();
             var results = await _youtube.SearchVideosAsync(YouTubeSearchBox.Text);
             foreach (var result in results) _youtubeResults.Add(result);
-            YouTubeStatus.Text = $"Tìm thấy {results.Count} video có thể nhúng.";
+            YouTubeStatus.Text = $"Có {results.Count} video có thể phát.";
         }
         catch (Exception ex) { YouTubeStatus.Text = "YouTube search: " + ex.Message; }
     }
@@ -225,7 +225,7 @@ public partial class MusicIntegrationsWindow : Window
         try
         {
             await YouTubePlayer.PlayVideoAsync(selected.Id);
-            YouTubeStatus.Text = "Đang mở player YouTube chính thức.";
+            YouTubeStatus.Text = "Đang mở trình phát YouTube chính thức.";
         }
         catch (Exception ex) { YouTubeStatus.Text = "Không thể mở player: " + ex.Message; }
     }
