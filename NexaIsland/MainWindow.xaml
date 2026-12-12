@@ -111,7 +111,7 @@
                     <RowDefinition Height="*" />
                     <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
-                <Border Grid.Row="1" Background="{StaticResource SurfaceSubtleBrush}"
+                <Border Grid.Row="1" Background="{StaticResource SurfaceBrush}"
                         BorderBrush="{StaticResource GlassEdgeBrush}" BorderThickness="1"
                         CornerRadius="17" Padding="7,5" Margin="0,0,0,0">
                     <Grid>
@@ -119,7 +119,7 @@
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
-                        <StackPanel x:Name="NavItems" Orientation="Horizontal" VerticalAlignment="Center">
+                        <StackPanel x:Name="NavItems" Orientation="Horizontal" VerticalAlignment="Center" HorizontalAlignment="Center" PreviewMouseWheel="Navigation_MouseWheel" ToolTip="Cuộn để chuyển trang · Alt + ← / → cũng dùng được">
                             <Button Style="{StaticResource NavigationButton}" Tag="Music" Click="Nav_Click" ToolTip="Nhạc" AutomationProperties.Name="Nhạc">
                                 <StackPanel Orientation="Horizontal">
                                     <Path Data="{StaticResource IconMusic}" Width="17" Height="17" Stretch="Uniform"
@@ -197,8 +197,8 @@
                                    Style="{StaticResource MutedText}" VerticalAlignment="Center" Margin="12,0,9,0"/>
                     </Grid>
                 </Border>
-                <Border Grid.Row="0" Background="{StaticResource SurfaceInsetBrush}"
-                        BorderBrush="{StaticResource SurfaceBorderBrush}" BorderThickness="1"
+                <Border Grid.Row="0" Background="{StaticResource PanelGlassGradient}"
+                        BorderBrush="{StaticResource GlassEdgeBrush}" BorderThickness="1"
                         CornerRadius="20" Padding="18" Margin="0,0,0,10">
                     <Grid>
                         <!-- Music -->
