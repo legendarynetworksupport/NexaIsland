@@ -1,6 +1,6 @@
 # Upgrade status against the supplied 1.0 specification
 
-This file distinguishes source changes from runtime verification. The 0.10.1 increment adds the Nexa Island identity and WPF UI refresh on top of 0.10.0 Core Audio controls; it is still an intermediate step toward 1.0.
+This file distinguishes source changes from runtime verification. The 0.10.2 increment adds security hardening and release provenance on top of the 0.10.1 monochrome identity/UI and 0.10.0 Core Audio controls; it is still an intermediate step toward 1.0.
 
 | Item | Status | What is present / what remains |
 |---|---|---|
@@ -21,6 +21,7 @@ This file distinguishes source changes from runtime verification. The 0.10.1 inc
 | B15 | Partially implemented | Schema marker, normalization, atomic replacement and `.bak` recovery; settings/data separation, debounce and migrations beyond schema 1 are missing. |
 | B16 | Partially implemented | LRC parser and fullscreen policy moved to Core; `MainWindow.xaml.cs` remains a large monolith and there is no full ViewModel/module architecture. |
 | B17 | Improved in source; Windows QA pending | Added a monochrome island/sun brand mark, wordmark, multi-resolution ICO, smoked-black translucent theme, fine white borders, outline navigation icons, selected-page styling and visible focus/pressed/disabled states. Complete vi/en localization, user-selectable theme/opacity settings, high-contrast review and hands-on accessibility QA remain. |
+| B18 | Improved in source; CI and publisher setup pending | Added NuGet audit warnings-as-errors, CodeQL C# analysis, weekly Dependabot updates, SHA-pinned Actions, tag-to-main release provenance guard, SHA256 manifests and GitHub attestations for tag releases. Local settings and lyrics responses have size/depth limits; File Shelf confirms a wider set of executable/script types. PR Dependency Review is pending until GitHub Dependency Graph is enabled in repository settings. Optional Authenticode SHA-256/RFC3161 signing is wired for trusted builds but requires the repository owner to configure a trusted CA PFX and password as protected Actions secrets. Chrome/Safe Browsing, Defender and SmartScreen reputation still require real-file review; signing is not a malware-clean guarantee. |
 | B18 | Partially implemented | Timed pill status and tray balloon fallback; notification queue, quiet hours and Windows toast backend are missing. |
 | B19 | Build/package CI verified; release validation remains | 0.9.1 separates portable ZIP and installer into independent Actions artifacts, each with its own SHA256 file. The release job reconstructs the standalone EXE from the verified ZIP and regenerates a combined manifest. Coverage reporting, signing and full tag-release QA remain. |
 | B20 | Partially implemented | Startup checkbox re-entry guard, `--startup`, DPI/display handling and `ShowInTaskbar=False`; explicit extended styles and focus-stealing QA remain. |
@@ -61,3 +62,12 @@ This file distinguishes source changes from runtime verification. The 0.10.1 inc
 ## Next work required before 1.0
 
 Continue with the original prompt's phases: finish extracting StateStore DTO validation/migration into Core tests; complete the Dynamic Island pill and accessibility; finish File Shelf shell icons and cancellable UNC resolution; complete settings, localization, global hotkeys and notifications; expand Focus trends and Water analytics; add coverage reporting; record CPU/RAM baselines; and validate actual installation/upgrade/uninstall and mixed-DPI behavior on Windows 10/11. The new brand and navigation treatment still needs visual review on real Windows DPI configurations. Do not tag this package as `v1.0.0`.
+
+
+## 0.10.2 security hardening (verification pending)
+
+- NuGet restore/build fails on known package advisories NU1901–NU1904. CodeQL C# analysis, NuGet auditing and scheduled Dependabot are configured. Pull-request Dependency Review awaits the repository Dependency Graph setting.
+- GitHub Actions references are pinned to immutable SHAs, job permissions are scoped, and only tags reachable from `main` can reach the release/provenance path.
+- The application bounds local settings and third-party lyrics response size/depth, limits lyrics candidates, and asks before opening a broader set of executable/script/shortcut extensions.
+- SHA-256 verification instructions and GitHub artifact-attestation verification are documented for tagged GitHub Releases.
+- Authenticode signing is optional and only becomes active when a trusted code-signing certificate is supplied through protected GitHub Actions secrets. There is no private key in source control. Until then, files remain unsigned.

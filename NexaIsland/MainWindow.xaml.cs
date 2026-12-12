@@ -16,6 +16,7 @@ using NexaIsland.Core.Water;
 using NexaIsland.Core.Lyrics;
 using NexaIsland.Core.Focus;
 using NexaIsland.Core.Tasks;
+using NexaIsland.Core.Security;
 using NexaIsland.Services;
 using WinForms = System.Windows.Forms;
 using DrawingIcon = System.Drawing.Icon;
@@ -1307,10 +1308,7 @@ public partial class MainWindow : Window
     {
         if (sender is not Button button || button.Tag is not string path) return;
 
-        var extension = Path.GetExtension(path.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar));
-        var executableExtensions = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
-            { ".exe", ".bat", ".cmd", ".ps1", ".vbs", ".js", ".msi", ".lnk", ".scr", ".com" };
-        if (executableExtensions.Contains(extension))
+        if (FileExecutionPolicy.RequiresConfirmation(path))
         {
             var answer = MessageBox.Show(
                 $"Bạn sắp mở một tệp có thể thực thi:\n\n{path}\n\nChỉ tiếp tục nếu bạn tin tưởng tệp này.",

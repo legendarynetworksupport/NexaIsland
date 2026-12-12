@@ -18,12 +18,14 @@ concurrency:
 jobs:
   core-tests:
     name: Core tests (cross-platform)
+    permissions:
+      contents: read
     runs-on: ubuntu-latest
     steps:
       - name: Checkout source
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Set up .NET 10 SDK
-        uses: actions/setup-dotnet@v6
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           dotnet-version: 10.0.x
       - name: Show selected SDK
@@ -33,13 +35,26 @@ jobs:
 
   windows-build:
     name: Build, smoke-test, and package Windows app
+    permissions:
+      contents: read
     needs: core-tests
     runs-on: windows-latest
     steps:
       - name: Checkout source
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: Verify tag commit is reachable from main
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: pwsh
+        run: |
+          git fetch --no-tags origin main
+          git merge-base --is-ancestor $env:GITHUB_SHA FETCH_HEAD
+          if ($LASTEXITCODE -ne 0) {
+            throw "Refusing to build/sign tag $env:GITHUB_REF_NAME because its commit is not reachable from main."
+          }
       - name: Set up .NET 10 SDK
-        uses: actions/setup-dotnet@v6
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           dotnet-version: 10.0.x
       - name: Show selected SDK
@@ -65,29 +80,119 @@ jobs:
       - name: Publish self-contained Windows x64 app
         shell: pwsh
         run: ./NexaIsland/build-windows.ps1 -Version '${{ steps.version.outputs.version }}' -InformationalVersion '${{ steps.version.outputs.informational }}'
+      - name: Sign published EXE when a publisher certificate is configured
+        if: ${{ github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')) }}
+        shell: pwsh
+        env:
+          WINDOWS_SIGNING_CERT_BASE64: ${{ secrets.WINDOWS_SIGNING_CERT_BASE64 }}
+          WINDOWS_SIGNING_CERT_PASSWORD: ${{ secrets.WINDOWS_SIGNING_CERT_PASSWORD }}
+        run: |
+          if ([string]::IsNullOrWhiteSpace($env:WINDOWS_SIGNING_CERT_BASE64) -or
+              [string]::IsNullOrWhiteSpace($env:WINDOWS_SIGNING_CERT_PASSWORD)) {
+            Write-Host 'Publisher certificate is not configured; EXE will be unsigned.'
+            exit 0
+          }
+          $certificatePath = Join-Path $env:RUNNER_TEMP 'nexa-signing.pfx'
+          $programFilesX86 = [Environment]::GetEnvironmentVariable('ProgramFiles(x86)')
+          if ([string]::IsNullOrWhiteSpace($programFilesX86)) { throw 'Program Files (x86) was not found.' }
+          $sdkTools = Join-Path $programFilesX86 'Windows Kits\10\bin'
+          $signtool = Get-ChildItem -Path $sdkTools -Filter signtool.exe -Recurse -ErrorAction Stop |
+            Where-Object { $_.FullName.EndsWith('\x64\signtool.exe', [StringComparison]::OrdinalIgnoreCase) } |
+            Sort-Object FullName -Descending |
+            Select-Object -First 1
+          if (-not $signtool) { throw 'Windows SDK SignTool was not found.' }
+          [IO.File]::WriteAllBytes($certificatePath, [Convert]::FromBase64String($env:WINDOWS_SIGNING_CERT_BASE64))
+          $exe = (Resolve-Path 'NexaIsland/publish/NexaIsland.exe').Path
+          & $signtool.FullName sign /fd SHA256 /f $certificatePath /p $env:WINDOWS_SIGNING_CERT_PASSWORD /tr http://timestamp.digicert.com /td SHA256 /d 'Nexa Island' $exe
+          if ($LASTEXITCODE -ne 0) { throw "SignTool failed to sign the app EXE (exit $LASTEXITCODE)." }
+          & $signtool.FullName verify /pa /v $exe
+          if ($LASTEXITCODE -ne 0) { throw "SignTool could not verify the app EXE (exit $LASTEXITCODE)." }
       - name: Verify formatting of new platform-independent files
         shell: pwsh
-        run: dotnet format whitespace NexaIsland.sln --verify-no-changes --no-restore --include NexaIsland.Core/Lyrics/LrcParser.cs NexaIsland.Core/Lyrics/LyricsDocument.cs NexaIsland.Core/Lyrics/PlainLyricsParser.cs NexaIsland.Core/Lyrics/LyricsMetadataNormalizer.cs NexaIsland.Core/Focus/FocusSessionState.cs NexaIsland.Core/Focus/FocusSessionRecord.cs NexaIsland.Core/Focus/FocusStatisticsService.cs NexaIsland.Core/Focus/FocusSessionClock.cs NexaIsland.Core/Tasks/QuickTaskEntryParser.cs NexaIsland.Core/Tasks/TaskRecurrenceScheduler.cs NexaIsland.Core/Tasks/TaskCollectionService.cs NexaIsland.Core/Water/WaterIntakeService.cs NexaIsland.Core/Water/WaterReminderPolicy.cs tests/NexaIsland.Core.Tests/WaterReminderPolicyTests.cs tests/NexaIsland.Core.Tests/PlainLyricsParserTests.cs tests/NexaIsland.Core.Tests/LyricsMetadataNormalizerTests.cs NexaIsland.Core/Models/IslandTask.cs NexaIsland.Core/Models/WaterEntry.cs tests/NexaIsland.Core.Tests/FocusSessionClockTests.cs tests/NexaIsland.Core.Tests/FocusStatisticsServiceTests.cs tests/NexaIsland.Core.Tests/QuickTaskEntryParserTests.cs tests/NexaIsland.Core.Tests/TaskRecurrenceSchedulerTests.cs tests/NexaIsland.Core.Tests/TaskCollectionServiceTests.cs tests/NexaIsland.Core.Tests/WaterIntakeServiceTests.cs tests/NexaIsland.Core.Tests/PersistenceCompatibilityTests.cs NexaIsland/Services/GlassBackdropService.cs NexaIsland/Services/MediaSessionService.cs NexaIsland/Services/LyricsService.cs NexaIsland/Services/AudioEndpointService.cs NexaIsland/Models/IslandState.cs NexaIsland/Services/StateStore.cs
-      - name: Smoke-test published EXE and single-instance behavior
+        run: dotnet format whitespace NexaIsland.sln --verify-no-changes --no-restore --include NexaIsland.Core/Lyrics/LrcParser.cs NexaIsland.Core/Lyrics/LyricsDocument.cs NexaIsland.Core/Lyrics/PlainLyricsParser.cs NexaIsland.Core/Lyrics/LyricsMetadataNormalizer.cs NexaIsland.Core/Focus/FocusSessionState.cs NexaIsland.Core/Focus/FocusSessionRecord.cs NexaIsland.Core/Focus/FocusStatisticsService.cs NexaIsland.Core/Focus/FocusSessionClock.cs NexaIsland.Core/Tasks/QuickTaskEntryParser.cs NexaIsland.Core/Tasks/TaskRecurrenceScheduler.cs NexaIsland.Core/Tasks/TaskCollectionService.cs NexaIsland.Core/Water/WaterIntakeService.cs NexaIsland.Core/Water/WaterReminderPolicy.cs tests/NexaIsland.Core.Tests/WaterReminderPolicyTests.cs tests/NexaIsland.Core.Tests/PlainLyricsParserTests.cs tests/NexaIsland.Core.Tests/LyricsMetadataNormalizerTests.cs NexaIsland.Core/Models/IslandTask.cs NexaIsland.Core/Models/WaterEntry.cs tests/NexaIsland.Core.Tests/FocusSessionClockTests.cs tests/NexaIsland.Core.Tests/FocusStatisticsServiceTests.cs tests/NexaIsland.Core.Tests/QuickTaskEntryParserTests.cs tests/NexaIsland.Core.Tests/TaskRecurrenceSchedulerTests.cs tests/NexaIsland.Core.Tests/TaskCollectionServiceTests.cs tests/NexaIsland.Core.Tests/WaterIntakeServiceTests.cs tests/NexaIsland.Core.Tests/PersistenceCompatibilityTests.cs NexaIsland/Services/GlassBackdropService.cs NexaIsland/Services/MediaSessionService.cs NexaIsland/Services/LyricsService.cs NexaIsland/Services/AudioEndpointService.cs NexaIsland/Models/IslandState.cs NexaIsland/Services/StateStore.cs NexaIsland.Core/Security/FileExecutionPolicy.cs tests/NexaIsland.Core.Tests/FileExecutionPolicyTests.cs
+      - name: Smoke-test interactive launch and single-instance behavior
         shell: pwsh
         run: |
+          Add-Type -TypeDefinition @'
+          using System;
+          using System.Runtime.InteropServices;
+          public static class NexaWindowProbe
+          {
+              public delegate bool EnumWindowsProc(IntPtr hWnd, IntPtr lParam);
+
+              [DllImport("user32.dll")]
+              private static extern bool EnumWindows(EnumWindowsProc callback, IntPtr lParam);
+
+              [DllImport("user32.dll")]
+              private static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint processId);
+
+              [DllImport("user32.dll", EntryPoint = "IsWindowVisible")]
+              private static extern bool IsWindowVisibleNative(IntPtr hWnd);
+
+              public static bool IsWindowVisible(IntPtr hWnd) => IsWindowVisibleNative(hWnd);
+
+              public static IntPtr FindVisibleWindow(int targetProcessId)
+              {
+                  IntPtr found = IntPtr.Zero;
+                  EnumWindows((hWnd, lParam) =>
+                  {
+                      GetWindowThreadProcessId(hWnd, out uint processId);
+                      if (processId == (uint)targetProcessId && IsWindowVisibleNative(hWnd))
+                      {
+                          found = hWnd;
+                          return false;
+                      }
+                      return true;
+                  }, IntPtr.Zero);
+                  return found;
+              }
+          }
+          '@
+
           $exe = (Resolve-Path 'NexaIsland/publish/NexaIsland.exe').Path
-          $first = Start-Process -FilePath $exe -ArgumentList '--startup' -PassThru -WindowStyle Hidden
-          Start-Sleep -Seconds 5
-          $first.Refresh()
-          if ($first.HasExited) {
-            throw "NexaIsland.exe exited during startup smoke test (exit code $($first.ExitCode))."
+          $first = $null
+          $second = $null
+          try {
+            # Launch exactly as a user does when double-clicking the EXE (no --startup flag).
+            $first = Start-Process -FilePath $exe -PassThru
+            $visible = $false
+            for ($attempt = 0; $attempt -lt 30; $attempt++) {
+              Start-Sleep -Milliseconds 500
+              $first.Refresh()
+              if ($first.HasExited) {
+                throw "NexaIsland.exe exited during interactive startup (exit code $($first.ExitCode))."
+              }
+              $handle = [NexaWindowProbe]::FindVisibleWindow($first.Id)
+              if ($handle -ne [IntPtr]::Zero -and [NexaWindowProbe]::IsWindowVisible($handle)) {
+                $visible = $true
+                break
+              }
+            }
+            if (-not $visible) {
+              throw 'NexaIsland.exe stayed alive but did not create a visible main window within 15 seconds.'
+            }
+
+            $second = Start-Process -FilePath $exe -PassThru
+            Start-Sleep -Seconds 2
+            $second.Refresh()
+            if (-not $second.HasExited) {
+              throw 'A second NexaIsland process stayed alive; single-instance check failed.'
+            }
+
+            $first.Refresh()
+            $handle = [NexaWindowProbe]::FindVisibleWindow($first.Id)
+            if ($first.HasExited -or $handle -eq [IntPtr]::Zero -or -not [NexaWindowProbe]::IsWindowVisible($handle)) {
+              throw 'The primary NexaIsland window disappeared after a second launch.'
+            }
           }
-          $second = Start-Process -FilePath $exe -ArgumentList '--startup' -PassThru -WindowStyle Hidden
-          Start-Sleep -Seconds 2
-          $second.Refresh()
-          if (-not $second.HasExited) {
-            Stop-Process -Id $second.Id -Force -ErrorAction SilentlyContinue
-            throw 'A second NexaIsland process stayed alive; single-instance check failed.'
+          finally {
+            if ($second -and -not $second.HasExited) {
+              Stop-Process -Id $second.Id -Force -ErrorAction SilentlyContinue
+            }
+            if ($first -and -not $first.HasExited) {
+              Stop-Process -Id $first.Id -Force -ErrorAction SilentlyContinue
+            }
           }
-          $first.Refresh()
-          if ($first.HasExited) { throw 'The primary NexaIsland process exited after the second launch.' }
-          Stop-Process -Id $first.Id -Force
       - name: Install Inno Setup
         shell: pwsh
         run: choco install innosetup --no-progress --yes
@@ -101,6 +206,35 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "Inno Setup exited with code $LASTEXITCODE." }
           $setup = "dist/installer/NexaIsland-Setup-${{ steps.version.outputs.version }}.exe"
           if (-not (Test-Path $setup)) { throw "Expected installer was not created: $setup" }
+      - name: Sign installer and remove signing certificate when configured
+        if: ${{ github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')) }}
+        shell: pwsh
+        env:
+          WINDOWS_SIGNING_CERT_PASSWORD: ${{ secrets.WINDOWS_SIGNING_CERT_PASSWORD }}
+        run: |
+          $certificatePath = Join-Path $env:RUNNER_TEMP 'nexa-signing.pfx'
+          try {
+            if ([string]::IsNullOrWhiteSpace($env:WINDOWS_SIGNING_CERT_PASSWORD) -or -not (Test-Path $certificatePath)) {
+              Write-Host 'Publisher certificate is not configured; installer will be unsigned.'
+              exit 0
+            }
+            $programFilesX86 = [Environment]::GetEnvironmentVariable('ProgramFiles(x86)')
+          if ([string]::IsNullOrWhiteSpace($programFilesX86)) { throw 'Program Files (x86) was not found.' }
+          $sdkTools = Join-Path $programFilesX86 'Windows Kits\10\bin'
+            $signtool = Get-ChildItem -Path $sdkTools -Filter signtool.exe -Recurse -ErrorAction Stop |
+              Where-Object { $_.FullName.EndsWith('\x64\signtool.exe', [StringComparison]::OrdinalIgnoreCase) } |
+              Sort-Object FullName -Descending |
+              Select-Object -First 1
+            if (-not $signtool) { throw 'Windows SDK SignTool was not found.' }
+            $setup = (Resolve-Path 'dist/installer/NexaIsland-Setup-${{ steps.version.outputs.version }}.exe').Path
+            & $signtool.FullName sign /fd SHA256 /f $certificatePath /p $env:WINDOWS_SIGNING_CERT_PASSWORD /tr http://timestamp.digicert.com /td SHA256 /d 'Nexa Island Setup' $setup
+            if ($LASTEXITCODE -ne 0) { throw "SignTool failed to sign the installer (exit $LASTEXITCODE)." }
+            & $signtool.FullName verify /pa /v $setup
+            if ($LASTEXITCODE -ne 0) { throw "SignTool could not verify the installer (exit $LASTEXITCODE)." }
+          }
+          finally {
+            Remove-Item $certificatePath -Force -ErrorAction SilentlyContinue
+          }
       - name: Assemble portable package and checksums
         shell: pwsh
         run: |
@@ -150,14 +284,14 @@ jobs:
           $installerMb = [math]::Round((Get-Item $setup).Length / 1MB, 2)
           Write-Host "Package sizes: self-contained EXE=$exeMb MB; portable ZIP=$portableMb MB; installer=$installerMb MB."
       - name: Upload portable artifact
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: NexaIsland-portable-win-x64
           path: dist/artifacts/portable/*
           if-no-files-found: error
           retention-days: 14
       - name: Upload installer artifact
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: NexaIsland-installer-win-x64
           path: dist/artifacts/installer/*
@@ -171,14 +305,29 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      id-token: write
+      attestations: write
     steps:
+      - name: Checkout source history for release provenance check
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Require release tag to point to a commit on main
+        shell: bash
+        run: |
+          git fetch --no-tags origin main
+          if ! git merge-base --is-ancestor "$GITHUB_SHA" FETCH_HEAD; then
+            echo "::error::Refusing to publish a release from a commit that is not reachable from main."
+            exit 1
+          fi
       - name: Download portable package
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: NexaIsland-portable-win-x64
           path: dist/download-portable
       - name: Download installer package
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: NexaIsland-installer-win-x64
           path: dist/download-installer
@@ -198,8 +347,12 @@ jobs:
 
           cp dist/download-installer/SHA256SUMS-release.txt dist/release/SHA256SUMS.txt
           (cd dist/release && sha256sum -c SHA256SUMS.txt)
+      - name: Generate signed build provenance for release assets
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4
+        with:
+          subject-path: 'dist/release/*'
       - name: Create GitHub Release
-        uses: softprops/action-gh-release@v3
+        uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3.0.5
         with:
           generate_release_notes: true
           files: |

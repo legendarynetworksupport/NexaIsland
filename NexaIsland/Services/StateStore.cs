@@ -10,7 +10,9 @@ namespace NexaIsland.Services;
 
 public sealed class StateStore
 {
-    private const int CurrentSchemaVersion = 1;
+    private const int CurrentSchemaVersion = 2;
+    private const int MaximumSettingsFileBytes = 2 * 1024 * 1024;
+    private const int MaximumWaterEntries = 10_000;
     private readonly string _directory = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "NexaIsland");
     private readonly string _file;
@@ -18,7 +20,8 @@ public sealed class StateStore
     private readonly JsonSerializerOptions _options = new()
     {
         WriteIndented = true,
-        DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull
+        DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
+        MaxDepth = 24
     };
 
     public StateStore()
@@ -54,6 +57,12 @@ public sealed class StateStore
             try { File.Copy(_backupFile, _file, overwrite: true); }
             catch (Exception ex) { CrashLogger.Write("Storage", ex, "Could not restore the backup to settings.json."); }
         }
+        // Schema 2 changes the first-run fullscreen behavior. Schema 1 wrote
+        // HideInFullscreen=true even when the user had never enabled the option,
+        // which could hide the island immediately on some Windows notification states.
+        if (state.SchemaVersion < 2)
+            state.HideInFullscreen = false;
+
         Normalize(state);
         if (state.SchemaVersion < CurrentSchemaVersion)
         {
@@ -77,6 +86,9 @@ public sealed class StateStore
         try
         {
             var json = JsonSerializer.Serialize(state, _options);
+            if (System.Text.Encoding.UTF8.GetByteCount(json) > MaximumSettingsFileBytes)
+                throw new InvalidDataException("The settings would exceed the 2 MiB storage safety limit. Remove old history or unused File Shelf pins before saving.");
+
             using (var stream = new FileStream(temporaryFile, FileMode.Create, FileAccess.Write, FileShare.None))
             using (var writer = new StreamWriter(stream))
             {
@@ -110,9 +122,12 @@ public sealed class StateStore
         try
         {
             using var stream = File.OpenRead(path);
+            if (stream.Length > MaximumSettingsFileBytes)
+                throw new InvalidDataException("The settings file exceeded the 2 MiB safety limit.");
+
             return JsonSerializer.Deserialize<IslandState>(stream, _options);
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException or NotSupportedException)
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException or NotSupportedException or InvalidDataException)
         {
             error = ex;
             return null;
@@ -124,7 +139,13 @@ public sealed class StateStore
         state.WaterEntries ??= [];
         state.Tasks ??= [];
         state.ShelfFiles ??= [];
-        state.PreferredMonitorDeviceName ??= "";
+        state.PreferredMonitorDeviceName = string.IsNullOrWhiteSpace(state.PreferredMonitorDeviceName)
+            ? ""
+            : state.PreferredMonitorDeviceName.Trim()[..Math.Min(state.PreferredMonitorDeviceName.Trim().Length, 256)];
+        state.LastPage = state.LastPage is "Music" or "Lyrics" or "Focus" or "Water" or "Tasks" or "Shelf" or "System" or "Settings"
+            ? state.LastPage
+            : "Music";
+        state.GlassStyle = state.GlassStyle is "Acrylic" or "Mica" or "None" ? state.GlassStyle : "Acrylic";
         state.FocusSession ??= new FocusSessionState();
         state.FocusHistory = FocusStatisticsService.Normalize(state.FocusHistory, DateTimeOffset.UtcNow);
         state.FocusSession.CompletedFocusSessions = Math.Max(0, state.FocusSession.CompletedFocusSessions);
@@ -135,9 +156,11 @@ public sealed class StateStore
         state.WaterReminderIntervalMinutes = WaterReminderPolicy.NormalizeIntervalMinutes(state.WaterReminderIntervalMinutes);
         state.FocusMinutes = Math.Clamp(state.FocusMinutes, 1, 180);
         state.BreakMinutes = Math.Clamp(state.BreakMinutes, 1, 180);
-        state.ShelfFiles = state.ShelfFiles.Where(path => !string.IsNullOrWhiteSpace(path))
+        state.ShelfFiles = state.ShelfFiles.Where(path => !string.IsNullOrWhiteSpace(path) && path.Length <= 32767)
             .Distinct(StringComparer.OrdinalIgnoreCase).Take(50).ToList();
-        state.WaterEntries = WaterIntakeService.Normalize(state.WaterEntries);
+        state.WaterEntries = WaterIntakeService.Normalize(state.WaterEntries)
+            .TakeLast(MaximumWaterEntries)
+            .ToList();
         state.Tasks = TaskCollectionService.Normalize(state.Tasks);
     }
 
@@ -147,8 +170,10 @@ public sealed class StateStore
         {
             if (File.Exists(_file))
             {
-                var corruptPath = _file + ".corrupt-" + DateTime.Now.ToString("yyyyMMddHHmmssfff");
-                File.Copy(_file, corruptPath, overwrite: false);
+                var corruptPath = _file + ".corrupt-" + DateTime.Now.ToString("yyyyMMddHHmmssfff") + "-" + Guid.NewGuid().ToString("N");
+                // Rename instead of copying: a corrupt/oversized local file must not cause
+                // the recovery path to duplicate gigabytes of untrusted input.
+                File.Move(_file, corruptPath, overwrite: false);
             }
         }
         catch (Exception ex)

@@ -6,7 +6,7 @@ public sealed class IslandState
 {
     public int SchemaVersion { get; set; }
     public bool StartWithWindows { get; set; }
-    public bool HideInFullscreen { get; set; } = true;
+    public bool HideInFullscreen { get; set; } = false;
     public string LastPage { get; set; } = "Music";
     public string GlassStyle { get; set; } = "Acrylic";
     public string PreferredMonitorDeviceName { get; set; } = "";

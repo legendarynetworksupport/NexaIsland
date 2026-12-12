@@ -19,38 +19,55 @@ public partial class App : System.Windows.Application
         base.OnStartup(e);
         RegisterExceptionHandlers();
 
-        // Create the activation event before acquiring the mutex. This closes the small
-        // race where a second launch could observe the mutex before the primary event existed.
-        _activationEvent = new EventWaitHandle(false, EventResetMode.AutoReset, ActivationEventName);
-        var ownsMutex = false;
-        _instanceMutex = new Mutex(initiallyOwned: true, name: MutexName, createdNew: out ownsMutex);
-        if (!ownsMutex)
+        try
         {
-            try { _activationEvent.Set(); }
-            catch (ObjectDisposedException ex) { Services.CrashLogger.Write("SingleInstance", ex, "Activation event was closed before it could be signalled."); }
-            _activationEvent.Dispose();
-            _activationEvent = null;
-            _instanceMutex.Dispose();
-            _instanceMutex = null;
-            Shutdown();
-            return;
+            // Create the activation event before acquiring the mutex. This closes the small
+            // race where a second launch could observe the mutex before the primary event existed.
+            _activationEvent = new EventWaitHandle(false, EventResetMode.AutoReset, ActivationEventName);
+            var ownsMutex = false;
+            _instanceMutex = new Mutex(initiallyOwned: true, name: MutexName, createdNew: out ownsMutex);
+            if (!ownsMutex)
+            {
+                try { _activationEvent.Set(); }
+                catch (ObjectDisposedException ex) { Services.CrashLogger.Write("SingleInstance", ex, "Activation event was closed before it could be signalled."); }
+                _activationEvent.Dispose();
+                _activationEvent = null;
+                _instanceMutex.Dispose();
+                _instanceMutex = null;
+                Shutdown();
+                return;
+            }
+
+            var startAtLogin = e.Args.Any(arg => string.Equals(arg, "--startup", StringComparison.OrdinalIgnoreCase));
+            var window = new MainWindow
+            {
+                StartHidden = startAtLogin,
+                ShowActivated = !startAtLogin,
+                Opacity = startAtLogin ? 0 : 1
+            };
+            MainWindow = window;
+
+            // A normal interactive launch must leave a visible island after WPF has rendered.
+            // Login startup intentionally stays hidden to avoid interrupting the desktop.
+            if (!startAtLogin)
+                window.ContentRendered += (_, _) => window.ShowFromActivation();
+
+            window.Show();
+            if (!startAtLogin)
+                window.Activate();
+
+            // Start listening after the first window has entered the WPF visual tree. The
+            // auto-reset event preserves a signal received during this short startup window.
+            _activationCancellation = new CancellationTokenSource();
+            var activationToken = _activationCancellation.Token;
+            _ = Task.Run(() => WaitForActivationAsync(activationToken));
         }
-
-        var startAtLogin = e.Args.Any(arg => string.Equals(arg, "--startup", StringComparison.OrdinalIgnoreCase));
-        var window = new MainWindow
+        catch (Exception ex)
         {
-            StartHidden = startAtLogin,
-            ShowActivated = !startAtLogin,
-            Opacity = startAtLogin ? 0 : 1
-        };
-        MainWindow = window;
-        window.Show();
-
-        // Start listening after the first window has entered the WPF visual tree. The
-        // auto-reset event preserves a signal received during this short startup window.
-        _activationCancellation = new CancellationTokenSource();
-        var activationToken = _activationCancellation.Token;
-        _ = Task.Run(() => WaitForActivationAsync(activationToken));
+            Services.CrashLogger.Write("Startup", ex, "Nexa Island could not create its main window.");
+            ShowFatalErrorOnce();
+            Shutdown(-1);
+        }
     }
 
     private void RegisterExceptionHandlers()
@@ -61,7 +78,7 @@ public partial class App : System.Windows.Application
             if (MainWindow is MainWindow window) window.PrepareForShutdown();
             args.Handled = true;
             ShowFatalErrorOnce();
-            Dispatcher.BeginInvoke(new Action(Shutdown));
+            Dispatcher.BeginInvoke(new Action(() => Shutdown(-1)));
         };
 
         AppDomain.CurrentDomain.UnhandledException += (_, args) =>
@@ -110,7 +127,7 @@ public partial class App : System.Windows.Application
             return;
 
         MessageBox.Show(
-            "Nexa Island gặp lỗi nghiêm trọng và sẽ đóng để tránh tiếp tục chạy ở trạng thái không an toàn. Chi tiết được lưu tại LocalAppData\\NexaIsland\\logs.",
+            $"Nexa Island gặp lỗi nghiêm trọng và sẽ đóng để tránh tiếp tục chạy ở trạng thái không an toàn. Chi tiết được lưu tại:\n{Services.CrashLogger.CurrentLogPath}",
             "Nexa Island", MessageBoxButton.OK, MessageBoxImage.Error);
     }
 

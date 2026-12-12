@@ -142,3 +142,14 @@ The supplied upgrade specification's Phases 1–9 are not complete. Highest prio
 - Replaced the warm accent palette with semantic grayscale tokens. Windows 11 Acrylic/Mica remains preferred where DWM accepts it; unsupported systems receive a smoked-black fallback rather than an unverified claim of native blur.
 - Regenerated `Assets/nexa.ico` as a valid Windows icon resource with explicit 16, 32 and 48 px DIB image entries. The same file remains the source for the executable, tray and installer.
 - Kept all app surfaces token-driven; no new runtime dependency, data field, recurring timer or blur animation was introduced.
+
+
+## 2026-12-07 — Security baseline and release provenance
+
+- Enabled NuGet vulnerability auditing for all dependency scopes and treats NuGet advisories NU1901–NU1904 (low through critical) as errors during restore/build.
+- Added CodeQL C# analysis, NuGet vulnerability reporting and weekly Dependabot updates for NuGet and GitHub Actions. Pull-request Dependency Review is deferred until the repository's Dependency Graph setting is enabled.
+- Pinned workflow actions to reviewed immutable commit SHAs; reduced job permissions to the minimum required.
+- Added explicit size/depth/count limits to remote LRCLIB responses and local settings JSON; rejects oversized metadata and bounds search candidates. Expanded File Shelf's executable/script/shortcut confirmation list.
+- Release builds now require their tag commit to be reachable from `main`, publish SHA-256 manifests, and create GitHub artifact attestations for release assets. These attestations show build provenance; they are not a malware scan or a guarantee that a file is safe.
+- Added optional SHA-256 Authenticode signing with RFC 3161 timestamping for trusted main/tag builds. No signing private key/certificate was committed. Real signing and the corresponding SmartScreen/reputation improvement remain dependent on the repository owner provisioning a trusted CA certificate in protected GitHub Actions secrets.
+- No elevation, telemetry, app-data upload, runtime dependency or settings schema change was introduced.
