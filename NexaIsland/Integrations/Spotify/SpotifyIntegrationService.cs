@@ -4,6 +4,7 @@ using System.Net.Sockets;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using System.Globalization;
 using NexaIsland.Integrations.Common;
 
 namespace NexaIsland.Integrations.Spotify;
@@ -124,6 +125,53 @@ public sealed class SpotifyIntegrationService : IMusicProvider, IDisposable
         var playing = root.TryGetProperty("is_playing", out var isPlaying) && isPlaying.ValueKind == JsonValueKind.True;
         var track = new MusicTrack("spotify", title, artist, album, artwork, web, duration, playing);
         return new MusicPlaybackState(Kind, track, position, playing);
+    }
+
+    public async Task<IReadOnlyList<MusicSearchResult>> SearchTracksAsync(
+        string query, int limit = 10, CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(query);
+        query = query.Trim();
+        if (query.Length > 200) throw new ArgumentOutOfRangeException(nameof(query));
+        limit = Math.Clamp(limit, 1, 10);
+        var path = "search?type=track&limit=" + limit.ToString(CultureInfo.InvariantCulture) +
+                   "&q=" + Uri.EscapeDataString(query);
+        using var response = await SendApiAsync(HttpMethod.Get, path, null, cancellationToken).ConfigureAwait(false);
+        await EnsureSuccessAsync(response, cancellationToken).ConfigureAwait(false);
+        await using var stream = await response.Content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false);
+        using var json = await JsonDocument.ParseAsync(stream, new JsonDocumentOptions { MaxDepth = 24 }, cancellationToken).ConfigureAwait(false);
+        var results = new List<MusicSearchResult>();
+        if (!json.RootElement.TryGetProperty("tracks", out var tracks) ||
+            !tracks.TryGetProperty("items", out var items) || items.ValueKind != JsonValueKind.Array)
+            return results;
+
+        foreach (var item in items.EnumerateArray())
+        {
+            var id = GetString(item, "id");
+            var title = GetString(item, "name");
+            if (id.Length == 0 || title.Length == 0) continue;
+            var artist = item.TryGetProperty("artists", out var artists) && artists.ValueKind == JsonValueKind.Array
+                ? string.Join(", ", artists.EnumerateArray().Select(a => GetString(a, "name")).Where(x => x.Length > 0))
+                : "";
+            Uri? artwork = null;
+            if (item.TryGetProperty("album", out var album) && album.TryGetProperty("images", out var images) &&
+                images.ValueKind == JsonValueKind.Array && images.GetArrayLength() > 0)
+                Uri.TryCreate(GetString(images[0], "url"), UriKind.Absolute, out artwork);
+            Uri? web = null;
+            if (item.TryGetProperty("external_urls", out var external))
+                Uri.TryCreate(GetString(external, "spotify"), UriKind.Absolute, out web);
+            results.Add(new MusicSearchResult(id, title, artist, artwork, web ?? new Uri("https://open.spotify.com/track/" + id)));
+        }
+        return results;
+    }
+
+    public async Task SeekAsync(TimeSpan position, CancellationToken cancellationToken = default)
+    {
+        var milliseconds = Math.Clamp((long)position.TotalMilliseconds, 0, 86_400_000);
+        using var response = await SendApiAsync(HttpMethod.Put,
+            "me/player/seek?position_ms=" + milliseconds.ToString(CultureInfo.InvariantCulture),
+            null, cancellationToken).ConfigureAwait(false);
+        await EnsureSuccessAsync(response, cancellationToken).ConfigureAwait(false);
     }
 
     public Task PauseAsync(CancellationToken cancellationToken = default) => SendCommandAsync(HttpMethod.Put, "me/player/pause", cancellationToken);
@@ -252,9 +300,9 @@ public sealed class SpotifyIntegrationService : IMusicProvider, IDisposable
         if (response.IsSuccessStatusCode) return;
         var status = (int)response.StatusCode;
         var retry = response.Headers.RetryAfter?.Delta;
-        var detail = await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
+        var retryAfter = response.Headers.RetryAfter?.Delta;\n        var detail = await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
         if (detail.Length > 1024) detail = detail[..1024];
-        throw new HttpRequestException($"Spotify API returned HTTP {status}. {detail}", null, response.StatusCode);
+        var retryHint = status == 429 && retryAfter is not null ? $" Retry after {Math.Ceiling(retryAfter.Value.TotalSeconds)} seconds." : "";\n        throw new HttpRequestException($"Spotify API returned HTTP {status}.{retryHint} {detail}", null, response.StatusCode);
     }
 
     public void Dispose()
