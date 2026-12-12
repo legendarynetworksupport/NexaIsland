@@ -32,6 +32,8 @@ Remaining work includes unifying playback controls across providers, playlist/li
 
 ### Spotify
 
+**Public build default:** Direct Spotify Web API integration is compile-time disabled unless the owner explicitly builds with `-EnableSpotifyBusinessIntegration` after Business access approval. In the default public binary, the OAuth/API service source is excluded from compilation and the Spotify API panel is replaced with an explanation. Spotify desktop/browser playback remains supported through Windows Media Session when the app/browser exposes a session.
+
 Spotify's current access-tier rules distinguish Personal from Business. Personal is intended for non-commercial personal projects, has an owner + up to five allowlisted users, and requires Premium for the app owner. A public product offered to all users requires Business access, business verification, and Spotify approval. Do not ship a public Spotify connection until that approval is granted. The API tier can also restrict endpoint availability; handle 403/429 responses and never assume every account can control playback.
 
 - Register the loopback redirect URI exactly as `http://127.0.0.1:43821/callback`.
