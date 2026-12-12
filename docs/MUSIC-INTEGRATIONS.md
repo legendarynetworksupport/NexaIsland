@@ -4,6 +4,16 @@ This document records the first implementation slice for the public, hybrid Spot
 
 ## Implemented in this branch
 
+### One-step browser music overlay
+
+- NexaIsland's existing top-center island now acts as a compact now-playing notch. When a supported browser or app starts media, the title and artist appear automatically in the small bar.
+- Play/pause, previous and next controls live in that same bar. A very thin progress line advances while media is playing.
+- Hover the island to open the existing workspace; move away to collapse it. The expanded Music page remains available for seek and lyrics.
+- Basic browser playback requires no Spotify sign-in, YouTube API key or Music Center setup: simply play a supported website in Chrome, Edge or another browser that exposes a Windows media session.
+- Windows Media Session selection now falls back to another currently playing session if Windows' current session is paused.
+
+### Provider integrations
+
 - Provider-neutral music records and an `IMusicProvider` contract.
 - Spotify desktop OAuth using Authorization Code + PKCE, a loopback callback, a random `state` check, token refresh, and playback read / pause / resume / next / previous.
 - Spotify refresh/access tokens stored as a Windows generic credential for the current Windows user; no Spotify Client Secret is accepted or embedded.
