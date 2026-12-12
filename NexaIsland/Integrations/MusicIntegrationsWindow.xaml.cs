@@ -259,6 +259,11 @@ public partial class MusicIntegrationsWindow : Window
             : $"{media.Title} — {media.Artist}\nNguồn: {media.Source}\nTrạng thái: {(media.IsPlaying ? "Đang phát" : "Tạm dừng")}";
     }
 
+    private void Window_Deactivated(object? sender, EventArgs e)
+    {
+        YouTubePlayer.StopPlayback();
+    }
+
     private void Window_StateChanged(object? sender, EventArgs e)
     {
         if (WindowState == WindowState.Minimized)
