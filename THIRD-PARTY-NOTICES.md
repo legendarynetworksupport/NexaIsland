@@ -27,6 +27,8 @@ This inventory is based on the current project files. It is not an exhaustive SB
 
 ## External services and names
 
+- Spotify Web API/OAuth service source is excluded from the default public binary by the `EnableSpotifyBusinessIntegration=false` build property. If Business access is later approved and the feature is enabled, re-evaluate the Spotify platform terms and any additional distribution obligations for that exact release.
+
 - Spotify Web API / Spotify desktop app: accessed only through official OAuth/API or Windows Media Session. Spotify retains ownership of its marks and content. Public Web API integration is gated on Business access approval.
 - YouTube Data API / embedded player: accessed only through official APIs. YouTube retains ownership of its marks and audiovisual content. The player remains visible with YouTube controls, branding and ads.
 - LRCLIB: external lyrics lookup. Lyrics remain subject to the rights of their respective authors and publishers.
