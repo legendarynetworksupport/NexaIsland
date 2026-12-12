@@ -300,10 +300,9 @@ public sealed class MediaSessionService : IMusicProvider, IDisposable
 
         // Playback position is extrapolated by CurrentPosition and the visible-page
         // timer. Position-only updates do not need another WPF layout/dispatcher pass.
-        var artworkUnchanged =
-            previous.ThumbnailBytes is null && snapshot.ThumbnailBytes is null ||
-            previous.ThumbnailBytes is not null && snapshot.ThumbnailBytes is not null &&
-            previous.ThumbnailBytes.AsSpan().SequenceEqual(snapshot.ThumbnailBytes);
+        // The service retains the same cached byte-array instance until the track changes.
+        // Reference identity avoids comparing up to 4 MiB of artwork on each media event.
+        var artworkUnchanged = ReferenceEquals(previous.ThumbnailBytes, snapshot.ThumbnailBytes);
 
         if (previous.Title == snapshot.Title &&
             previous.Artist == snapshot.Artist &&
