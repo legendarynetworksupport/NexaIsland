@@ -61,7 +61,7 @@ This file distinguishes source changes from runtime verification. The 0.10.2 inc
 
 ## Next work required before 1.0
 
-Continue with the original prompt's phases: finish extracting StateStore DTO validation/migration into Core tests; complete the Dynamic Island pill and accessibility; finish File Shelf shell icons and cancellable UNC resolution; complete settings, localization, global hotkeys and notifications; expand Focus trends and Water analytics; add coverage reporting; record CPU/RAM baselines; and validate actual installation/upgrade/uninstall and mixed-DPI behavior on Windows 10/11. The new brand and navigation treatment still needs visual review on real Windows DPI configurations. Do not tag this package as `v1.0.0`.
+Continue with the original prompt's phases: finish extracting StateStore DTO validation/migration into Core tests; complete the floating notch shell and accessibility; finish File Shelf shell icons and cancellable UNC resolution; complete settings, localization, global hotkeys and notifications; expand Focus trends and Water analytics; add coverage reporting; record CPU/RAM baselines; and validate actual installation/upgrade/uninstall and mixed-DPI behavior on Windows 10/11. The updated Nexa brand, vertical left rail and artwork-led media page still need visual review on real Windows DPI configurations. The rights and licensing checklist in docs/RIGHTS-AND-RELEASE-CHECKLIST.md is an additional 1.0.0 gate. Do not tag this package as `v1.0.0`.
 
 
 ## 0.10.2 security hardening (verification pending)
