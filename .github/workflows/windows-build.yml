@@ -110,26 +110,63 @@ jobs:
       - name: Verify formatting of new platform-independent files
         shell: pwsh
         run: dotnet format whitespace NexaIsland.sln --verify-no-changes --no-restore --include NexaIsland.Core/Lyrics/LrcParser.cs NexaIsland.Core/Lyrics/LyricsDocument.cs NexaIsland.Core/Lyrics/PlainLyricsParser.cs NexaIsland.Core/Lyrics/LyricsMetadataNormalizer.cs NexaIsland.Core/Focus/FocusSessionState.cs NexaIsland.Core/Focus/FocusSessionRecord.cs NexaIsland.Core/Focus/FocusStatisticsService.cs NexaIsland.Core/Focus/FocusSessionClock.cs NexaIsland.Core/Tasks/QuickTaskEntryParser.cs NexaIsland.Core/Tasks/TaskRecurrenceScheduler.cs NexaIsland.Core/Tasks/TaskCollectionService.cs NexaIsland.Core/Water/WaterIntakeService.cs NexaIsland.Core/Water/WaterReminderPolicy.cs tests/NexaIsland.Core.Tests/WaterReminderPolicyTests.cs tests/NexaIsland.Core.Tests/PlainLyricsParserTests.cs tests/NexaIsland.Core.Tests/LyricsMetadataNormalizerTests.cs NexaIsland.Core/Models/IslandTask.cs NexaIsland.Core/Models/WaterEntry.cs tests/NexaIsland.Core.Tests/FocusSessionClockTests.cs tests/NexaIsland.Core.Tests/FocusStatisticsServiceTests.cs tests/NexaIsland.Core.Tests/QuickTaskEntryParserTests.cs tests/NexaIsland.Core.Tests/TaskRecurrenceSchedulerTests.cs tests/NexaIsland.Core.Tests/TaskCollectionServiceTests.cs tests/NexaIsland.Core.Tests/WaterIntakeServiceTests.cs tests/NexaIsland.Core.Tests/PersistenceCompatibilityTests.cs NexaIsland/Services/GlassBackdropService.cs NexaIsland/Services/MediaSessionService.cs NexaIsland/Services/LyricsService.cs NexaIsland/Services/AudioEndpointService.cs NexaIsland/Models/IslandState.cs NexaIsland/Services/StateStore.cs NexaIsland.Core/Security/FileExecutionPolicy.cs tests/NexaIsland.Core.Tests/FileExecutionPolicyTests.cs
-      - name: Smoke-test published EXE and single-instance behavior
+      - name: Smoke-test interactive launch and single-instance behavior
         shell: pwsh
         run: |
+          Add-Type -TypeDefinition @'
+          using System;
+          using System.Runtime.InteropServices;
+          public static class NexaWindowProbe
+          {
+              [DllImport("user32.dll")]
+              public static extern bool IsWindowVisible(IntPtr hWnd);
+          }
+          '@
+
           $exe = (Resolve-Path 'NexaIsland/publish/NexaIsland.exe').Path
-          $first = Start-Process -FilePath $exe -ArgumentList '--startup' -PassThru -WindowStyle Hidden
-          Start-Sleep -Seconds 5
-          $first.Refresh()
-          if ($first.HasExited) {
-            throw "NexaIsland.exe exited during startup smoke test (exit code $($first.ExitCode))."
+          $first = $null
+          $second = $null
+          try {
+            # Launch exactly as a user does when double-clicking the EXE (no --startup flag).
+            $first = Start-Process -FilePath $exe -PassThru
+            $visible = $false
+            for ($attempt = 0; $attempt -lt 30; $attempt++) {
+              Start-Sleep -Milliseconds 500
+              $first.Refresh()
+              if ($first.HasExited) {
+                throw "NexaIsland.exe exited during interactive startup (exit code $($first.ExitCode))."
+              }
+              $handle = [IntPtr]$first.MainWindowHandle
+              if ($handle -ne [IntPtr]::Zero -and [NexaWindowProbe]::IsWindowVisible($handle)) {
+                $visible = $true
+                break
+              }
+            }
+            if (-not $visible) {
+              throw 'NexaIsland.exe stayed alive but did not create a visible main window within 15 seconds.'
+            }
+
+            $second = Start-Process -FilePath $exe -PassThru
+            Start-Sleep -Seconds 2
+            $second.Refresh()
+            if (-not $second.HasExited) {
+              throw 'A second NexaIsland process stayed alive; single-instance check failed.'
+            }
+
+            $first.Refresh()
+            $handle = [IntPtr]$first.MainWindowHandle
+            if ($first.HasExited -or $handle -eq [IntPtr]::Zero -or -not [NexaWindowProbe]::IsWindowVisible($handle)) {
+              throw 'The primary NexaIsland window disappeared after a second launch.'
+            }
           }
-          $second = Start-Process -FilePath $exe -ArgumentList '--startup' -PassThru -WindowStyle Hidden
-          Start-Sleep -Seconds 2
-          $second.Refresh()
-          if (-not $second.HasExited) {
-            Stop-Process -Id $second.Id -Force -ErrorAction SilentlyContinue
-            throw 'A second NexaIsland process stayed alive; single-instance check failed.'
+          finally {
+            if ($second -and -not $second.HasExited) {
+              Stop-Process -Id $second.Id -Force -ErrorAction SilentlyContinue
+            }
+            if ($first -and -not $first.HasExited) {
+              Stop-Process -Id $first.Id -Force -ErrorAction SilentlyContinue
+            }
           }
-          $first.Refresh()
-          if ($first.HasExited) { throw 'The primary NexaIsland process exited after the second launch.' }
-          Stop-Process -Id $first.Id -Force
       - name: Install Inno Setup
         shell: pwsh
         run: choco install innosetup --no-progress --yes
