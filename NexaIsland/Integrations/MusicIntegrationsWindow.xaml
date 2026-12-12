@@ -36,7 +36,7 @@
             <Grid.ColumnDefinitions><ColumnDefinition Width="360"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
             <ScrollViewer Grid.Column="0" VerticalScrollBarVisibility="Auto" Margin="0,0,16,0">
                 <StackPanel>
-                    <Border Background="#1A1A1A" BorderBrush="#444444" BorderThickness="1" CornerRadius="12" Padding="14" Margin="0,0,0,12">
+                    <Border x:Name="SpotifyIntegrationPanel" Background="#1A1A1A" BorderBrush="#444444" BorderThickness="1" CornerRadius="12" Padding="14" Margin="0,0,0,12">
                         <StackPanel>
                             <TextBlock Text="SPOTIFY" FontSize="15" FontWeight="Bold"/>
                             <TextBlock Text="Client ID (không phải Client Secret)" Foreground="#AAAAAA" Margin="0,8,0,0"/>
@@ -60,6 +60,12 @@
                             <Button Content="Tìm trên Spotify" Click="SpotifySearch_Click" HorizontalAlignment="Left"/>
                             <ListBox x:Name="SpotifyResults" Height="140" DisplayMemberPath="Title"/>
                             <Button Content="Phát bài đã chọn trên Spotify" Click="SpotifyPlaySelected_Click" HorizontalAlignment="Left"/>
+                        </StackPanel>
+                    </Border>
+                    <Border x:Name="SpotifyBusinessNotice" Background="#1A1A1A" BorderBrush="#66604E" BorderThickness="1" CornerRadius="12" Padding="14" Margin="0,0,0,12" Visibility="Collapsed">
+                        <StackPanel>
+                            <TextBlock Text="SPOTIFY · PHÁT QUA WINDOWS" FontSize="14" FontWeight="Bold"/>
+                            <TextBlock Text="Spotify Web API chưa được bật trong bản public này vì cần Business access approval. Bạn vẫn có thể mở Spotify như bình thường; Nexa nhận diện và điều khiển phiên phát qua Windows Media Session khi Spotify cung cấp phiên media." Foreground="#D5D0C3" TextWrapping="Wrap" Margin="0,8,0,0"/>
                         </StackPanel>
                     </Border>
                     <Border Background="#1A1A1A" BorderBrush="#444444" BorderThickness="1" CornerRadius="12" Padding="14" Margin="0,0,0,12">
