@@ -178,7 +178,7 @@ jobs:
             }
 
             $first.Refresh()
-            $handle = [IntPtr]$first.MainWindowHandle
+            $handle = [NexaWindowProbe]::FindVisibleWindow($first.Id)
             if ($first.HasExited -or $handle -eq [IntPtr]::Zero -or -not [NexaWindowProbe]::IsWindowVisible($handle)) {
               throw 'The primary NexaIsland window disappeared after a second launch.'
             }
