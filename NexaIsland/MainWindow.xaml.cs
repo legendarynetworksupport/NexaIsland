@@ -73,7 +73,7 @@ public partial class MainWindow : Window
     private bool _updatingVolumeSlider;
     private bool _audioEndpointUnavailable;
     private byte[]? _cachedArtworkBytes;
-    private BitmapImage? _cachedArtworkBitmap;
+    private BitmapImage? _cachedArtworkBitmap
     private int _previousLyricIndex = -1;
     private CancellationTokenSource? _lyricsCancellation;
     private string _requestedLyricsTrack = "";
@@ -667,7 +667,7 @@ public partial class MainWindow : Window
         var hasTrack = !string.IsNullOrWhiteSpace(snapshot.Title) &&
             snapshot.Title is not "Chưa có nội dung đang phát" and not "Không đọc được phiên nhạc";
 
-        var artwork = CreateArtworkBitmap(snapshot.ThumbnailBytes);
+        var artwork = GetArtworkBitmap(snapshot.ThumbnailBytes);
         CompactTrackArtwork.Source = artwork;
         CompactArtworkContainer.Visibility = artwork is null ? Visibility.Collapsed : Visibility.Visible;
         CompactLogo.Visibility = artwork is null ? Visibility.Visible : Visibility.Collapsed;
@@ -732,6 +732,16 @@ public partial class MainWindow : Window
         {
             return null;
         }
+    }
+
+    private BitmapImage? GetArtworkBitmap(byte[]? bytes)
+    {
+        if (ReferenceEquals(bytes, _cachedArtworkBytes))
+            return _cachedArtworkBitmap;
+
+        _cachedArtworkBytes = bytes;
+        _cachedArtworkBitmap = CreateArtworkBitmap(bytes);
+        return _cachedArtworkBitmap;
     }
 
     private BitmapImage? GetArtworkBitmap(byte[]? bytes)
