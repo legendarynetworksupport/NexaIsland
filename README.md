@@ -16,7 +16,7 @@ Sau khi source được đưa lên GitHub:
    - `NexaIsland-installer-win-x64`: bộ cài per-user và SHA256.
 5. Chỉ cần tải một trong hai gói; không phải tải cả installer lẫn portable.
 
-Artifact Actions không đính kèm thêm EXE độc lập vì EXE đã nằm trong ZIP và installer. Khi push tag `vX.Y.Z`, workflow tái tạo EXE byte-for-byte từ ZIP đã xác minh, kiểm tra SHA256 rồi tạo GitHub Release đầy đủ với EXE, ZIP, installer và `SHA256SUMS.txt`. Ví dụ:
+Artifact Actions không đính kèm thêm EXE độc lập vì EXE đã nằm trong ZIP và installer. Khi push tag `vX.Y.Z`, workflow tái tạo EXE byte-for-byte từ ZIP đã xác minh, kiểm tra SHA256 rồi tạo GitHub Release đầy đủ với EXE, ZIP, installer và `SHA256SUMS.txt`. Riêng tag `v1.0.0` sẽ bị từ chối nếu chưa có `LICENSE` do chủ dự án duyệt, `LICENSE.TODO` vẫn còn, hoặc checklist quyền sở hữu/pháp lý và QA Windows chưa hoàn tất. Xem `docs/RIGHTS-AND-RELEASE-CHECKLIST.md`. Ví dụ:
 
 ```bash
 git tag vX.Y.Z
