@@ -2,7 +2,7 @@
 
 <p align="center"><img src="NexaIsland/Assets/nexa-logo.svg" alt="Nexa Island" width="420" /></p>
 
-A lightweight Dynamic Island-style desktop companion for Windows 10 (build 19041+) and Windows 11, built with WPF and .NET 10. This source package is the **0.10.2 development increment**, not a certified 1.0 release. Manual QA on real Windows devices is still required.
+Nexa Island is a lightweight floating desktop companion for Windows 10 (build 19041+) and Windows 11, built with WPF and .NET 10. Its identity, source and visual assets are developed specifically for Nexa. This source package is the **0.10.2 development increment**, not a certified 1.0 release. Manual QA on real Windows devices is still required.
 
 ## Get a build
 
@@ -34,8 +34,10 @@ Compare SHA-256 with the corresponding entry in `SHA256SUMS.txt`. Check the inst
 
 ## Current features
 
-- Desktop pill with hover-intent expansion and last-page retention.
-- New monochrome island mark and wordmark, multi-resolution Windows ICO, vector navigation glyphs and a black-and-white smoked-glass interface.
+- Original floating notch with hover-intent expansion and last-page retention.
+- Expanded workspace with Nexa's own vertical icon rail, tooltips, mouse-wheel and Alt+Arrow page navigation.
+- Cover-led Now Playing view; bounded Windows media artwork is decoded in memory and softly informs the media accent.
+- New monochrome island mark and wordmark, multi-resolution Windows ICO, vector navigation glyphs and a warm smoked-glass interface with restrained champagne and sage accents.
 - Refreshed WPF design tokens, translucent dark surfaces, fine white glass borders, Segoe UI typography, clearer navigation hierarchy and visible focus/pressed/disabled states.
 - Single-instance startup and activation of the existing window.
 - Fullscreen detection using Windows notification state and a monitor-coverage fallback, with a unit-tested Core policy.
