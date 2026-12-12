@@ -17,7 +17,9 @@ public sealed record MusicSearchResult(
     string Title,
     string Subtitle,
     Uri? Thumbnail,
-    Uri WebUrl);
+    Uri WebUrl,
+    bool? IsMadeForKids = null,
+    bool? IsEmbeddable = null);
 
 public sealed record MusicPlaybackState(
     MusicProviderKind Provider,
