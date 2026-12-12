@@ -34,6 +34,12 @@ jobs:
           if (-not (Test-Path 'LICENSE') -or (Get-Item 'LICENSE').Length -eq 0) {
             throw 'Refusing v1.0.0: an owner-approved LICENSE file is required.'
           }
+          if (-not (Test-Path 'THIRD-PARTY-NOTICES.md')) {
+            throw 'Refusing v1.0.0: THIRD-PARTY-NOTICES.md is missing.'
+          }
+          if (Select-String -Path 'THIRD-PARTY-NOTICES.md' -Pattern 'PENDING|NOT COMPLETE|TODO') {
+            throw 'Refusing v1.0.0: THIRD-PARTY-NOTICES.md still contains pending license work.'
+          }
           $checklists = @(
             'docs/RIGHTS-AND-RELEASE-CHECKLIST.md',
             'docs/manual-test-checklist.md'
