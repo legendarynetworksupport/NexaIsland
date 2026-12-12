@@ -16,7 +16,7 @@ Run this checklist on Windows 10 build 19041+ and Windows 11. Record OS build, d
 
 ## Window and display
 
-- [ ] Verify the new centered icon dock is aligned at 100%, 150% and 200% DPI; all eight page tooltips are accessible and mouse-wheel / Alt+Left/Right navigation cycles correctly without intercepting scrolling in page content.
+- [ ] Verify Nexa's vertical left icon rail at 100%, 150% and 200% DPI; all eight page tooltips are accessible and mouse-wheel / Alt+Left/Right navigation works without intercepting scrolling in page content.
 - [ ] Verify warm smoked-glass palette, champagne/sage accents and fine glass edge on Windows 10 fallback and Windows 11 Acrylic/Mica; ensure text contrast stays readable over light and dark wallpapers.
 - [ ] Play media with album art and without album art; confirm the cover appears in the compact notch and expanded Music page, updates on track changes, and falls back cleanly on oversized/invalid art.
 - [ ] Verify artwork retrieval does not add recurring polling or cause UI stutter when playback timeline events arrive.
