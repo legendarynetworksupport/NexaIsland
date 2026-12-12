@@ -72,6 +72,8 @@ public partial class MainWindow : Window
     private bool _cleanedUp;
     private bool _updatingVolumeSlider;
     private bool _audioEndpointUnavailable;
+    private byte[]? _cachedArtworkBytes;
+    private BitmapImage? _cachedArtworkBitmap;
     private int _previousLyricIndex = -1;
     private CancellationTokenSource? _lyricsCancellation;
     private string _requestedLyricsTrack = "";
@@ -585,7 +587,7 @@ public partial class MainWindow : Window
         TrackTitle.Text = snapshot.Title;
         TrackArtist.Text = snapshot.Artist;
         PlaybackSource.Text = string.IsNullOrWhiteSpace(snapshot.Source) ? "Windows Media Session" : FriendlyMediaSource(snapshot.Source);
-        var artwork = CreateArtworkBitmap(snapshot.ThumbnailBytes);
+        var artwork = GetArtworkBitmap(snapshot.ThumbnailBytes);
         TrackArtwork.Source = artwork;
         TrackArtworkFallback.Visibility = artwork is null ? Visibility.Visible : Visibility.Collapsed;
         ApplyArtworkAccent(artwork);
@@ -710,6 +712,16 @@ public partial class MainWindow : Window
         {
             return null;
         }
+    }
+
+    private BitmapImage? GetArtworkBitmap(byte[]? bytes)
+    {
+        if (ReferenceEquals(bytes, _cachedArtworkBytes))
+            return _cachedArtworkBitmap;
+
+        _cachedArtworkBytes = bytes;
+        _cachedArtworkBitmap = CreateArtworkBitmap(bytes);
+        return _cachedArtworkBitmap;
     }
 
     private static BitmapImage? CreateArtworkBitmap(byte[]? bytes)
