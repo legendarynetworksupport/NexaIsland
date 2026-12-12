@@ -94,7 +94,7 @@ public partial class MainWindow : Window
         {
             _notificationTimer.Stop();
             _notificationActive = false;
-            CompactStatus.Text = _media.Current.IsPlaying ? $"♫ {Shorten(_media.Current.Title, 30)}" : "Sẵn sàng · gọn nhẹ";
+            UpdateCompactMediaStatus();
         };
         _focusTimer = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromSeconds(1) };
         _focusTimer.Tick += FocusTimer_Tick;
@@ -254,7 +254,7 @@ public partial class MainWindow : Window
             return;
         }
         _expanded = expanded;
-        Width = expanded ? 760 : 460;
+        Width = expanded ? 760 : 520;
         Height = expanded ? 470 : 66;
         SetWindowPosition();
         ExpandedArea.Visibility = expanded ? Visibility.Visible : Visibility.Collapsed;
@@ -580,8 +580,7 @@ public partial class MainWindow : Window
             SeekSlider.Value = duration > 0 ? Math.Clamp(snapshot.Position.TotalSeconds, 0, duration) : 0;
         MediaPosition.Text = FormatTime(snapshot.Position);
         MediaDuration.Text = duration > 0 ? FormatTime(snapshot.Duration) : "0:00";
-        if (!_notificationActive)
-            CompactStatus.Text = snapshot.IsPlaying ? $"♫ {Shorten(snapshot.Title, 30)}" : "Sẵn sàng · gọn nhẹ";
+        UpdateCompactMediaStatus();
         UpdatePageTimers();
         var key = snapshot.Title + "|" + snapshot.Artist;
         if (_lyricsLoading && _requestedLyricsTrack.Length > 0 && _requestedLyricsTrack != key)
@@ -615,6 +614,49 @@ public partial class MainWindow : Window
         }
         MediaPosition.Text = FormatTime(position);
     }
+
+    private void UpdateCompactMediaStatus()
+    {
+        var snapshot = _media.Current;
+        var hasTrack = !string.IsNullOrWhiteSpace(snapshot.Title) &&
+            snapshot.Title is not "Chưa có nội dung đang phát" and not "Không đọc được phiên nhạc";
+
+        CompactMediaControls.Visibility = hasTrack ? Visibility.Visible : Visibility.Collapsed;
+        CompactPlayPauseButton.Content = snapshot.IsPlaying ? "Ⅱ" : "▶";
+        CompactPlayPauseButton.ToolTip = snapshot.IsPlaying ? "Tạm dừng" : "Tiếp tục phát";
+
+        if (_notificationActive) return;
+
+        if (!hasTrack)
+        {
+            CompactStatus.Text = "Phát nhạc trên web · Nexa tự nhận diện";
+            CompactStatus.ToolTip = "Mở nhạc trên YouTube, Spotify hoặc trình duyệt. Bài hát sẽ tự hiện ở đây.";
+            return;
+        }
+
+        var title = Shorten(snapshot.Title, 25);
+        var artist = string.IsNullOrWhiteSpace(snapshot.Artist) ? "" : Shorten(snapshot.Artist, 18);
+        CompactStatus.Text = $"{(snapshot.IsPlaying ? "♫" : "Ⅱ")} {title}" +
+            (artist.Length > 0 ? $" · {artist}" : "");
+        CompactStatus.ToolTip = $"{snapshot.Title}\n{snapshot.Artist}\nNguồn: {FriendlyMediaSource(snapshot.Source)}";
+    }
+
+    private static string FriendlyMediaSource(string source)
+    {
+        if (string.IsNullOrWhiteSpace(source)) return "Windows Media Session";
+        var id = source.ToLowerInvariant();
+        if (id.Contains("chrome")) return "Google Chrome";
+        if (id.Contains("msedge") || id.Contains("edge")) return "Microsoft Edge";
+        if (id.Contains("firefox")) return "Firefox";
+        if (id.Contains("spotify")) return "Spotify";
+        if (id.Contains("brave")) return "Brave";
+        if (id.Contains("opera")) return "Opera";
+        return source.Length > 64 ? source[..64] + "…" : source;
+    }
+
+    private async void CompactPlayPause_Click(object sender, RoutedEventArgs e) => await _media.TogglePlayPauseAsync();
+    private async void CompactPrevious_Click(object sender, RoutedEventArgs e) => await _media.PreviousAsync();
+    private async void CompactNext_Click(object sender, RoutedEventArgs e) => await _media.NextAsync();
 
     private static string FormatTime(TimeSpan time) => $"{(int)time.TotalMinutes}:{Math.Max(0, time.Seconds):00}";
     private static string Shorten(string value, int max) => value.Length <= max ? value : value[..(max - 1)] + "…";
