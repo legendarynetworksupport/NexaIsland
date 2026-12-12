@@ -10,9 +10,11 @@ This document records the first implementation slice for the public, hybrid Spot
 - YouTube Data API v3 public-video search with an explicit caller-supplied API key, bounded response size/depth, embeddable-video filtering, and a short in-memory search cache.
 - A reusable WPF WebView2 control for the official YouTube embedded player. It keeps YouTube's own player controls/branding/ads, disables autoplay, sets a desktop Referer header, validates video IDs, and enforces a 480×270 minimum viewport.
 
-## Not yet integrated into the main Music screen
+## Current UI coverage and remaining work
 
-This is an integration foundation, not a finished end-user feature. The existing Music screen has not yet been wired to provider selection, account connection, search results, player selection, provider status, or unified playback state. YouTube Music is not an independent public playback API: hybrid support means Windows Media Session for an already-running browser/app session, plus the official embedded YouTube player for videos selected inside NexaIsland. No scraping, hidden player, audio extraction, or background playback is implemented.
+The main Music page now opens a separate Music Center window with Spotify connect/disconnect, now-playing refresh, search, playback commands, YouTube Data API search, official embedded player selection, and a Windows Media Session status panel. YouTube Music is not an independent public playback API: hybrid support means Windows Media Session for an already-running browser/app session, plus the official embedded YouTube player for videos selected inside NexaIsland. No scraping, hidden player, audio extraction, or background playback is implemented.
+
+Remaining work includes unifying playback controls across providers, playlist/library views, richer player state and progress synchronization, a dedicated setup flow for public API configuration, and automated provider tests. Spotify Business approval and Google quota deployment remain external prerequisites.
 
 ## Mandatory public-release gates
 
