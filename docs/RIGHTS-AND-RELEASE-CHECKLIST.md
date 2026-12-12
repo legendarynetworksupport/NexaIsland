@@ -21,6 +21,8 @@ This file is an engineering checklist, not legal advice or a guarantee that a re
 
 ## Spotify integration
 
+- The default public binary excludes the direct Spotify Web API service source and hides its OAuth/API UI. Re-enable only after Spotify Business access approval through an explicitly authorized build using `-EnableSpotifyBusinessIntegration`.
+- Spotify desktop/browser playback can still be controlled through Windows Media Session when supported.
 - Use Spotify's official authorization and Web API only. No scraping, password collection, reverse engineering, stream ripping, audio recording, or download/offline feature.
 - Do not embed a Spotify Client Secret in the desktop application. Keep OAuth tokens in Windows Credential Manager and request only the scopes needed.
 - Use the Spotify name only as a plain-text compatibility/provider label. Do not use Spotify logos, wordmarks, distinctive green trade dress, or names in a way that implies sponsorship or endorsement unless permitted by Spotify's brand rules.
