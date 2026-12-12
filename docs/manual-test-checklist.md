@@ -4,7 +4,9 @@ Run this checklist on Windows 10 build 19041+ and Windows 11. Record OS build, d
 
 ## Startup and lifetime
 
-- [ ] Launch the EXE twice; verify there is one island and one tray icon.
+- [ ] On a fresh profile, double-click the EXE without arguments; verify the compact island visibly appears at the top of the selected monitor within 15 seconds.
+- [ ] Launch the EXE twice; verify there is one island and one tray icon and the second launch activates the first window.
+- [ ] Confirm fullscreen auto-hide is off by default; enable it explicitly and verify only real fullscreen apps hide the island, while desktop, Explorer and taskbar never do.
 - [ ] Verify the new Nexa island/sun ICO appears correctly in the executable, taskbar, installer wizard and system tray at common icon sizes.
 - [ ] Launch with `--startup`; verify it starts hidden and does not steal focus.
 - [ ] Use tray menu to show the existing instance.
