@@ -60,6 +60,7 @@ The WebView2 SDK package currently referenced is `Microsoft.Web.WebView2 1.0.437
 - [ ] Owner confirms the rights holder and contribution provenance for all project code and assets.
 - [ ] Owner chooses and approves the repository's source/binary license and required notices.
 - [ ] Name/trademark clearance has been reviewed for target markets.
+- [ ] Exact-release SBOM and completed dependency-license notices are attached; `THIRD-PARTY-NOTICES.md` has no PENDING markers.
 - [ ] Third-party package license inventory and SBOM are attached to the release.
 - [ ] Spotify access tier and use case are approved for the intended audience.
 - [ ] YouTube API/player implementation has been checked against the current policies.
