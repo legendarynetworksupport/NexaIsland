@@ -131,3 +131,14 @@ Run this checklist on Windows 10 build 19041+ and Windows 11. Record OS build, d
 - [ ] On a tagged GitHub Release, run `gh attestation verify <asset> -R legendarynetworksupport/NexaIsland` and compare each file hash with `SHA256SUMS.txt`.
 - [ ] When a trusted publisher certificate is configured, verify EXE and installer with `Get-AuthenticodeSignature` (Status `Valid`) and SignTool; check SHA-256 and timestamp. When no certificate exists, document the artifact as unsigned.
 - [ ] Scan release EXE, ZIP and installer with Microsoft Defender and a reputable multi-engine service before requesting a Google Safe Browsing review. Do not ask users to disable Safe Browsing or SmartScreen.
+
+
+## Motion, adaptive color and background startup
+
+- [ ] Hover the compact notch and verify the 520×66 to 960×520 morph is smooth, stays horizontally centered on the selected monitor, and reverses cleanly when the pointer leaves during expansion.
+- [ ] Rapidly switch between Music, Lyrics, Focus, Water, Tasks, Shelf, System and Settings; confirm only the selected page remains visible after each fade/slide transition.
+- [ ] Play tracks with distinctly different album artwork; verify the accent, selected navigation state, glass edge and media progress tint change smoothly and remain readable.
+- [ ] Stop playback or use a source without artwork; verify the default warm champagne accent returns.
+- [ ] Turn off Windows animation effects and verify Nexa switches to immediate transitions without leaving pages transparent or hidden.
+- [ ] Enable “Khởi động cùng Windows”, sign out/in or restart, and verify Nexa starts hidden in the notification area without taking focus; open it from the tray and verify single-instance behavior.
+- [ ] Disable “Khởi động cùng Windows”, restart, and verify Nexa no longer auto-starts.
