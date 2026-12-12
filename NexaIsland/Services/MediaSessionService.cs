@@ -134,12 +134,46 @@ public sealed class MediaSessionService : IMusicProvider, IDisposable
         }
     }
 
+    private GlobalSystemMediaTransportControlsSession? GetPreferredSession()
+    {
+        if (_manager is null) return null;
+
+        var current = _manager.GetCurrentSession();
+        if (IsPlaying(current)) return current;
+
+        // Browsers sometimes keep multiple media sessions alive. If Windows' current
+        // session is paused/empty, prefer another session that is actually playing.
+        try
+        {
+            return _manager.GetSessions().FirstOrDefault(IsPlaying) ?? current;
+        }
+        catch (Exception ex)
+        {
+            CrashLogger.Write("Media", ex, "Could not inspect all Windows media sessions; using the current session.");
+            return current;
+        }
+    }
+
+    private static bool IsPlaying(GlobalSystemMediaTransportControlsSession? session)
+    {
+        if (session is null) return false;
+        try
+        {
+            return session.GetPlaybackInfo().PlaybackStatus ==
+                GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing;
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
     private async Task RefreshCoreAsync()
     {
         if (_disposed) return;
         try
         {
-            var next = _manager?.GetCurrentSession();
+            var next = GetPreferredSession();
             if (!ReferenceEquals(next, _session))
             {
                 if (_session is not null)
