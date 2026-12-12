@@ -588,6 +588,7 @@ public partial class MainWindow : Window
         var artwork = CreateArtworkBitmap(snapshot.ThumbnailBytes);
         TrackArtwork.Source = artwork;
         TrackArtworkFallback.Visibility = artwork is null ? Visibility.Visible : Visibility.Collapsed;
+        ApplyArtworkAccent(artwork);
         PlayPauseButton.Content = snapshot.IsPlaying ? "Ⅱ Tạm dừng" : "▶ Phát";
         var duration = snapshot.Duration.TotalSeconds;
         SeekSlider.Maximum = duration > 0 ? duration : 100;
@@ -669,6 +670,48 @@ public partial class MainWindow : Window
         CompactStatus.ToolTip = $"{snapshot.Title}\n{snapshot.Artist}\nNguồn: {FriendlyMediaSource(snapshot.Source)}";
     }
 
+    private static SolidColorBrush? CreateArtworkAccent(BitmapSource? artwork)
+    {
+        if (artwork is null || artwork.PixelWidth <= 0 || artwork.PixelHeight <= 0)
+            return null;
+
+        try
+        {
+            var converted = new FormatConvertedBitmap(artwork, PixelFormats.Bgra32, null, 0);
+            BitmapSource sampled = converted;
+            var sampleScale = Math.Min(1d, 24d / Math.Max(converted.PixelWidth, converted.PixelHeight));
+            if (sampleScale < 1d)
+                sampled = new TransformedBitmap(converted, new ScaleTransform(sampleScale, sampleScale));
+
+            var stride = checked(sampled.PixelWidth * 4);
+            var pixels = new byte[checked(stride * sampled.PixelHeight)];
+            sampled.CopyPixels(pixels, stride, 0);
+
+            long red = 0, green = 0, blue = 0, count = 0;
+            for (var i = 0; i < pixels.Length; i += 4)
+            {
+                var b = pixels[i];
+                var g = pixels[i + 1];
+                var r = pixels[i + 2];
+                if (r < 18 && g < 18 && b < 18) continue;
+                if (r > 246 && g > 246 && b > 246) continue;
+                red += r; green += g; blue += b; count++;
+            }
+            if (count == 0) return null;
+
+            var rAvg = (byte)Math.Clamp((int)(red / count * 0.72 + 225 * 0.28 + 3), 0, 255);
+            var gAvg = (byte)Math.Clamp((int)(green / count * 0.72 + 204 * 0.28 + 1), 0, 255);
+            var bAvg = (byte)Math.Clamp((int)(blue / count * 0.72 + 170 * 0.28 - 3), 0, 255);
+            var brush = new SolidColorBrush(Color.FromArgb(0xB0, rAvg, gAvg, bAvg));
+            brush.Freeze();
+            return brush;
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
     private static BitmapImage? CreateArtworkBitmap(byte[]? bytes)
     {
         if (bytes is null || bytes.Length == 0 || bytes.Length > 4 * 1024 * 1024)
@@ -692,6 +735,15 @@ public partial class MainWindow : Window
             CrashLogger.Write("MediaArtwork", ex, "Could not decode media artwork; showing the Nexa fallback cover.");
             return null;
         }
+    }
+
+    private void ApplyArtworkAccent(BitmapSource? artwork)
+    {
+        var brush = CreateArtworkAccent(artwork);
+        var edge = brush ?? (System.Windows.Media.Brush)FindResource("GlassEdgeBrush");
+        TrackArtworkContainer.BorderBrush = edge;
+        CompactArtworkContainer.BorderBrush = edge;
+        CompactMediaProgress.Foreground = brush ?? (System.Windows.Media.Brush)FindResource("AccentBrush");
     }
 
     private static string FriendlyMediaSource(string source)
@@ -722,6 +774,10 @@ public partial class MainWindow : Window
         if (!_expanded || !IsVisible)
             return;
 
+        if (Keyboard.FocusedElement is System.Windows.Controls.Primitives.TextBoxBase or
+            System.Windows.Controls.PasswordBox or System.Windows.Controls.ComboBox or System.Windows.Controls.DatePicker)
+            return;
+
         if (Keyboard.Modifiers == ModifierKeys.Alt && (e.Key == Key.Left || e.Key == Key.Right))
         {
             var pages = new[] { "Music", "Lyrics", "Focus", "Water", "Tasks", "Shelf", "System", "Settings" };
@@ -733,10 +789,6 @@ public partial class MainWindow : Window
         }
 
         if (_currentPage != "Music")
-            return;
-
-        if (Keyboard.FocusedElement is System.Windows.Controls.Primitives.TextBoxBase or
-            System.Windows.Controls.PasswordBox or System.Windows.Controls.ComboBox or System.Windows.Controls.DatePicker)
             return;
 
         if (Keyboard.Modifiers == ModifierKeys.Control && (e.Key == Key.Left || e.Key == Key.Right))
