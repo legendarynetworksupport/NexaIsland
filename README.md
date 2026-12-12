@@ -2,7 +2,7 @@
 
 <p align="center"><img src="NexaIsland/Assets/nexa-logo.svg" alt="Nexa Island" width="420" /></p>
 
-Dynamic Island gọn nhẹ cho Windows 10 (build 19041 trở lên) và Windows 11, viết bằng WPF/.NET 10. Bản source này là **nhánh phát triển 0.10.2**, chưa được chứng nhận là bản 1.0 hoàn thiện; các hạng mục QA trên Windows thật vẫn cần thực hiện.
+Nexa Island là tiện ích nổi gọn nhẹ cho Windows 10 (build 19041 trở lên) và Windows 11, viết bằng WPF/.NET 10. Nhận diện, mã nguồn và tài sản đồ họa được phát triển riêng cho Nexa. Bản source này là **nhánh phát triển 0.10.2**, chưa được chứng nhận là bản 1.0 hoàn thiện; các hạng mục QA trên Windows thật vẫn cần thực hiện.
 
 ## Tải bản chạy thử
 
@@ -39,12 +39,13 @@ gh attestation verify .\NexaIsland.exe -R legendarynetworksupport/NexaIsland
 
 ## Tính năng hiện tại
 
-- Notch trên cùng theo phong cách Nusa: mở khi rê chuột, dock icon ngang ở cạnh dưới khi mở, cuộn/Alt+←/→ để chuyển trang; thanh nhỏ hiện ảnh bìa, bài đang phát, điều khiển và tiến trình media.
+- Notch nổi ở mép trên, tự mở rộng theo hover-intent; thanh mini hiển thị ảnh bìa, bài đang phát, điều khiển và tiến trình media.
+- Workspace mở rộng có rail điều hướng dọc riêng của Nexa ở cạnh trái; các biểu tượng có tooltip và hỗ trợ chuyển trang bằng cuộn chuột hoặc Alt+←/→.
 - Giao diện warm glass: than đen kính, viền champagne mảnh, điểm nhấn sage dịu và ảnh bìa là tâm điểm; không dùng neon xanh/tím.
 
 - Pill nổi trên desktop, mở rộng/thu gọn bằng hover-intent, giữ trang vừa mở gần nhất.
 - Nhận diện Nexa Island mới: logo hòn đảo nổi đơn sắc, Windows ICO đa kích thước, biểu tượng vector và giao diện kính khói đen/trắng trong suốt.
-- Giao diện WPF dùng token warm-smoked-glass, champagne/sage, typography Segoe UI, dock điều hướng icon ngang, tooltips và trạng thái hover/pressed/disabled/focus rõ ràng.
+- Giao diện WPF dùng token warm-smoked-glass, champagne/sage, typography Segoe UI, rail điều hướng icon dọc, tooltips và trạng thái hover/pressed/disabled/focus rõ ràng.
 - Chống chạy nhiều instance; lần chạy tiếp theo kích hoạt cửa sổ đang mở.
 - Phát hiện fullscreen theo Windows notification-state và fallback kích thước cửa sổ; logic quyết định có unit test.
 - Tùy chọn chạy cùng Windows bằng tham số `--startup`, ẩn trước khi khởi tạo media và không chủ động chiếm focus khi khởi động.
