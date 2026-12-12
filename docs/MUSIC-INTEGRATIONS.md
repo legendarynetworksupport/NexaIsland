@@ -15,6 +15,7 @@ This document records the first implementation slice for the public, hybrid Spot
 ### Provider integrations
 
 - Provider-neutral music records and an `IMusicProvider` contract.
+- Windows Media Session reads bounded album-art thumbnails (maximum 4 MiB), caches them per media track and presents them in the compact notch and expanded Now Playing card.
 - Spotify desktop OAuth using Authorization Code + PKCE, a loopback callback, a random `state` check, token refresh, and playback read / pause / resume / next / previous.
 - Spotify refresh/access tokens stored as a Windows generic credential for the current Windows user; no Spotify Client Secret is accepted or embedded.
 - YouTube Data API v3 public-video search with an explicit caller-supplied API key, bounded response size/depth, embeddable-video filtering, and a short in-memory search cache.
@@ -45,6 +46,8 @@ Spotify's current access-tier rules distinguish Personal from Business. Personal
 - The embedded player needs a working Microsoft Edge WebView2 Runtime. Provide a browser fallback if it is unavailable.
 
 ## Security and QA before enabling the UI
+
+- Manual visual QA must verify artwork decoding/fallback, centered icon dock, keyboard navigation, glass contrast and 100/150/200% DPI on Windows 10/11.
 
 - Test PKCE/state rejection, denied consent, callback timeout, refresh rotation, token expiry, credential deletion, and invalid/corrupt credential data.
 - Test Spotify 401/403/404/429 and Retry-After handling; do not aggressively poll playback.
