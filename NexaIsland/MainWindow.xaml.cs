@@ -355,7 +355,7 @@ public partial class MainWindow : Window
         if (pageIsVisible && _currentPage == "System") _systemTimer.Start();
         else _systemTimer.Stop();
 
-        if (pageIsVisible && _currentPage == "Music" && _media.Current.IsPlaying) _mediaProgressTimer.Start();
+        if (IsVisible && _media.Current.IsPlaying) _mediaProgressTimer.Start();
         else _mediaProgressTimer.Stop();
 
         UpdateFocusTimerCadence();
@@ -580,6 +580,8 @@ public partial class MainWindow : Window
             SeekSlider.Value = duration > 0 ? Math.Clamp(snapshot.Position.TotalSeconds, 0, duration) : 0;
         MediaPosition.Text = FormatTime(snapshot.Position);
         MediaDuration.Text = duration > 0 ? FormatTime(snapshot.Duration) : "0:00";
+        CompactMediaProgress.Maximum = duration > 0 ? duration : 100;
+        CompactMediaProgress.Value = duration > 0 ? Math.Clamp(snapshot.Position.TotalSeconds, 0, duration) : 0;
         UpdateCompactMediaStatus();
         UpdatePageTimers();
         var key = snapshot.Title + "|" + snapshot.Artist;
@@ -598,7 +600,7 @@ public partial class MainWindow : Window
 
     private void UpdateMediaProgress()
     {
-        if (!_expanded || !IsVisible || _currentPage != "Music" || !_media.Current.IsPlaying)
+        if (!IsVisible || !_media.Current.IsPlaying)
         {
             _mediaProgressTimer.Stop();
             return;
@@ -608,11 +610,17 @@ public partial class MainWindow : Window
         var duration = _media.Current.Duration;
         if (duration > TimeSpan.Zero)
         {
-            SeekSlider.Maximum = duration.TotalSeconds;
-            if (!SeekSlider.IsMouseCaptureWithin)
-                SeekSlider.Value = Math.Clamp(position.TotalSeconds, 0, duration.TotalSeconds);
+            CompactMediaProgress.Maximum = duration.TotalSeconds;
+            CompactMediaProgress.Value = Math.Clamp(position.TotalSeconds, 0, duration.TotalSeconds);
+
+            if (_expanded && _currentPage == "Music")
+            {
+                SeekSlider.Maximum = duration.TotalSeconds;
+                if (!SeekSlider.IsMouseCaptureWithin)
+                    SeekSlider.Value = Math.Clamp(position.TotalSeconds, 0, duration.TotalSeconds);
+                MediaPosition.Text = FormatTime(position);
+            }
         }
-        MediaPosition.Text = FormatTime(position);
     }
 
     private void UpdateCompactMediaStatus()
@@ -622,6 +630,7 @@ public partial class MainWindow : Window
             snapshot.Title is not "Chưa có nội dung đang phát" and not "Không đọc được phiên nhạc";
 
         CompactMediaControls.Visibility = hasTrack ? Visibility.Visible : Visibility.Collapsed;
+        CompactMediaProgress.Visibility = hasTrack ? Visibility.Visible : Visibility.Collapsed;
         CompactPlayPauseButton.Content = snapshot.IsPlaying ? "Ⅱ" : "▶";
         CompactPlayPauseButton.ToolTip = snapshot.IsPlaying ? "Tạm dừng" : "Tiếp tục phát";
 
