@@ -82,10 +82,76 @@ public sealed class YouTubeDataService : IDisposable
                     new Uri("https://www.youtube.com/watch?v=" + Uri.EscapeDataString(id))));
             }
         }
+        // YouTube requires the client to check every embedded video's Made for Kids
+        // status through videos.list (part=id,status). Unknown/omitted status is not
+        // considered safe for an in-app embed and falls back to the browser.
+        results = await AddVideoPolicyStatusAsync(results, cancellationToken).ConfigureAwait(false);
+
         _cachedQuery = query;
         _cachedResults = results;
         _cacheExpiresUtc = DateTimeOffset.UtcNow.AddSeconds(30);
         return results;
+    }
+
+    private async Task<List<MusicSearchResult>> AddVideoPolicyStatusAsync(
+        List<MusicSearchResult> results, CancellationToken cancellationToken)
+    {
+        if (results.Count == 0) return results;
+
+        var ids = string.Join(",", results.Select(result => Uri.EscapeDataString(result.Id)));
+        var url = "https://www.googleapis.com/youtube/v3/videos?part=id,status&id=" + ids +
+                  "&key=" + Uri.EscapeDataString(_apiKey);
+        using var response = await _http.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, cancellationToken).ConfigureAwait(false);
+        if (!response.IsSuccessStatusCode)
+            throw new HttpRequestException($"YouTube videos.list returned HTTP {(int)response.StatusCode} while checking embed policy.", null, response.StatusCode);
+        if (response.Content.Headers.ContentLength > MaximumResponseBytes)
+            throw new InvalidDataException("YouTube videos.list response exceeded the 2 MiB safety limit.");
+
+        await using var source = await response.Content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false);
+        using var buffer = new MemoryStream();
+        var chunk = new byte[16 * 1024];
+        int read;
+        while ((read = await source.ReadAsync(chunk, cancellationToken).ConfigureAwait(false)) > 0)
+        {
+            if (buffer.Length + read > MaximumResponseBytes)
+                throw new InvalidDataException("YouTube videos.list response exceeded the 2 MiB safety limit.");
+            buffer.Write(chunk, 0, read);
+        }
+        buffer.Position = 0;
+        using var document = await JsonDocument.ParseAsync(
+            buffer, new JsonDocumentOptions { MaxDepth = 24 }, cancellationToken).ConfigureAwait(false);
+
+        var policyById = new Dictionary<string, (bool? MadeForKids, bool? Embeddable)>(StringComparer.Ordinal);
+        if (document.RootElement.TryGetProperty("items", out var items) && items.ValueKind == JsonValueKind.Array)
+        {
+            foreach (var item in items.EnumerateArray())
+            {
+                var id = ReadString(item, "id", 64);
+                if (id.Length == 0 || !item.TryGetProperty("status", out var status) ||
+                    status.ValueKind != JsonValueKind.Object)
+                    continue;
+
+                bool? madeForKids = status.TryGetProperty("madeForKids", out var madeForKidsNode) &&
+                                    madeForKidsNode.ValueKind is JsonValueKind.True or JsonValueKind.False
+                    ? madeForKidsNode.GetBoolean() : null;
+                bool? embeddable = status.TryGetProperty("embeddable", out var embeddableNode) &&
+                                   embeddableNode.ValueKind is JsonValueKind.True or JsonValueKind.False
+                    ? embeddableNode.GetBoolean() : null;
+                policyById[id] = (madeForKids, embeddable);
+            }
+        }
+
+        return results.Select(result =>
+        {
+            if (!policyById.TryGetValue(result.Id, out var policy))
+                return result with { IsMadeForKids = null, IsEmbeddable = false };
+
+            return result with
+            {
+                IsMadeForKids = policy.MadeForKids,
+                IsEmbeddable = policy.Embeddable
+            };
+        }).ToList();
     }
 
     private static string ReadString(JsonElement element, string name, int maxLength) =>
