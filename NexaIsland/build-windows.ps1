@@ -1,6 +1,7 @@
 param(
     [string]$Version = '0.10.2',
-    [string]$InformationalVersion = ''
+    [string]$InformationalVersion = '',
+    [switch]$EnableSpotifyBusinessIntegration
 )
 
 $ErrorActionPreference = 'Stop'
@@ -42,6 +43,7 @@ dotnet publish $project -c Release -r win-x64 --self-contained true `
     -p:InvariantGlobalization=false `
     -p:IncludeNativeLibrariesForSelfExtract=true `
     -p:EnableCompressionInSingleFile=true `
+    -p:EnableSpotifyBusinessIntegration=$($EnableSpotifyBusinessIntegration.IsPresent.ToString().ToLowerInvariant()) `
     -p:DebugType=none `
     -p:DebugSymbols=false `
     -o $output
