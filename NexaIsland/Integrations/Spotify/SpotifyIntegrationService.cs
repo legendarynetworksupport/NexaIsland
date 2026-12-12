@@ -299,10 +299,11 @@ public sealed class SpotifyIntegrationService : IMusicProvider, IDisposable
     {
         if (response.IsSuccessStatusCode) return;
         var status = (int)response.StatusCode;
-        var retry = response.Headers.RetryAfter?.Delta;
-        var retryAfter = response.Headers.RetryAfter?.Delta;\n        var detail = await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
+        var retryAfter = response.Headers.RetryAfter?.Delta;
+        var detail = await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
         if (detail.Length > 1024) detail = detail[..1024];
-        var retryHint = status == 429 && retryAfter is not null ? $" Retry after {Math.Ceiling(retryAfter.Value.TotalSeconds)} seconds." : "";\n        throw new HttpRequestException($"Spotify API returned HTTP {status}.{retryHint} {detail}", null, response.StatusCode);
+        var retryHint = status == 429 && retryAfter is not null ? $" Retry after {Math.Ceiling(retryAfter.Value.TotalSeconds)} seconds." : "";
+        throw new HttpRequestException($"Spotify API returned HTTP {status}.{retryHint} {detail}", null, response.StatusCode);
     }
 
     public void Dispose()
