@@ -165,6 +165,17 @@ public sealed class SpotifyIntegrationService : IMusicProvider, IDisposable
         return results;
     }
 
+    public async Task StartTrackAsync(string trackUri, CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(trackUri) || !trackUri.StartsWith("spotify:track:", StringComparison.Ordinal) ||
+            trackUri.Length > 128 || trackUri.Any(char.IsWhiteSpace))
+            throw new ArgumentException("Spotify track URI is invalid.", nameof(trackUri));
+        using var content = new StringContent(JsonSerializer.Serialize(new { uris = new[] { trackUri } }),
+            Encoding.UTF8, "application/json");
+        using var response = await SendApiAsync(HttpMethod.Put, "me/player/play", content, cancellationToken).ConfigureAwait(false);
+        await EnsureSuccessAsync(response, cancellationToken).ConfigureAwait(false);
+    }
+
     public async Task SeekAsync(TimeSpan position, CancellationToken cancellationToken = default)
     {
         var milliseconds = Math.Clamp((long)position.TotalMilliseconds, 0, 86_400_000);
