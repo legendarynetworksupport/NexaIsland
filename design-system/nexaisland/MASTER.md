@@ -1,34 +1,35 @@
 # Nexa Island — Master Design System
 
-> WPF / .NET 10 desktop utility · Development version 0.10.1  
+> WPF / .NET 10 desktop utility · Development version 0.10.2 · 1.0 release preparation  
 > Style source: UI/UX Pro Max design-intelligence workflow, WPF stack guidance and UX rules, adapted to a fixed-size Windows Dynamic Island surface.
 
 ## Product and visual direction
 
 - Product: productivity and desktop utility surface for media, lyrics, focus, water, tasks, files and system controls.
 - Platform: Windows 10 (19041+) and Windows 11, WPF.
-- Style: **Fluent 2 restraint × Black & White Glass**.
-- Visual character: smoked-black translucent surfaces, fine white borders and clear white typography.
+- Style: **Fluent 2 restraint × warm smoked glass**, with a Nusa-inspired living notch interaction model. Keep the visual language original to Nexa Island.
+- Visual character: smoked charcoal glass, fine warm-white/champagne edges, cream typography, a restrained sage/champagne semantic accent and album artwork as the media focal point. Avoid saturated blue/purple and neon gradients.
 - The app is intentionally dark and compact. This is not a mobile layout and does not inherit mobile bottom-navigation or touch-only assumptions.
 
 ## Semantic tokens
 
 | Token | Value |
 |---|---|
-| `window-base` | `#060608` |
-| `panel` | `#C608080B` |
-| `surface` | `#7A17171B` |
-| `surface-raised` | `#C6222227` |
-| `surface-hover` | `#D9323238` |
-| `surface-pressed` | `#E747474D` |
-| `input` | `#99141418` |
-| `primary-text` | `#F7F7F8` |
-| `secondary-text` | `#E4E4E6` |
-| `muted-text` | `#B8B8BE` |
-| `accent` | `#FFFFFF` |
-| `focus-ring` | `#FFFFFF` |
-| `border` | `#70FFFFFF` |
-| `selected-surface` | `#2EFFFFFF` |
+| `window-base` | `#090B0A` |
+| `panel` | `#E6101311` |
+| `surface` | `#821F211C` |
+| `surface-raised` | `#B82B2D27` |
+| `surface-hover` | `#CC41433B` |
+| `surface-pressed` | `#E554554A` |
+| `input` | `#A11B1C17` |
+| `primary-text` | `#F6F2E9` |
+| `secondary-text` | `#E0DDD4` |
+| `muted-text` | `#ADA99F` |
+| `accent` | `#E1CCAA` (soft champagne) |
+| `sage` | `#AAB7A2` |
+| `focus-ring` | `#E1CCAA` |
+| `border` | `#68F0E4CC` |
+| `selected-surface` | `#3DDCC69A` |
 
 ## Typography and scale
 
@@ -46,14 +47,14 @@
 - Keep attached Grid/Dock properties for layout and ScrollViewer for long pages.
 - Use vector geometry for structural navigation icons. Icon-only actions require an AutomationProperties.Name.
 - Ensure keyboard focus is visible, focus order follows visual order, and disabled controls are unmistakable.
-- Retain device-independent units and PerMonitorV2 DPI behavior.
-- No new recurring timer or blur-heavy effect for decorative purposes.
+- Retain device-independent units and PerMonitorV2 DPI behavior. The expanded page selector is a centered horizontal icon dock with hover tooltips, mouse-wheel and Alt+Arrow navigation; it is desktop-oriented and keyboard-accessible.
+- No new recurring timer or blur-heavy effect for decorative purposes. Use the existing event-driven Windows Media Session and bounded artwork cache; do not poll media just for artwork.
 
 ## Interaction states
 
 - Default / hover / pressed / disabled / keyboard-focus must be visually distinct.
 - Hover and pressed feedback must not change layout bounds.
-- Active navigation uses both a selected glass surface and a white foreground.
+- Active navigation uses both a selected warm glass surface and an accessible champagne foreground.
 - The text and status must remain meaningful without color alone.
 - No control is left visually enabled when its Windows endpoint/service is unavailable.
 
