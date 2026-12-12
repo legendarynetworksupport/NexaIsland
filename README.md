@@ -39,9 +39,12 @@ gh attestation verify .\NexaIsland.exe -R legendarynetworksupport/NexaIsland
 
 ## Tính năng hiện tại
 
+- Notch trên cùng theo phong cách Nusa: mở khi rê chuột, dock icon ngang ở cạnh dưới khi mở, cuộn/Alt+←/→ để chuyển trang; thanh nhỏ hiện ảnh bìa, bài đang phát, điều khiển và tiến trình media.
+- Giao diện warm glass: than đen kính, viền champagne mảnh, điểm nhấn sage dịu và ảnh bìa là tâm điểm; không dùng neon xanh/tím.
+
 - Pill nổi trên desktop, mở rộng/thu gọn bằng hover-intent, giữ trang vừa mở gần nhất.
 - Nhận diện Nexa Island mới: logo hòn đảo nổi đơn sắc, Windows ICO đa kích thước, biểu tượng vector và giao diện kính khói đen/trắng trong suốt.
-- Giao diện WPF dùng token đen kính/trắng, typography Segoe UI, phân cấp navigation rõ và trạng thái chọn; nút có hover/pressed/disabled và viền focus bàn phím rõ ràng.
+- Giao diện WPF dùng token warm-smoked-glass, champagne/sage, typography Segoe UI, dock điều hướng icon ngang, tooltips và trạng thái hover/pressed/disabled/focus rõ ràng.
 - Chống chạy nhiều instance; lần chạy tiếp theo kích hoạt cửa sổ đang mở.
 - Phát hiện fullscreen theo Windows notification-state và fallback kích thước cửa sổ; logic quyết định có unit test.
 - Tùy chọn chạy cùng Windows bằng tham số `--startup`, ẩn trước khi khởi tạo media và không chủ động chiếm focus khi khởi động.
