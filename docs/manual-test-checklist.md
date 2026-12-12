@@ -19,6 +19,8 @@ Run this checklist on Windows 10 build 19041+ and Windows 11. Record OS build, d
 - [ ] Verify Nexa's vertical left icon rail at 100%, 150% and 200% DPI; all eight page tooltips are accessible and mouse-wheel / Alt+Left/Right navigation works without intercepting scrolling in page content.
 - [ ] Verify warm smoked-glass palette, champagne/sage accents and fine glass edge on Windows 10 fallback and Windows 11 Acrylic/Mica; ensure text contrast stays readable over light and dark wallpapers.
 - [ ] Play media with album art and without album art; confirm the cover appears in the compact notch and expanded Music page, updates on track changes, and falls back cleanly on oversized/invalid art.
+- [ ] Search YouTube videos; confirm each selection is checked through videos.list for status.madeForKids and status.embeddable before embedding. Made for Kids or unknown-status videos must open externally, not embed.
+- [ ] Start an eligible YouTube embed, then minimize, hide or switch away from the Music Center; verify playback stops and does not continue in the background. Confirm the topmost notch never overlays the player.
 - [ ] Verify artwork retrieval does not add recurring polling or cause UI stutter when playback timeline events arrive.
 
 - [ ] Hover-intent, collapse delay and popup interactions.
