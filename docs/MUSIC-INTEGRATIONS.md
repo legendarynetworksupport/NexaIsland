@@ -6,7 +6,7 @@ This document records the first implementation slice for the public, hybrid Spot
 
 ### One-step browser music overlay
 
-- NexaIsland's existing top-center island now acts as a compact now-playing notch. When a supported browser or app starts media, the title and artist appear automatically in the small bar.
+- NexaIsland's existing top-center island now acts as Nexa's compact now-playing notch. When a supported browser or app starts media, the title and artist appear automatically in the small bar.
 - Play/pause, previous and next controls live in that same bar. A very thin progress line advances while media is playing.
 - Hover the island to open the existing workspace; move away to collapse it. The expanded Music page remains available for seek and lyrics.
 - Basic browser playback requires no Spotify sign-in, YouTube API key or Music Center setup: simply play a supported website in Chrome, Edge or another browser that exposes a Windows media session.
@@ -47,7 +47,7 @@ Spotify's current access-tier rules distinguish Personal from Business. Personal
 
 ## Security and QA before enabling the UI
 
-- Manual visual QA must verify artwork decoding/fallback, centered icon dock, keyboard navigation, glass contrast and 100/150/200% DPI on Windows 10/11.
+- Manual visual QA must verify artwork decoding/fallback, vertical left navigation rail, keyboard navigation, glass contrast and 100/150/200% DPI on Windows 10/11.
 
 - Test PKCE/state rejection, denied consent, callback timeout, refresh rotation, token expiry, credential deletion, and invalid/corrupt credential data.
 - Test Spotify 401/403/404/429 and Retry-After handling; do not aggressively poll playback.
