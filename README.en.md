@@ -61,6 +61,10 @@ Compare SHA-256 with the corresponding entry in `SHA256SUMS.txt`. Check the inst
 
 See `NexaIsland/Assets/nexa-logo.svg`, `NexaIsland/Assets/nexa-mark.svg`, `docs/brand-guidelines.md` and `design-system/nexaisland/MASTER.md` for the current visual identity and WPF design tokens.
 
+## Intellectual property and third-party notices
+
+Before v1.0.0, complete `docs/RIGHTS-AND-RELEASE-CHECKLIST.md` and replace the draft `THIRD-PARTY-NOTICES.md` with a verified dependency/license bundle. The repository owner has not yet approved a source license; public visibility does not grant reuse or redistribution rights.
+
 ## Build locally
 
 Requirements per the supplied specification: Windows 10 build 19041+, .NET 10 SDK and Inno Setup 6 (only if building the installer manually). **Runtime lifecycle:** .NET 8 reached end of support on November 10, 2026. The app now targets .NET 10 LTS, supported through November 14, 2028. Keep .NET 10 servicing updates current during that period. [Official Microsoft support policy](https://dotnet.microsoft.com/en-us/platform/support/policy).
