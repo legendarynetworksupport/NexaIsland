@@ -28,6 +28,8 @@ public sealed class MediaSessionService : IMusicProvider, IDisposable
     private DateTimeOffset _lastTimelineUpdate = DateTimeOffset.UtcNow;
     private double _playbackRate = 1d;
     private bool _isPlaying;
+    private string _lastArtworkKey = "";
+    private byte[]? _lastArtworkBytes;
     private bool _started;
     private bool _disposed;
 
@@ -207,6 +209,8 @@ public sealed class MediaSessionService : IMusicProvider, IDisposable
                 }
 
                 _session = next;
+                _lastArtworkKey = "";
+                _lastArtworkBytes = null;
                 if (_session is not null)
                 {
                     _session.MediaPropertiesChanged += Session_MediaPropertiesChanged;
@@ -224,7 +228,13 @@ public sealed class MediaSessionService : IMusicProvider, IDisposable
             }
 
             var properties = await _session.TryGetMediaPropertiesAsync();
-            var thumbnailBytes = await ReadThumbnailAsync(properties.Thumbnail);
+            var artworkKey = properties.Title + "\0" + properties.Artist + "\0" + properties.AlbumTitle;
+            if (!string.Equals(artworkKey, _lastArtworkKey, StringComparison.Ordinal))
+            {
+                _lastArtworkKey = artworkKey;
+                _lastArtworkBytes = await ReadThumbnailAsync(properties.Thumbnail);
+            }
+            var thumbnailBytes = _lastArtworkBytes;
             var playback = _session.GetPlaybackInfo();
             var timeline = _session.GetTimelineProperties();
             var duration = timeline.EndTime >= timeline.StartTime ? timeline.EndTime - timeline.StartTime : TimeSpan.Zero;
