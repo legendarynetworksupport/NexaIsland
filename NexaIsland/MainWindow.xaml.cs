@@ -11,6 +11,7 @@ using System.Windows.Interop;
 using System.Windows.Threading;
 using Microsoft.Win32;
 using NexaIsland.Models;
+using NexaIsland.Integrations;
 using NexaIsland.Core.Models;
 using NexaIsland.Core.Water;
 using NexaIsland.Core.Lyrics;
@@ -51,6 +52,7 @@ public partial class MainWindow : Window
     private readonly DispatcherTimer _systemTimer;
     private readonly DispatcherTimer _volumeApplyTimer;
     private WinForms.NotifyIcon? _tray;
+    private MusicIntegrationsWindow? _musicWindow;
     private IslandState _state = new();
     private bool _reallyExit;
     private bool _hiddenByUser;
@@ -1579,6 +1581,17 @@ public partial class MainWindow : Window
     }
 
     private static bool IsValidPage(string? page) => page is "Music" or "Lyrics" or "Focus" or "Water" or "Tasks" or "Shelf" or "System" or "Settings";
+
+    private void OpenMusicCenter_Click(object sender, RoutedEventArgs e)
+    {
+        if (_musicWindow is null)
+        {
+            _musicWindow = new MusicIntegrationsWindow { Owner = this };
+            _musicWindow.Closed += (_, _) => _musicWindow = null;
+        }
+        if (!_musicWindow.IsVisible) _musicWindow.Show();
+        _musicWindow.Activate();
+    }
 
     private void Quit_Click(object sender, RoutedEventArgs e) => QuitApplication();
 }
