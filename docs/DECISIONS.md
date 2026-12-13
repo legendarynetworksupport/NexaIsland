@@ -189,3 +189,23 @@ These changes are source-level mitigations, not proof of the reported machine's 
 ### Verification boundary
 
 Core tests cover parsing, contrast ratios and known theme names. Resource lookup, live brush invalidation, Windows registry color byte order, screen-reader appearance and all hover/pressed/disabled theme combinations need Windows UI QA.
+
+
+## 2026-12-13 — Interaction motion and hover safety (0.11.0 work)
+
+### Morph implementation choice
+
+- The WPF HWND is non-layered (`AllowsTransparency=False`). The chosen implementation animates the Window's `Width` and `Height` for a short 280 ms expand / 200 ms collapse, while a small custom `CornerRadiusAnimation` interpolates the shell shape. A native `SetWindowPos(SWP_NOSIZE)` call re-centers the HWND during size changes without replacing WPF's size animation.
+- The fixed-maximum-window plus clipped-inner-border alternative was not selected: a large invisible HWND while compact risks intercepting desktop hit tests, and introduces a second geometry/layout surface to synchronize. This decision remains subject to visual and input testing on Windows 10/11.
+- Expanded content begins fading after roughly 60% of the expand morph. Page content fades/translates; Tasks and File Shelf entrances are staggered only for their first eight visible cards.
+- Button hover/press scales use RenderTransform, not layout dimensions, and are gated by both the app preference and Windows animation-effects setting. The brand-mark pulse is restricted to active Music playback.
+
+### Reduced motion and idle behavior
+
+- The in-app preference is additive and persisted in schema 5; old files default to motion enabled and Pin open disabled.
+- Every transient storyboard is stopped on hide/close; page/card transforms are reset when collapsing or when reduced motion is enabled. No recurring timer was added for animation.
+- ComboBox dropdowns, WPF modal loops and file drag-over state prevent hover-collapse; an explicit Pin open preference is available in the header.
+
+### Verification boundary
+
+The authoring environment cannot launch WPF. The code is statically inspected only; Windows CI must first compile it, then manual QA must check HWND resizing, multi-monitor placement, OLE drag behavior, accessibility focus, DWM and CPU/handle counts.
