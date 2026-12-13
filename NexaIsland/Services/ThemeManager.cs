@@ -143,8 +143,8 @@ internal static class ThemeManager
 
         var dictionary = new ResourceDictionary
         {
-            ["AccentBrush"] = Brush(highlight),
-            ["AccentHoverBrush"] = Brush(highlight),
+            ["AccentBrush"] = Brush(highlightText),
+            ["AccentHoverBrush"] = Brush(highlightText),
             ["OnAccentBrush"] = Brush(highlightText),
             ["SageBrush"] = Brush(windowText),
             ["FocusBrush"] = Brush(highlight),
@@ -155,8 +155,8 @@ internal static class ThemeManager
             ["PanelBrush"] = Brush(window),
             ["SurfaceBrush"] = Brush(control),
             ["SurfaceRaisedBrush"] = Brush(control),
-            ["SurfaceHoverBrush"] = Brush(highlight),
-            ["SurfacePressedBrush"] = Brush(highlight),
+            ["SurfaceHoverBrush"] = Brush(control),
+            ["SurfacePressedBrush"] = Brush(control),
             ["SurfaceSubtleBrush"] = Brush(control),
             ["SurfaceInsetBrush"] = Brush(window),
             ["SurfaceBorderBrush"] = Brush(windowText),
