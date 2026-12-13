@@ -69,6 +69,7 @@ public static class WinInterop
     [DllImport("shcore.dll")]
     private static extern int GetDpiForMonitor(IntPtr hmonitor, uint dpiType, out uint dpiX, out uint dpiY);
 
+    private const uint SwpNoSize = 0x0001;
     private const uint SwpNoZOrder = 0x0004;
     private const uint SwpNoActivate = 0x0010;
 
@@ -76,6 +77,42 @@ public static class WinInterop
     [return: MarshalAs(UnmanagedType.Bool)]
     private static extern bool SetWindowPos(
         IntPtr hwnd, IntPtr insertAfter, int x, int y, int width, int height, uint flags);
+
+    /// <summary>
+    /// Re-centers an already-sized HWND without changing its animated dimensions.
+    /// </summary>
+    public static bool TryCenterWindowOnMonitor(
+        IntPtr hwnd,
+        System.Drawing.Rectangle workArea,
+        double widthDip,
+        double heightDip,
+        double scaleX,
+        double scaleY)
+    {
+        if (hwnd == IntPtr.Zero || workArea.Width <= 0 || workArea.Height <= 0 ||
+            !double.IsFinite(widthDip) || !double.IsFinite(heightDip) ||
+            !double.IsFinite(scaleX) || !double.IsFinite(scaleY) ||
+            widthDip <= 0 || heightDip <= 0 || scaleX <= 0 || scaleY <= 0)
+            return false;
+
+        var width = Math.Clamp((int)Math.Round(widthDip * scaleX), 1, workArea.Width);
+        var height = Math.Clamp((int)Math.Round(heightDip * scaleY), 1, workArea.Height);
+        var x = Math.Clamp(
+            workArea.Left + (workArea.Width - width) / 2,
+            workArea.Left, workArea.Right - width);
+        var y = Math.Clamp(
+            workArea.Top + Math.Min((int)Math.Round(8 * scaleY), Math.Max(0, workArea.Height - height)),
+            workArea.Top, workArea.Bottom - height);
+
+        if (SetWindowPos(hwnd, IntPtr.Zero, x, y, 0, 0,
+            SwpNoSize | SwpNoZOrder | SwpNoActivate))
+            return true;
+
+        CrashLogger.Write("WindowPosition",
+            new System.ComponentModel.Win32Exception(Marshal.GetLastWin32Error()),
+            "Could not re-center the island during its size transition.");
+        return false;
+    }
 
     /// <summary>
     /// Positions a WPF window using physical screen coordinates. Screen origins are
