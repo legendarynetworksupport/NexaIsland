@@ -145,7 +145,8 @@ Run this checklist on Windows 10 build 19041+ and Windows 11. Record OS build, d
 ## 0.11.0 theme and typography
 
 - [ ] Switch live between Midnight, Aurora, Sunset, Mono and Light; verify shell, navigation, generated task cards, File Shelf and lyric highlighting all update without restarting.
-- [ ] Select Windows accent; verify it follows the Windows app light/dark preference and accent, or safely falls back to Midnight when registry/high-contrast data is unavailable.
+- [ ] Select Windows accent; verify it follows the Windows app light/dark preference and accent, or safely falls back to Midnight when registry data is unavailable.
+- [ ] Turn Windows High Contrast on while each Nexa theme is selected; verify Windows system window/text/control/highlight colors take priority and ignore custom accent/opacity while preserving the saved preferences. Turn High Contrast off and verify the selected Nexa theme and custom appearance return.
 - [ ] Enter valid accent hex values with and without `#`; verify invalid values are rejected and never persisted.
 - [ ] Adjust surface opacity from 60% to 100%; verify surfaces remain readable and the value survives restart.
 - [ ] Check normal, hover, pressed, selected, disabled and focus states in all six themes; confirm body text ≥4.5:1 and large text/essential icons ≥3:1.
