@@ -130,7 +130,6 @@ internal static class ThemeManager
         var window = System.Windows.SystemColors.WindowColor;
         var windowText = System.Windows.SystemColors.WindowTextColor;
         var control = System.Windows.SystemColors.ControlColor;
-        var controlText = System.Windows.SystemColors.ControlTextColor;
         var highlight = System.Windows.SystemColors.HighlightColor;
         var highlightText = System.Windows.SystemColors.HighlightTextColor;
         var disabled = System.Windows.SystemColors.GrayTextColor;
@@ -174,7 +173,6 @@ internal static class ThemeManager
             ["PrimaryActionBrush"] = Brush(highlight)
         };
 
-        _ = controlText; // Retain the system-defined control text choice for future control-specific tokens.
         return dictionary;
     }
 
