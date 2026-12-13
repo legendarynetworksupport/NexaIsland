@@ -76,8 +76,6 @@ public partial class MainWindow : Window
     private CancellationTokenSource? _lyricsCancellation;
     private string _requestedLyricsTrack = "";
     private HwndSource? _windowSource;
-    private static readonly SolidColorBrush LyricNormalBrush = CreateFrozenBrush(220, 229, 243);
-    private static readonly SolidColorBrush LyricCurrentBrush = CreateFrozenBrush(151, 180, 255);
 
     public bool StartHidden { get; set; }
 
@@ -916,12 +914,12 @@ public partial class MainWindow : Window
                 var item = new TextBlock
                 {
                     Text = line,
-                    Foreground = LyricNormalBrush,
                     FontSize = 13,
                     Margin = new Thickness(5, 5, 5, 5),
                     MinHeight = string.IsNullOrWhiteSpace(line) ? 8 : 0,
                     TextWrapping = TextWrapping.Wrap
                 };
+                item.SetResourceReference(TextBlock.ForegroundProperty, "SecondaryTextBrush");
                 LyricsList.Items.Add(item);
             }
 
@@ -985,12 +983,12 @@ public partial class MainWindow : Window
         if (_previousLyricIndex >= 0 && _previousLyricIndex < LyricsList.Items.Count &&
             LyricsList.Items[_previousLyricIndex] is TextBlock previous)
         {
-            previous.Foreground = LyricNormalBrush;
+            previous.SetResourceReference(TextBlock.ForegroundProperty, "SecondaryTextBrush");
             previous.FontWeight = FontWeights.Normal;
         }
         if (LyricsList.Items[index] is TextBlock current)
         {
-            current.Foreground = LyricCurrentBrush;
+            current.SetResourceReference(TextBlock.ForegroundProperty, "AccentBrush");
             current.FontWeight = FontWeights.SemiBold;
         }
         _previousLyricIndex = index;
@@ -1128,13 +1126,6 @@ public partial class MainWindow : Window
 
     private static int ParseMinutes(string value, int fallback)
         => int.TryParse(value, out var n) ? Math.Clamp(n, 1, 180) : fallback;
-
-    private static SolidColorBrush CreateFrozenBrush(byte red, byte green, byte blue)
-    {
-        var brush = new SolidColorBrush(Color.FromRgb(red, green, blue));
-        brush.Freeze();
-        return brush;
-    }
 
     // Water tracking and local persistence rules live in NexaIsland.Core.
     private void AddWater_Click(object sender, RoutedEventArgs e)
@@ -1347,7 +1338,6 @@ public partial class MainWindow : Window
             {
                 Content = new TextBlock { Text = task.Title, TextWrapping = TextWrapping.Wrap },
                 IsChecked = task.IsDone,
-                Foreground = new SolidColorBrush(Color.FromRgb(236, 241, 249)),
                 VerticalAlignment = VerticalAlignment.Center,
                 Tag = task.Id
             };
@@ -1366,7 +1356,7 @@ public partial class MainWindow : Window
                         TaskRecurrence.Monthly => " · Hằng tháng",
                         _ => string.Empty
                     }),
-                    Foreground = new SolidColorBrush(Color.FromRgb(145, 162, 190)),
+                    Foreground = (System.Windows.Media.Brush)FindResource("MutedTextBrush"),
                     FontSize = 10,
                     VerticalAlignment = VerticalAlignment.Center,
                     Margin = new Thickness(8, 0, 0, 0)
@@ -1377,7 +1367,7 @@ public partial class MainWindow : Window
 
             var card = new Border
             {
-                Background = new SolidColorBrush(Color.FromArgb(110, 32, 43, 61)),
+                Background = (System.Windows.Media.Brush)FindResource("CardBrush"),
                 CornerRadius = new CornerRadius(9),
                 Padding = new Thickness(8, 3, 5, 3),
                 Child = row
@@ -1390,13 +1380,14 @@ public partial class MainWindow : Window
             var message = _state.Tasks.Count == 0
                 ? "Chưa có công việc. Thêm một việc nhỏ để bắt đầu."
                 : "Không có công việc trong bộ lọc này.";
-            TaskItems.Children.Add(new TextBlock
+            var empty = new TextBlock
             {
                 Text = message,
-                Foreground = new SolidColorBrush(Color.FromRgb(154, 169, 193)),
                 Margin = new Thickness(3, 12, 0, 0),
                 TextWrapping = TextWrapping.Wrap
-            });
+            };
+            empty.SetResourceReference(TextBlock.ForegroundProperty, "MutedTextBrush");
+            TaskItems.Children.Add(empty);
         }
     }
 
@@ -1495,14 +1486,21 @@ public partial class MainWindow : Window
             var trimmedPath = path.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
             var displayName = Path.GetFileName(trimmedPath);
             if (string.IsNullOrWhiteSpace(displayName)) displayName = path;
-            var label = new TextBlock { Text = displayName, Foreground = new SolidColorBrush(Color.FromRgb(228, 235, 246)), VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis, ToolTip = path, Margin = new Thickness(7, 0, 5, 0) };
+            var label = new TextBlock { Text = displayName, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis, ToolTip = path, Margin = new Thickness(7, 0, 5, 0) };
+            label.SetResourceReference(TextBlock.ForegroundProperty, "PrimaryTextBrush");
             row.Children.Add(label);
-            var card = new Border { Background = new SolidColorBrush(Color.FromArgb(110, 32, 43, 61)), CornerRadius = new CornerRadius(9), Padding = new Thickness(4), Margin = new Thickness(0, 3, 0, 3), Child = row, Tag = path };
+            var card = new Border { CornerRadius = new CornerRadius(9), Padding = new Thickness(4), Margin = new Thickness(0, 3, 0, 3), Child = row, Tag = path };
+            card.SetResourceReference(Border.BackgroundProperty, "CardBrush");
             card.PreviewMouseLeftButtonDown += ShelfCard_MouseDown;
             card.PreviewMouseMove += ShelfCard_MouseMove;
             ShelfItems.Children.Add(card);
         }
-        if (_state.ShelfFiles.Count == 0) ShelfItems.Children.Add(new TextBlock { Text = "Thả file vào cửa sổ này hoặc chọn file để ghim.", Foreground = new SolidColorBrush(Color.FromRgb(154, 169, 193)), Margin = new Thickness(3, 12, 0, 0), TextWrapping = TextWrapping.Wrap });
+        if (_state.ShelfFiles.Count == 0)
+        {
+            var empty = new TextBlock { Text = "Thả file vào cửa sổ này hoặc chọn file để ghim.", Margin = new Thickness(3, 12, 0, 0), TextWrapping = TextWrapping.Wrap };
+            empty.SetResourceReference(TextBlock.ForegroundProperty, "MutedTextBrush");
+            ShelfItems.Children.Add(empty);
+        }
     }
 
     private void ShelfCard_MouseDown(object sender, MouseButtonEventArgs e) => _shelfDragStart = e.GetPosition(null);
