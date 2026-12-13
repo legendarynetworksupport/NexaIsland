@@ -8,7 +8,8 @@
         TextOptions.TextFormattingMode="Display" KeyboardNavigation.TabNavigation="Continue"
         WindowStartupLocation="Manual" Loaded="Window_Loaded"
         MouseEnter="Window_MouseEnter" MouseLeave="Window_MouseLeave"
-        AllowDrop="True" DragOver="Window_DragOver" Drop="Window_Drop"
+        AllowDrop="True" DragEnter="Window_DragEnter" DragLeave="Window_DragLeave"
+        DragOver="Window_DragOver" Drop="Window_Drop"
         PreviewKeyDown="Window_PreviewKeyDown">
     <Window.Resources>
         <Style TargetType="TextBlock" x:Key="MutedText">
@@ -57,8 +58,8 @@
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
-                <Image Grid.Column="0" Source="{StaticResource NexaMarkImage}" Width="30" Height="30"
-                       Stretch="Uniform" VerticalAlignment="Center"
+                <Image x:Name="BrandMark" Grid.Column="0" Source="{StaticResource NexaMarkImage}" Width="30" Height="30"
+                       Stretch="Uniform" VerticalAlignment="Center" RenderTransformOrigin="0.5,0.5"
                        AutomationProperties.Name="Nexa Island logo" />
                 <StackPanel Grid.Column="1" Margin="10,0,8,0" VerticalAlignment="Center">
                     <TextBlock Text="NEXA ISLAND" Foreground="{DynamicResource PrimaryTextBrush}" FontSize="12" FontWeight="Bold" />
@@ -72,6 +73,9 @@
                               Stroke="{DynamicResource MutedTextBrush}" StrokeThickness="1.7"
                               StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
                     </Button>
+                    <Button x:Name="PinOpenButton" Content="Ghim" Width="48" Height="32" Padding="2"
+                            Click="PinOpen_Click" ToolTip="Giữ bảng điều khiển luôn mở"
+                            AutomationProperties.Name="Ghim cửa sổ đang mở" />
                     <Button Width="34" Height="32" Padding="0" Click="Hide_Click"
                             ToolTip="Ẩn xuống khay hệ thống" AutomationProperties.Name="Ẩn xuống khay hệ thống">
                         <Path Data="M 7,7 L 17,17 M 17,7 L 7,17"
@@ -412,6 +416,7 @@
                                 <TextBlock Text="Cài đặt" Style="{StaticResource SectionTitle}" />
                                 <CheckBox x:Name="StartupCheck" Content="Khởi động cùng Windows" Checked="Startup_Changed" Unchecked="Startup_Changed" />
                                 <CheckBox x:Name="FullscreenCheck" Content="Tự ẩn khi ứng dụng chạy toàn màn hình" Checked="Fullscreen_Changed" Unchecked="Fullscreen_Changed" />
+                                <CheckBox x:Name="ReduceMotionCheck" Content="Giảm hiệu ứng chuyển động" Checked="ReduceMotion_Changed" Unchecked="ReduceMotion_Changed" />
                                 <TextBlock Text="Màn hình hiển thị" Style="{StaticResource MutedText}" Margin="0,14,0,5" />
                                 <ComboBox x:Name="MonitorCombo" Width="290" HorizontalAlignment="Left"
                                           SelectionChanged="Monitor_Changed" Background="{DynamicResource InputBrush}" Foreground="{DynamicResource PrimaryTextBrush}" />
