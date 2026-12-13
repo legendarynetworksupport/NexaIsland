@@ -213,7 +213,7 @@ public partial class MainWindow : Window
                 Opacity = 1;
                 WindowState = WindowState.Normal;
                 Show();
-                SetExpanded(false);
+                SetExpanded(_state.PinOpen);
                 SetWindowPosition();
             }
 
@@ -671,6 +671,7 @@ public partial class MainWindow : Window
     };
 
     private bool HasOpenFlyout() =>
+        ComponentDispatcher.IsThreadModal ||
         ThemeCombo.IsDropDownOpen ||
         MonitorCombo.IsDropDownOpen ||
         UiSizeCombo.IsDropDownOpen ||
@@ -2129,6 +2130,16 @@ public partial class MainWindow : Window
     {
         if (SurfaceOpacityValue is not null)
             SurfaceOpacityValue.Text = $"{(int)Math.Round(e.NewValue)}%";
+    }
+
+    private void AccentPreset_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button button ||
+            !ThemeColorUtility.TryParseHex(button.Tag?.ToString(), out var preset))
+            return;
+
+        AccentHexInput.Text = preset.ToHex();
+        ApplyAppearance_Click(sender, e);
     }
 
     private void ApplyAppearance_Click(object sender, RoutedEventArgs e)
