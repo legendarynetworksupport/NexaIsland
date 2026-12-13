@@ -1760,6 +1760,12 @@ public partial class MainWindow : Window
             return;
 
         _state.ThemeName = selected;
+        if (selected == "WindowsAccent")
+        {
+            // A custom accent must not override the system accent in WindowsAccent mode.
+            _state.AccentHex = string.Empty;
+            AccentHexBox.Clear();
+        }
         ApplyThemePreferences();
         SaveState();
     }

@@ -63,6 +63,8 @@ internal static class ThemeService
         theme["AccentHoverBrush"] = new SolidColorBrush(hover);
         theme["OnAccentBrush"] = new SolidColorBrush(textColor);
         theme["FocusBrush"] = new SolidColorBrush(color);
+        theme["NavigationSelectedBrush"] = new SolidColorBrush(Color.FromArgb(0x3A, accent.R, accent.G, accent.B));
+        theme["NavigationSelectedBorderBrush"] = new SolidColorBrush(Color.FromArgb(0xA6, accent.R, accent.G, accent.B));
         theme[System.Windows.SystemColors.HighlightBrushKey] = new SolidColorBrush(color);
         theme[System.Windows.SystemColors.HighlightTextBrushKey] = new SolidColorBrush(textColor);
     }
