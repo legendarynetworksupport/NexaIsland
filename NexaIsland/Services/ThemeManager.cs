@@ -8,6 +8,8 @@ namespace NexaIsland.Services;
 
 internal static class ThemeManager
 {
+    private const string ThemeDictionaryMarker = "__NexaIslandActiveTheme";
+
     private static readonly string[] OpacityBrushKeys =
     [
         "PanelBrush", "SurfaceBrush", "SurfaceRaisedBrush", "SurfaceHoverBrush",
@@ -105,15 +107,22 @@ internal static class ThemeManager
             for (var index = merged.Count - 1; index >= 0; index--)
             {
                 var source = merged[index].Source?.OriginalString ?? string.Empty;
-                if (source.Contains("/Themes/Theme.", StringComparison.OrdinalIgnoreCase))
+                if (merged[index].Contains(ThemeDictionaryMarker) ||
+                    source.Contains("/Themes/Theme.", StringComparison.OrdinalIgnoreCase))
                     merged.RemoveAt(index);
             }
+
+            dictionary[ThemeDictionaryMarker] = true;
             merged.Add(dictionary);
 
-            if (dictionary["AccentBrush"] is SolidColorBrush accentBrush)
-                System.Windows.Application.Current.Resources[System.Windows.SystemColors.HighlightBrushKey] = accentBrush;
-            if (dictionary["OnAccentBrush"] is SolidColorBrush onAccentBrush)
-                System.Windows.Application.Current.Resources[System.Windows.SystemColors.HighlightTextBrushKey] = onAccentBrush;
+            // Never replace the native selection colors while Windows High Contrast is on.
+            if (!highContrast)
+            {
+                if (dictionary["AccentBrush"] is SolidColorBrush accentBrush)
+                    System.Windows.Application.Current.Resources[System.Windows.SystemColors.HighlightBrushKey] = accentBrush;
+                if (dictionary["OnAccentBrush"] is SolidColorBrush onAccentBrush)
+                    System.Windows.Application.Current.Resources[System.Windows.SystemColors.HighlightTextBrushKey] = onAccentBrush;
+            }
 
             return true;
         }
