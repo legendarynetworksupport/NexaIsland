@@ -17,6 +17,7 @@ using NexaIsland.Core.Lyrics;
 using NexaIsland.Core.Focus;
 using NexaIsland.Core.Tasks;
 using NexaIsland.Core.Security;
+using NexaIsland.Core.Presentation;
 using NexaIsland.Services;
 using WinForms = System.Windows.Forms;
 using DrawingIcon = System.Drawing.Icon;
@@ -146,6 +147,8 @@ public partial class MainWindow : Window
                 WaterReminderCheck.IsChecked = _state.WaterRemindersEnabled;
                 GlassStyleCombo.SelectedValue = IsValidGlassStyle(_state.GlassStyle) ? _state.GlassStyle : "Acrylic";
                 _state.GlassStyle = GlassStyleCombo.SelectedValue?.ToString() ?? "Acrylic";
+                UiSizeCombo.SelectedValue = _state.UiSize is "Small" or "Medium" or "Large" ? _state.UiSize : "Medium";
+                _state.UiSize = UiSizeCombo.SelectedValue?.ToString() ?? "Medium";
                 PopulateMonitorSelector();
                 _currentPage = IsValidPage(_state.LastPage) ? _state.LastPage : "Music";
             }
@@ -334,6 +337,20 @@ public partial class MainWindow : Window
         SaveState();
     }
 
+    private void UiSize_Changed(object sender, SelectionChangedEventArgs e)
+    {
+        if (!IsLoaded || _loadingState)
+            return;
+
+        var selected = UiSizeCombo.SelectedValue?.ToString();
+        if (selected is not ("Small" or "Medium" or "Large"))
+            return;
+
+        _state.UiSize = selected;
+        SetWindowPosition();
+        SaveState();
+    }
+
     private void SetWindowPosition()
     {
         try
@@ -344,14 +361,32 @@ public partial class MainWindow : Window
             if (screen is null) return;
 
             var bounds = screen.WorkingArea;
-            var scale = WinInterop.GetDpiScaleForBounds(bounds);
-            var width = bounds.Width / scale.X;
-            Left = bounds.Left / scale.X + Math.Max(0, (width - Width) / 2);
-            Top = bounds.Top / scale.Y;
+            var dpi = WinInterop.GetDpiScaleForBounds(bounds);
+            var uiScale = IslandSizingPolicy.GetUiScale(_state.UiSize);
+            var sizes = IslandSizingPolicy.Calculate(
+                bounds.Width / dpi.X / uiScale,
+                bounds.Height / dpi.Y / uiScale);
+            var target = _expanded ? sizes.Expanded : sizes.Compact;
+
+            // Scale the whole visual tree once so text, controls and spacing stay in proportion.
+            Shell.LayoutTransform = Math.Abs(uiScale - 1d) < 0.001
+                ? Transform.Identity
+                : new ScaleTransform(uiScale, uiScale);
+
+            Width = target.Width * uiScale;
+            Height = target.Height * uiScale;
+
+            var handle = new WindowInteropHelper(this).Handle;
+            if (WinInterop.TryPositionWindowOnMonitor(handle, bounds, Width, Height, dpi.X, dpi.Y))
+                return;
+
+            // Best-effort WPF fallback if native physical positioning is unavailable.
+            Left = Math.Max(0, (SystemParameters.PrimaryScreenWidth - Width) / 2);
+            Top = 0;
         }
         catch (Exception ex)
         {
-            CrashLogger.Write("WindowPosition", ex, "Falling back to WPF primary screen metrics.");
+            CrashLogger.Write("WindowPosition", ex, "Could not calculate target-monitor placement; using primary-screen fallback.");
             Left = Math.Max(0, (SystemParameters.PrimaryScreenWidth - Width) / 2);
             Top = 0;
         }
