@@ -26,4 +26,12 @@
     <SolidColorBrush x:Key="MutedTextBrush" Color="#FFD3B3AA" />
     <SolidColorBrush x:Key="MutedBrush" Color="#FFD3B3AA" />
     <SolidColorBrush x:Key="DisabledTextBrush" Color="#FF9A7770" />
+    <LinearGradientBrush x:Key="AccentGradientBrush" StartPoint="0,0" EndPoint="1,0">
+        <GradientStop Color="#FFFF8A70" Offset="0" />
+        <GradientStop Color="#FFFFA991" Offset="1" />
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="PrimaryActionBrush" StartPoint="0,0" EndPoint="1,0">
+        <GradientStop Color="#FFFF8A70" Offset="0" />
+        <GradientStop Color="#FFFFA991" Offset="1" />
+    </LinearGradientBrush>
 </ResourceDictionary>
