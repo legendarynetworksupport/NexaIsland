@@ -453,6 +453,26 @@ public partial class MainWindow : Window
             return;
         }
 
+        if (!expanded)
+        {
+            _pageStoryboard?.Stop(this);
+            _staggerStoryboard?.Stop(this);
+            _musicPulseStoryboard?.Stop(this);
+            _pageStoryboard = null;
+            _staggerStoryboard = null;
+            _musicPulseStoryboard = null;
+
+            foreach (var page in new FrameworkElement[]
+            {
+                PageMusic, PageLyrics, PageFocus, PageWater,
+                PageTasks, PageShelf, PageSystem, PageSettings
+            })
+            {
+                page.Opacity = 1;
+                page.RenderTransform = Transform.Identity;
+            }
+        }
+
         var currentWidth = Width;
         var currentHeight = Height;
         _morphStoryboard?.Stop(this);
@@ -2191,9 +2211,12 @@ public partial class MainWindow : Window
         if (!ThemeCatalog.IsKnown(selected))
             return;
 
+        var previousTheme = _state.ThemeName;
         _state.ThemeName = selected!;
         if (!ThemeManager.TryApply(_state, out var warning))
         {
+            _state.ThemeName = previousTheme;
+            ThemeCombo.SelectedValue = previousTheme;
             if (!string.IsNullOrWhiteSpace(warning))
                 Notify("Không đổi được giao diện", warning);
             return;
@@ -2236,10 +2259,16 @@ public partial class MainWindow : Window
             requestedAccent = parsed.ToHex();
         }
 
+        var previousAccent = _state.AccentColorOverride;
+        var previousOpacity = _state.SurfaceOpacityPercent;
         _state.AccentColorOverride = requestedAccent;
         _state.SurfaceOpacityPercent = (int)Math.Round(SurfaceOpacitySlider.Value);
         if (!ThemeManager.TryApply(_state, out var warning))
         {
+            _state.AccentColorOverride = previousAccent;
+            _state.SurfaceOpacityPercent = previousOpacity;
+            AccentHexInput.Text = previousAccent;
+            SurfaceOpacitySlider.Value = previousOpacity;
             Notify("Không áp dụng được tùy chỉnh", warning ?? "Giao diện hiện tại được giữ nguyên.");
             return;
         }
