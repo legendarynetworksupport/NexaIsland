@@ -768,10 +768,10 @@ public partial class MainWindow : Window
             return false;
 
         return focused is System.Windows.Controls.Primitives.TextBoxBase
-            or PasswordBox
-            or ComboBox
-            or DatePicker
-            or Slider;
+            or System.Windows.Controls.PasswordBox
+            or System.Windows.Controls.ComboBox
+            or System.Windows.Controls.DatePicker
+            or System.Windows.Controls.Slider;
     }
 
     private void StopTransientAnimations()
