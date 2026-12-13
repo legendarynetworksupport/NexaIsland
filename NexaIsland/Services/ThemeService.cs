@@ -14,7 +14,7 @@ internal static class ThemeService
         "InputBrush", "CardBrush", "NavigationSelectedBrush"
     ];
 
-    public static void Apply(Application application, string? themeName, string? accentHex, int surfaceOpacityPercent)
+    public static void Apply(System.Windows.Application application, string? themeName, string? accentHex, int surfaceOpacityPercent)
     {
         ArgumentNullException.ThrowIfNull(application);
         var selected = themeName is "Aurora" or "Sunset" or "Mono" or "Light" or "WindowsAccent"

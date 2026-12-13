@@ -76,8 +76,8 @@ public partial class MainWindow : Window
     private CancellationTokenSource? _lyricsCancellation;
     private string _requestedLyricsTrack = "";
     private HwndSource? _windowSource;
-    private Brush LyricNormalBrush => (Brush)FindResource("SecondaryTextBrush");
-    private Brush LyricCurrentBrush => (Brush)FindResource("AccentBrush");
+    private System.Windows.Media.Brush LyricNormalBrush => (Brush)FindResource("SecondaryTextBrush");
+    private System.Windows.Media.Brush LyricCurrentBrush => (Brush)FindResource("AccentBrush");
     private bool _draggingFileOver;
     private IslandWindowSizes _windowSizes = IslandSizingPolicy.Calculate(1366, 728);
 
@@ -1759,7 +1759,7 @@ public partial class MainWindow : Window
     }
 
     private void SurfaceOpacity_MouseUp(object sender, MouseButtonEventArgs e) => SaveState();
-    private void SurfaceOpacity_KeyUp(object sender, KeyEventArgs e) => SaveState();
+    private void SurfaceOpacity_KeyUp(object sender, System.Windows.Input.KeyEventArgs e) => SaveState();
 
     private void ReducedMotion_Changed(object sender, RoutedEventArgs e)
     {
