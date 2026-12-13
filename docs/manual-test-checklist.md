@@ -150,4 +150,17 @@ Run this checklist on Windows 10 build 19041+ and Windows 11. Record OS build, d
 - [ ] Adjust surface opacity from 60% to 100%; verify surfaces remain readable and the value survives restart.
 - [ ] Check normal, hover, pressed, selected, disabled and focus states in all six themes; confirm body text ≥4.5:1 and large text/essential icons ≥3:1.
 - [ ] Verify body controls remain at least 13 px, metadata at least 12 px, page titles 19 px and primary actions have at least 40 px height.
-- [ ] Verify a legacy schema 3 settings file migrates to schema 4 with Midnight, 88% opacity and no accent override without losing existing settings.
+- [ ] Verify a legacy schema 4 settings file migrates to schema 5 with Midnight, 88% opacity, no accent override, motion enabled and pin disabled without losing existing settings.
+
+
+## 0.11.0 motion, reduced motion and drag intent
+
+- [ ] Expand and collapse repeatedly; verify smooth top-center morph, rounded corners, no clipping and no window-position drift. Confirm expand is about 280 ms and collapse about 200 ms.
+- [ ] Switch each page; verify brief fade/translate, and the first cards appear with a restrained stagger.
+- [ ] Play music on the visible Music page; verify the brand mark pulse appears only while playback is active and stops on pause, page switch, collapse or hide.
+- [ ] Enable Nexa's “Giảm hiệu ứng chuyển động”; verify morph, page, status and button scale transitions stop immediately and the UI remains visible.
+- [ ] Turn off Windows Settings > Accessibility > Visual effects > Animation effects; verify the same instant behavior even when Nexa's own toggle is off.
+- [ ] Enable “Ghim”; leave the window and verify it stays expanded, restart Nexa and verify the saved pin preference is honored. Disable pin and verify normal hover-collapse returns.
+- [ ] Open a ComboBox dropdown and a modal file picker/confirmation; move the pointer outside the island and verify it does not collapse under the popup/dialog.
+- [ ] Drag one or more files from Explorer onto the compact pill; verify it expands, switches to File Shelf, accepts the drop, and does not collapse before drop/leave.
+- [ ] Hide to tray or trigger fullscreen auto-hide during an animation; verify all transient animations stop and resume cleanly when shown again.
