@@ -294,7 +294,7 @@
                                             <TextBlock x:Name="WaterHistoryText" Text="Chưa có dữ liệu" Foreground="{DynamicResource SecondaryTextBrush}" FontSize="12" TextWrapping="Wrap" Margin="3,0,3,0" />
                                         </StackPanel>
                                     </Border>
-                                    <Expander Header="Mục tiêu & lịch nhắc" IsExpanded="False">
+                                    <Expander Header="Mục tiêu &amp; lịch nhắc" IsExpanded="False">
                                         <StackPanel Margin="4,8,0,0">
                                         <TextBlock Text="Mục tiêu hằng ngày (ml)" Style="{StaticResource MutedText}" Margin="0,13,0,5" />
                                         <StackPanel Orientation="Horizontal">
