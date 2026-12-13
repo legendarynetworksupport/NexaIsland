@@ -10,6 +10,7 @@ All notable changes to this project are documented here.
 - Added full Reduced Motion handling alongside the Windows Animation effects preference; content clocks stop on collapse and transient clocks stop on hide, fullscreen hide, suspend and shutdown.
 - Added pure Core ThemePreferences JSON compatibility and normalization tests without changing the existing flat settings JSON format.
 - Simplified the Settings page with an Advanced expander for monitor/WinGlass/data/quit options, grouped Water's goal and reminder settings under a collapsed expander, and clarified File Shelf's primary file-selection action.
+- Localized visible File Shelf and Focus headings, shelf empty/error text, picker title and default media-source label into Vietnamese.
 - Added native modal-dialog collapse guards and suspend/resume refresh for window placement, reminders, Focus and media state.
 
 ### Compatibility and performance

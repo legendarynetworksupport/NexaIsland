@@ -891,7 +891,7 @@ public partial class MainWindow : Window
     {
         TrackTitle.Text = snapshot.Title;
         TrackArtist.Text = snapshot.Artist;
-        PlaybackSource.Text = string.IsNullOrWhiteSpace(snapshot.Source) ? "Windows Media Session" : snapshot.Source;
+        PlaybackSource.Text = string.IsNullOrWhiteSpace(snapshot.Source) ? "Phiên đa phương tiện Windows" : snapshot.Source;
         PlayPauseButton.Content = snapshot.IsPlaying ? "Ⅱ Tạm dừng" : "▶ Phát";
         var duration = snapshot.Duration.TotalSeconds;
         SeekSlider.Maximum = duration > 0 ? duration : 100;
@@ -1548,7 +1548,7 @@ public partial class MainWindow : Window
     // File shelf stores paths only; it never copies or moves the source files.
     private void AddFiles_Click(object sender, RoutedEventArgs e)
     {
-        var dialog = new OpenFileDialog { Multiselect = true, Title = "Chọn file để ghim vào File Shelf" };
+        var dialog = new OpenFileDialog { Multiselect = true, Title = "Chọn tệp để ghim vào Kệ tệp" };
         if (ShowModalDialog(() => dialog.ShowDialog(this)) == true)
             AddShelfFiles(dialog.FileNames);
     }
@@ -1669,7 +1669,7 @@ public partial class MainWindow : Window
         foreach (var path in _state.ShelfFiles.ToArray())
         {
             var row = new DockPanel { LastChildFill = true };
-            var remove = new Button { Content = "×", Width = 30, Tag = path, Padding = new Thickness(4), ToolTip = "Bỏ khỏi shelf" };
+            var remove = new Button { Content = "×", Width = 30, Tag = path, Padding = new Thickness(4), ToolTip = "Bỏ khỏi Kệ tệp" };
             remove.Click += RemoveShelf_Click;
             DockPanel.SetDock(remove, Dock.Right); row.Children.Add(remove);
             var open = new Button { Content = "Mở", Tag = path, Margin = new Thickness(3), Padding = new Thickness(8, 5, 8, 5) };
@@ -1685,7 +1685,7 @@ public partial class MainWindow : Window
             card.PreviewMouseMove += ShelfCard_MouseMove;
             ShelfItems.Children.Add(card);
         }
-        if (_state.ShelfFiles.Count == 0) ShelfItems.Children.Add(new TextBlock { Text = "Thả file vào cửa sổ này hoặc chọn file để ghim.", Foreground = new SolidColorBrush(Color.FromRgb(154, 169, 193)), Margin = new Thickness(3, 12, 0, 0), TextWrapping = TextWrapping.Wrap });
+        if (_state.ShelfFiles.Count == 0) ShelfItems.Children.Add(new TextBlock { Text = "Thả tệp vào cửa sổ này hoặc chọn tệp để ghim vào Kệ tệp.", Foreground = new SolidColorBrush(Color.FromRgb(154, 169, 193)), Margin = new Thickness(3, 12, 0, 0), TextWrapping = TextWrapping.Wrap });
     }
 
     private void ShelfCard_MouseDown(object sender, MouseButtonEventArgs e) => _shelfDragStart = e.GetPosition(null);
@@ -1722,12 +1722,12 @@ public partial class MainWindow : Window
             });
 
             if (!opened)
-                Notify("Không tìm thấy mục File Shelf", "Đường dẫn có thể đã bị di chuyển hoặc xóa.");
+                Notify("Không tìm thấy mục trong Kệ tệp", "Đường dẫn có thể đã bị di chuyển hoặc xóa.");
         }
         catch (Exception ex)
         {
             CrashLogger.Write("FileShelf", ex, $"Could not open shelf item: {Path.GetFileName(path)}");
-            Notify("Không mở được mục File Shelf", ex.Message);
+            Notify("Không mở được mục trong Kệ tệp", ex.Message);
         }
     }
 

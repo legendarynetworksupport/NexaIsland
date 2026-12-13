@@ -52,7 +52,7 @@ gh attestation verify .\NexaIsland.exe -R legendarynetworksupport/NexaIsland
 - Focus/Pomodoro lưu deadline UTC, tạm dừng/tiếp tục và khôi phục phiên sau khi mở lại ứng dụng; bộ đếm UI chỉ chạy mỗi giây khi trang Focus đang hiển thị.
 - Water có hoàn tác lần ghi gần nhất và tổng hợp 7 ngày.
 - Tasks có lọc trạng thái, sửa công việc và nhập nhanh `#today`, `#tomorrow`, `#yyyy-MM-dd`, `@HH:mm`.
-- File Shelf ghim file/thư mục; kiểm tra và mở đường dẫn chạy ngoài UI thread để tránh treo khi UNC chậm.
+- Kệ tệp (File Shelf) ghim tệp/thư mục; kiểm tra và mở đường dẫn chạy ngoài UI thread để tránh treo khi UNC chậm.
 - Settings có chọn màn hình hiển thị, chọn kích thước Nhỏ/Vừa/Lớn và truy vấn DPI theo màn hình đích; policy sizing tính theo work area để giới hạn kích thước và giữ island trong màn hình.
 - Trang Hệ thống điều khiển âm lượng thiết bị đầu ra mặc định qua Core Audio: thanh trượt, tăng/giảm 5% và bật/tắt tiếng.
 - Media refresh burst được gộp; position-only event không buộc WPF layout lại; lyric cache được giới hạn 64 mục.

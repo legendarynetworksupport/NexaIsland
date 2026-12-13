@@ -143,7 +143,7 @@
                                     <Path Data="{StaticResource IconShelf}" Width="17" Height="17" Stretch="Uniform"
                                           Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
                                           StrokeThickness="1.6" StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
-                                    <TextBlock Text="File Shelf" Margin="10,0,0,0" VerticalAlignment="Center"
+                                    <TextBlock Text="Kệ tệp" Margin="10,0,0,0" VerticalAlignment="Center"
                                                Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
                                 </StackPanel>
                             </Button>
@@ -245,7 +245,7 @@
                                     </StackPanel>
                                     <Border Background="{DynamicResource SurfaceSubtleBrush}" CornerRadius="12" Padding="12" Margin="0,14,0,0">
                                         <StackPanel>
-                                            <TextBlock Text="Thống kê Focus" Foreground="{DynamicResource PrimaryTextBrush}" FontWeight="SemiBold" />
+                                            <TextBlock Text="Thống kê tập trung" Foreground="{DynamicResource PrimaryTextBrush}" FontWeight="SemiBold" />
                                             <TextBlock x:Name="FocusTodaySummary" Text="Hôm nay: 0 phiên · 0 phút" Style="{StaticResource MutedText}" Margin="0,5,0,0" />
                                             <TextBlock x:Name="FocusWeekSummary" Text="7 ngày: 0 phiên · 0 phút" Style="{StaticResource MutedText}" Margin="0,2,0,8" />
                                             <ItemsControl x:Name="FocusHistoryList">
@@ -372,7 +372,7 @@
                         <Grid x:Name="PageShelf" Visibility="Collapsed">
                             <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
                             <StackPanel>
-                                <TextBlock Text="File Shelf" Style="{StaticResource SectionTitle}" />
+                                <TextBlock Text="Kệ tệp" Style="{StaticResource SectionTitle}" />
                                 <TextBlock Text="Kéo file vào cửa sổ để ghim tạm. File gốc không bị di chuyển." Style="{StaticResource MutedText}" TextWrapping="Wrap" />
                             </StackPanel>
                             <ScrollViewer Grid.Row="1" Margin="0,12,0,10" VerticalScrollBarVisibility="Auto">

@@ -25,6 +25,8 @@ Run this checklist on Windows 10 build 19041+ and Windows 11. Record OS build, d
 
 ## Window and display
 
+- [ ] Rà soát tiếng Việt trên cả 8 trang, điều hướng, công cụ gợi ý, hộp thoại và thông báo hệ thống; chỉ giữ nguyên tên sản phẩm/API/thành phần Windows cần thiết như Spotify, LRCLIB, Caps Lock và các tên chủ đề màu.
+
 - [ ] Hover-intent and collapse delay: expanded view stays open while a ComboBox dropdown, DatePicker calendar or Popup is open; moving the pointer into that popup must not collapse the island.
 - [ ] Enable Pin Open, move the pointer away and verify the island stays expanded; restart Nexa and verify it opens expanded again.
 - [ ] Disable Pin Open and verify normal hover collapse returns.
