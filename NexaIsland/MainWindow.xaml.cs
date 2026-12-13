@@ -597,7 +597,7 @@ public partial class MainWindow : Window
     {
         if (button.RenderTransform is not ScaleTransform)
         {
-            button.RenderTransformOrigin = new Point(0.5, 0.5);
+            button.RenderTransformOrigin = new System.Windows.Point(0.5, 0.5);
             button.RenderTransform = new ScaleTransform(1, 1);
         }
 
@@ -759,7 +759,7 @@ public partial class MainWindow : Window
         WaterReminderIntervalCombo.IsDropDownOpen ||
         TaskFilterCombo.IsDropDownOpen ||
         TaskRecurrenceCombo.IsDropDownOpen ||
-        (Keyboard.FocusedElement is ComboBox focusedCombo && focusedCombo.IsDropDownOpen) ||
+        (Keyboard.FocusedElement is System.Windows.Controls.ComboBox focusedCombo && focusedCombo.IsDropDownOpen) ||
         HasActiveInputFocus();
 
     private bool HasActiveInputFocus()
