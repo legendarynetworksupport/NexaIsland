@@ -122,11 +122,7 @@ internal static class IslandMotion
         }
 
         var scale = (ScaleTransform)mark.RenderTransform;
-        var storyboard = new Storyboard
-        {
-            RepeatBehavior = RepeatBehavior.Forever,
-            AutoReverse = true
-        };
+        var storyboard = new Storyboard();
         var easing = new SineEase { EasingMode = EasingMode.EaseInOut };
 
         var x = new DoubleAnimation(1, 1.025, TimeSpan.FromMilliseconds(1400))
