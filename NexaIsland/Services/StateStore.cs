@@ -160,6 +160,7 @@ public sealed class StateStore
             ? state.LastPage
             : "Music";
         state.GlassStyle = state.GlassStyle is "Acrylic" or "Mica" or "None" ? state.GlassStyle : "Acrylic";
+        state.UiSize = state.UiSize is "Small" or "Medium" or "Large" ? state.UiSize : "Medium";
         state.FocusSession ??= new FocusSessionState();
         state.FocusHistory = FocusStatisticsService.Normalize(state.FocusHistory, DateTimeOffset.UtcNow);
         state.FocusSession.CompletedFocusSessions = Math.Max(0, state.FocusSession.CompletedFocusSessions);

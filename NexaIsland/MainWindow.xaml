@@ -412,6 +412,13 @@
                                 <TextBlock Text="Cài đặt" Style="{StaticResource SectionTitle}" />
                                 <CheckBox x:Name="StartupCheck" Content="Khởi động cùng Windows" Checked="Startup_Changed" Unchecked="Startup_Changed" />
                                 <CheckBox x:Name="FullscreenCheck" Content="Tự ẩn khi ứng dụng chạy toàn màn hình" Checked="Fullscreen_Changed" Unchecked="Fullscreen_Changed" />
+                                <TextBlock Text="Kích thước giao diện" Style="{StaticResource MutedText}" Margin="0,14,0,5" />
+                                <ComboBox x:Name="UiSizeCombo" Width="180" HorizontalAlignment="Left"
+                                          SelectedValuePath="Tag" SelectionChanged="UiSize_Changed">
+                                    <ComboBoxItem Content="Nhỏ" Tag="Small" />
+                                    <ComboBoxItem Content="Vừa (mặc định)" Tag="Medium" />
+                                    <ComboBoxItem Content="Lớn" Tag="Large" />
+                                </ComboBox>
                                 <TextBlock Text="Màn hình hiển thị" Style="{StaticResource MutedText}" Margin="0,14,0,5" />
                                 <ComboBox x:Name="MonitorCombo" Width="290" HorizontalAlignment="Left"
                                           SelectionChanged="Monitor_Changed" Background="{StaticResource InputBrush}" Foreground="{StaticResource PrimaryTextBrush}" />

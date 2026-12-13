@@ -9,6 +9,7 @@ public sealed class IslandState
     public bool HideInFullscreen { get; set; } = false;
     public string LastPage { get; set; } = "Music";
     public string GlassStyle { get; set; } = "Acrylic";
+    public string UiSize { get; set; } = "Medium";
     public string PreferredMonitorDeviceName { get; set; } = "";
     public FocusSessionState FocusSession { get; set; } = new();
     public List<FocusSessionRecord> FocusHistory { get; set; } = [];

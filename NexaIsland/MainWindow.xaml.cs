@@ -17,6 +17,7 @@ using NexaIsland.Core.Lyrics;
 using NexaIsland.Core.Focus;
 using NexaIsland.Core.Tasks;
 using NexaIsland.Core.Security;
+using NexaIsland.Core.Shell;
 using NexaIsland.Services;
 using WinForms = System.Windows.Forms;
 using DrawingIcon = System.Drawing.Icon;
@@ -75,6 +76,7 @@ public partial class MainWindow : Window
     private HwndSource? _windowSource;
     private static readonly SolidColorBrush LyricNormalBrush = CreateFrozenBrush(220, 229, 243);
     private static readonly SolidColorBrush LyricCurrentBrush = CreateFrozenBrush(151, 180, 255);
+    private IslandWindowSizes _windowSizes = IslandSizingPolicy.Calculate(1366, 728);
 
     public bool StartHidden { get; set; }
 
@@ -143,6 +145,7 @@ public partial class MainWindow : Window
             WaterReminderCheck.IsChecked = _state.WaterRemindersEnabled;
             GlassStyleCombo.SelectedValue = IsValidGlassStyle(_state.GlassStyle) ? _state.GlassStyle : "Acrylic";
             _state.GlassStyle = GlassStyleCombo.SelectedValue?.ToString() ?? "Acrylic";
+            UiSizeCombo.SelectedValue = _state.UiSize;
             PopulateMonitorSelector();
             FocusMinutesInput.Text = _state.FocusMinutes.ToString();
             BreakMinutesInput.Text = _state.BreakMinutes.ToString();
@@ -279,15 +282,47 @@ public partial class MainWindow : Window
             if (screen is null) return;
 
             var bounds = screen.WorkingArea;
-            var scale = WinInterop.GetDpiScaleForBounds(bounds);
-            var width = bounds.Width / scale.X;
-            Left = bounds.Left / scale.X + Math.Max(0, (width - Width) / 2);
-            Top = bounds.Top / scale.Y;
+            var dpi = WinInterop.GetDpiScaleForBounds(bounds);
+            var workWidth = Math.Max(1, bounds.Width / dpi.X);
+            var workHeight = Math.Max(1, bounds.Height / dpi.Y);
+            var uiSize = Enum.TryParse<IslandUiSize>(_state.UiSize, true, out var parsed) &&
+                         Enum.IsDefined(parsed)
+                ? parsed
+                : IslandUiSize.Medium;
+
+            _windowSizes = IslandSizingPolicy.Calculate(workWidth, workHeight, uiSize);
+            var scale = _windowSizes.UiScale;
+            Shell.LayoutTransform = scale == 1
+                ? Transform.Identity
+                : new ScaleTransform(scale, scale);
+
+            var target = _expanded ? _windowSizes.Expanded : _windowSizes.Compact;
+            Width = target.Width * scale;
+            Height = target.Height * scale;
+
+            // WinForms screen rectangles are physical pixels. Convert the selected work
+            // area to DIPs and clamp both axes, including monitors left/above the primary.
+            var workLeft = bounds.Left / dpi.X;
+            var workTop = bounds.Top / dpi.Y;
+            Left = Math.Clamp(
+                workLeft + Math.Max(0, (workWidth - Width) / 2),
+                workLeft,
+                workLeft + Math.Max(0, workWidth - Width));
+            Top = Math.Clamp(
+                workTop,
+                workTop,
+                workTop + Math.Max(0, workHeight - Height));
         }
         catch (Exception ex)
         {
-            CrashLogger.Write("WindowPosition", ex, "Falling back to WPF primary screen metrics.");
-            Left = Math.Max(0, (SystemParameters.PrimaryScreenWidth - Width) / 2);
+            CrashLogger.Write("WindowPosition", ex, "Falling back to primary-monitor WPF metrics.");
+            var width = Math.Max(1, SystemParameters.PrimaryScreenWidth);
+            var height = Math.Max(1, SystemParameters.PrimaryScreenHeight);
+            _windowSizes = IslandSizingPolicy.Calculate(width, height);
+            Shell.LayoutTransform = Transform.Identity;
+            Width = _windowSizes.Compact.Width;
+            Height = _windowSizes.Compact.Height;
+            Left = Math.Max(0, (width - Width) / 2);
             Top = 0;
         }
     }
@@ -301,8 +336,6 @@ public partial class MainWindow : Window
             return;
         }
         _expanded = expanded;
-        Width = expanded ? 760 : 460;
-        Height = expanded ? 470 : 66;
         SetWindowPosition();
         ExpandedArea.Visibility = expanded ? Visibility.Visible : Visibility.Collapsed;
         if (expanded) SelectPage(_currentPage);
@@ -1615,6 +1648,18 @@ public partial class MainWindow : Window
             Topmost = true;
             UpdatePageTimers();
         }
+    }
+
+    private void UiSize_Changed(object sender, SelectionChangedEventArgs e)
+    {
+        if (!IsLoaded || _loadingState) return;
+
+        var selected = UiSizeCombo.SelectedValue?.ToString();
+        if (selected is not ("Small" or "Medium" or "Large")) return;
+
+        _state.UiSize = selected;
+        SetWindowPosition();
+        SaveState();
     }
 
     private void GlassStyle_Changed(object sender, SelectionChangedEventArgs e)
