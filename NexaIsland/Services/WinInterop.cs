@@ -69,6 +69,48 @@ public static class WinInterop
     [DllImport("shcore.dll")]
     private static extern int GetDpiForMonitor(IntPtr hmonitor, uint dpiType, out uint dpiX, out uint dpiY);
 
+    private const uint SwpNoZOrder = 0x0004;
+    private const uint SwpNoActivate = 0x0010;
+
+    [DllImport("user32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool SetWindowPos(
+        IntPtr hwnd, IntPtr insertAfter, int x, int y, int width, int height, uint flags);
+
+    /// <summary>
+    /// Positions a WPF window using physical screen coordinates. Screen origins are
+    /// already virtual-desktop coordinates and must not be divided by the monitor DPI.
+    /// </summary>
+    public static bool TryPositionWindowOnMonitor(
+        IntPtr hwnd,
+        System.Drawing.Rectangle workArea,
+        double widthDip,
+        double heightDip,
+        double scaleX,
+        double scaleY)
+    {
+        if (hwnd == IntPtr.Zero || workArea.Width <= 0 || workArea.Height <= 0 ||
+            !double.IsFinite(widthDip) || !double.IsFinite(heightDip) ||
+            !double.IsFinite(scaleX) || !double.IsFinite(scaleY) ||
+            widthDip <= 0 || heightDip <= 0 || scaleX <= 0 || scaleY <= 0)
+            return false;
+
+        var width = Math.Clamp((int)Math.Round(widthDip * scaleX), 1, workArea.Width);
+        var height = Math.Clamp((int)Math.Round(heightDip * scaleY), 1, workArea.Height);
+        var x = workArea.Left + Math.Max(0, (workArea.Width - width) / 2);
+        var y = workArea.Top + Math.Min((int)Math.Round(8 * scaleY), Math.Max(0, workArea.Height - height));
+        x = Math.Clamp(x, workArea.Left, workArea.Right - width);
+        y = Math.Clamp(y, workArea.Top, workArea.Bottom - height);
+
+        if (SetWindowPos(hwnd, IntPtr.Zero, x, y, width, height, SwpNoZOrder | SwpNoActivate))
+            return true;
+
+        CrashLogger.Write("WindowPosition",
+            new System.ComponentModel.Win32Exception(Marshal.GetLastWin32Error()),
+            "Could not position the island on the selected monitor.");
+        return false;
+    }
+
     public static bool IsCapsLockOn() => (GetKeyState(0x14) & 1) == 1;
 
     public static string GetForegroundKeyboardLanguage()
