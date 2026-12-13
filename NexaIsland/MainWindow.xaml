@@ -415,6 +415,39 @@
                                 <TextBlock Text="Màn hình hiển thị" Style="{StaticResource MutedText}" Margin="0,14,0,5" />
                                 <ComboBox x:Name="MonitorCombo" Width="290" HorizontalAlignment="Left"
                                           SelectionChanged="Monitor_Changed" Background="{DynamicResource InputBrush}" Foreground="{DynamicResource PrimaryTextBrush}" />
+                                <TextBlock Text="Giao diện màu" Style="{StaticResource MutedText}" Margin="0,14,0,5" />
+                                <ComboBox x:Name="ThemeCombo" Width="250" HorizontalAlignment="Left"
+                                          SelectedValuePath="Tag" SelectionChanged="Theme_Changed"
+                                          Background="{DynamicResource InputBrush}" Foreground="{DynamicResource PrimaryTextBrush}">
+                                    <ComboBoxItem Content="Midnight · tím điện" Tag="Midnight" />
+                                    <ComboBoxItem Content="Aurora · xanh cực quang" Tag="Aurora" />
+                                    <ComboBoxItem Content="Sunset · cam san hô" Tag="Sunset" />
+                                    <ComboBoxItem Content="Mono · đen trắng" Tag="Mono" />
+                                    <ComboBoxItem Content="Light · sáng" Tag="Light" />
+                                    <ComboBoxItem Content="Windows accent · theo Windows" Tag="WindowsAccent" />
+                                </ComboBox>
+                                <WrapPanel Margin="2,7,0,2" VerticalAlignment="Center">
+                                    <Border Width="18" Height="18" CornerRadius="5" Background="#FF9B8CFF" Margin="0,0,7,0" ToolTip="Midnight" />
+                                    <Border Width="18" Height="18" CornerRadius="5" Background="#FF42E6D2" Margin="0,0,7,0" ToolTip="Aurora" />
+                                    <Border Width="18" Height="18" CornerRadius="5" Background="#FFFF8A70" Margin="0,0,7,0" ToolTip="Sunset" />
+                                    <Border Width="18" Height="18" CornerRadius="5" Background="#FFFFFFFF" BorderBrush="#FF777777" BorderThickness="1" Margin="0,0,7,0" ToolTip="Mono" />
+                                    <Border Width="18" Height="18" CornerRadius="5" Background="#FF235CDD" Margin="0,0,7,0" ToolTip="Light" />
+                                    <Border Width="18" Height="18" CornerRadius="5" Background="#FF4C83D8" Margin="0,0,7,0" ToolTip="Windows accent" />
+                                </WrapPanel>
+                                <TextBlock Text="Màu nhấn tùy chỉnh · #RRGGBB" Style="{StaticResource MutedText}" Margin="0,9,0,5" />
+                                <DockPanel LastChildFill="False" Margin="0,0,0,5">
+                                    <TextBox x:Name="AccentHexInput" Width="125" HorizontalAlignment="Left" Text="#9B8CFF"
+                                             AutomationProperties.Name="Mã màu nhấn tùy chỉnh" />
+                                    <Button Content="Áp dụng" Click="ApplyAppearance_Click" Margin="7,0,0,0" />
+                                </DockPanel>
+                                <DockPanel Margin="0,7,0,2">
+                                    <TextBlock Text="Độ trong suốt bề mặt" Style="{StaticResource MutedText}" />
+                                    <TextBlock x:Name="SurfaceOpacityValue" Text="88%" Foreground="{DynamicResource PrimaryTextBrush}" DockPanel.Dock="Right" />
+                                </DockPanel>
+                                <Slider x:Name="SurfaceOpacitySlider" Minimum="60" Maximum="100" Value="88"
+                                        TickFrequency="5" IsSnapToTickEnabled="False" ValueChanged="SurfaceOpacity_Changed"
+                                        AutomationProperties.Name="Độ trong suốt bề mặt" Margin="2,0,2,0" />
+                                <TextBlock Text="Chọn một chủ đề để áp dụng ngay; màu nhấn và độ trong suốt được lưu bằng nút Áp dụng." Style="{StaticResource MutedText}" TextWrapping="Wrap" Margin="0,3,0,4" />
                                 <TextBlock Text="Kích thước giao diện" Style="{StaticResource MutedText}" Margin="0,14,0,5" />
                                 <ComboBox x:Name="UiSizeCombo" Width="210" HorizontalAlignment="Left"
                                           SelectedValuePath="Tag" SelectionChanged="UiSize_Changed"
