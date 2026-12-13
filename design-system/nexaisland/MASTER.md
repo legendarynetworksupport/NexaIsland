@@ -1,34 +1,36 @@
 # Nexa Island — Master Design System
 
-> WPF / .NET 10 desktop utility · Development version 0.10.1  
+> WPF / .NET 10 desktop utility · Development version 0.10.2  
 > Style source: UI/UX Pro Max design-intelligence workflow, WPF stack guidance and UX rules, adapted to a fixed-size Windows Dynamic Island surface.
 
 ## Product and visual direction
 
 - Product: productivity and desktop utility surface for media, lyrics, focus, water, tasks, files and system controls.
 - Platform: Windows 10 (19041+) and Windows 11, WPF.
-- Style: **Fluent 2 restraint × Black & White Glass**.
-- Visual character: smoked-black translucent surfaces, fine white borders and clear white typography.
-- The app is intentionally dark and compact. This is not a mobile layout and does not inherit mobile bottom-navigation or touch-only assumptions.
+- Style: **Fluent 2 restraint × Adaptive Glass**.
+- Visual character: layered glass surfaces, fine semantic borders, clear typography and controlled theme accents. The Nexa mark remains monochrome; the interface supports user-selected accents.
+- Midnight is the default dark palette; Mono preserves the original black-and-white appearance. Aurora, Sunset, Light and WindowsAccent are optional variants. This remains a compact desktop surface, not a mobile layout.
 
 ## Semantic tokens
 
-| Token | Value |
+| Token | Midnight value / role |
 |---|---|
-| `window-base` | `#060608` |
-| `panel` | `#C608080B` |
-| `surface` | `#7A17171B` |
-| `surface-raised` | `#C6222227` |
-| `surface-hover` | `#D9323238` |
-| `surface-pressed` | `#E747474D` |
-| `input` | `#99141418` |
-| `primary-text` | `#F7F7F8` |
-| `secondary-text` | `#E4E4E6` |
-| `muted-text` | `#B8B8BE` |
-| `accent` | `#FFFFFF` |
-| `focus-ring` | `#FFFFFF` |
-| `border` | `#70FFFFFF` |
-| `selected-surface` | `#2EFFFFFF` |
+| window-base | `#070A12` |
+| panel | `#0F1422` at 90% alpha |
+| surface | `#1C2435` at 65% alpha |
+| surface-raised | `#232D42` |
+| surface-hover | `#333F58` |
+| surface-pressed | `#485270` |
+| input | `#172234` |
+| primary-text | `#F8FAFC` |
+| secondary-text | `#E2E8F0` |
+| muted-text | `#B0BBCB` |
+| accent (default) | `#6D28D9` |
+| focus-ring | `#C4B5FD` |
+| border | `#66B5C6EA` |
+| selected-surface | `#3A6D28D9` |
+
+Other palettes live in sibling dictionaries: Aurora, Sunset, Mono, Light and WindowsAccent. Mono preserves the previous monochrome theme.
 
 ## Typography and scale
 
@@ -41,7 +43,7 @@
 ## WPF implementation contracts
 
 - Keep declarative layout in XAML and reusable values in `App.xaml`.
-- Use semantic resources for all app surfaces, text, borders and states; avoid per-screen raw hex colors.
+- Use semantic DynamicResource brushes for app surfaces, text, borders and states. Keep palette values in NexaIsland/Themes/Theme.*.xaml; avoid per-screen raw hex colors.
 - Use native WPF controls and routed events. Keep code-behind for orchestration, not ad-hoc visual trees.
 - Keep attached Grid/Dock properties for layout and ScrollViewer for long pages.
 - Use vector geometry for structural navigation icons. Icon-only actions require an AutomationProperties.Name.
@@ -53,14 +55,22 @@
 
 - Default / hover / pressed / disabled / keyboard-focus must be visually distinct.
 - Hover and pressed feedback must not change layout bounds.
-- Active navigation uses both a selected glass surface and a white foreground.
+- Active navigation uses both a selected glass surface and the current semantic accent.
+- Theme, custom accent HEX and surface opacity are normalized and persisted through schema 3.
 - The text and status must remain meaningful without color alone.
 - No control is left visually enabled when its Windows endpoint/service is unavailable.
 
+## Runtime themes and motion
+
+- Midnight is the default; Aurora, Sunset, Mono, Light and WindowsAccent are explicit alternatives.
+- Custom accent accepts six-digit RGB HEX. Reset restores the selected palette default; accent foreground uses relative-luminance contrast.
+- Surface opacity is bounded to 60–100%. Check readability at both ends of the range.
+- Expand uses a short 150 ms fade-in. Pin Open bypasses automatic collapse; popup, captured-input and file-drag states defer collapse.
+- Reduced Motion disables the fade-in; Windows client-area-animation preference is also respected. Do not add idle loops or high-frequency polling.
+
 ## Anti-patterns
 
-- Cyan/blue/purple or neon AI gradients.
-- Emoji or arbitrary Unicode glyphs as navigation icons.
+- Uncontrolled neon or multi-stop gradients; accents must remain semantic and restrained.
 - Excessive blur, glow or transparency that harms legibility.
 - Text smaller than 12 px for ordinary labels.
 - Hidden keyboard focus, ambiguous icon-only actions, clipped labels or hover-only functionality.

@@ -1,6 +1,6 @@
 # Nexa Island — Brand Guidelines
 
-Version: 0.10.1 development  
+Version: 0.10.2 development  
 Status: source-of-truth for the current app identity
 
 ## Brand idea
@@ -9,27 +9,42 @@ Nexa Island is a small, calm layer above the desktop: present when useful, quiet
 
 ## Visual language
 
-- **Primary direction:** Fluent 2 restraint with monochrome frosted-glass minimalism.
+- **Primary direction:** Fluent 2 restraint with adaptive smoked-glass surfaces. The logo/mark remains monochrome while the interface supports controlled user-selectable accents.
 - **Mood:** quiet, precise, airy, premium and useful.
-- **Avoid:** cyan/blue/purple accents, neon, colorful AI gradients, excessive blur, emoji as navigation icons, decorative animation and mixed icon families.
-- **Materials:** smoked-black translucent surfaces, fine white borders, layered dark cards and clear white typography.
+- **Avoid:** neon, uncontrolled gradients, excessive blur, emoji as navigation icons, idle/decorative animation and mixed icon families. Cyan, blue, violet and coral are permitted only as restrained named theme palettes or explicit user choices.
+- **Materials:** layered translucent surfaces, fine semantic borders, clear typography and consistent theme-aware cards. Midnight is the default; Mono retains the original smoked-black/white identity.
 
 ## Palette
 
 | Token | Hex | Role |
 |---|---|---|
-| Black 950 | `#060608` | Window base |
-| Black Glass | `#C608080B` | Main shell tint |
-| Surface | `#7A17171B` | Recessed panel |
-| Raised Glass | `#C6222227` | Controls and cards |
-| Hover Glass | `#D9323238` | Hover state |
-| Ivory White | `#F7F7F8` | Primary text and mark |
-| Soft White | `#E4E4E6` | Secondary text |
-| Silver | `#B8B8BE` | Muted labels |
-| Glass Border | `#70FFFFFF` | Translucent borders |
-| Selection | `#2EFFFFFF` | Selected navigation surface |
+| Midnight base | `#070A12` | Default window base |
+| Midnight panel | `#0F1422` | Main shell tint |
+| Midnight surface | `#1C2435` | Recessed panel |
+| Midnight raised | `#232D42` | Controls and cards |
+| Midnight hover | `#333F58` | Hover state |
+| Midnight accent | `#6D28D9` | Default accent |
+| Midnight focus | `#C4B5FD` | Focus ring |
+| Primary text | `#F8FAFC` | Main text |
+| Secondary text | `#E2E8F0` | Supporting text |
+| Muted text | `#B0BBCB` | Secondary metadata |
+| Glass border | `#66B5C6EA` | Translucent borders |
+| Selected surface | `#3A6D28D9` | Selected navigation surface |
 
-The interface is monochrome. Statuses still need a textual label or icon; color alone must never carry meaning. Keep text contrast strong on both the native backdrop and the Windows 10 fallback.
+The product mark remains monochrome. The application offers Midnight, Aurora, Sunset, Mono, Light and WindowsAccent palettes. Statuses still need a textual label or icon; color alone must never carry meaning. Keep text contrast strong on both native backdrop and Windows 10 fallback.
+
+## Theme variants
+
+| Theme | Accent | Intended character |
+|---|---|---|
+| Midnight | `#6D28D9` | Default deep navy and violet |
+| Aurora | `#0891B2` | Cool teal glass |
+| Sunset | `#E11D48` | Warm coral glass |
+| Mono | `#FFFFFF` | Legacy black-and-white |
+| Light | `#1D4ED8` | Light surfaces with blue accent |
+| WindowsAccent | System | Reads Windows light/dark mode and DWM accent when available |
+
+Custom accent accepts `#RRGGBB`; invalid input is rejected and reset restores the selected palette default. Accent foreground is selected by relative-luminance contrast.
 
 ## Typography
 
@@ -51,8 +66,8 @@ The interface is monochrome. Statuses still need a textual label or icon; color 
 
 ## Motion and feedback
 
-- Preserve the existing intent delays for expand/collapse.
-- Use short, non-layout-shifting hover/pressed transitions. No idle pulsing or always-running animation.
+- Preserve hover-intent and collapse delays; do not collapse while a popup, captured input or file drag is active. Pin Open disables automatic collapse.
+- Use a short 150 ms expand fade only when Reduced Motion is off and Windows animations are enabled. No idle pulsing or always-running animation.
 - Show clear confirmation for saved changes and actionable fallback text when a Windows capability is unavailable.
 
 ## Logo and icon use
