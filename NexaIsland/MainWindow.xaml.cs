@@ -83,6 +83,7 @@ public partial class MainWindow : Window
     private Storyboard? _musicPulseStoryboard;
     private Storyboard? _statusStoryboard;
     private bool _isMorphing;
+    private bool _isFileDragOver;
 
     public bool StartHidden { get; set; }
 
@@ -163,6 +164,9 @@ public partial class MainWindow : Window
                 AccentHexInput.Text = _state.AccentColorOverride;
                 SurfaceOpacitySlider.Value = Math.Clamp(_state.SurfaceOpacityPercent, 60, 100);
                 SurfaceOpacityValue.Text = $"{_state.SurfaceOpacityPercent}%";
+                ReduceMotionCheck.IsChecked = _state.ReduceMotion;
+                PinOpenButton.Content = _state.PinOpen ? "Đã ghim" : "Ghim";
+                PinOpenButton.ToolTip = _state.PinOpen ? "Bỏ ghim để tự thu gọn" : "Giữ bảng điều khiển luôn mở";
                 PopulateMonitorSelector();
                 _currentPage = IsValidPage(_state.LastPage) ? _state.LastPage : "Music";
             }
@@ -559,6 +563,30 @@ public partial class MainWindow : Window
         if (sender is Button button && button.Tag is string page) SelectPage(page);
     }
 
+    private void PinOpen_Click(object sender, RoutedEventArgs e)
+    {
+        _state.PinOpen = !_state.PinOpen;
+        PinOpenButton.Content = _state.PinOpen ? "Đã ghim" : "Ghim";
+        PinOpenButton.ToolTip = _state.PinOpen ? "Bỏ ghim để tự thu gọn" : "Giữ bảng điều khiển luôn mở";
+        if (_state.PinOpen)
+            SetExpanded(true);
+        SaveState();
+    }
+
+    private void ReduceMotion_Changed(object sender, RoutedEventArgs e)
+    {
+        if (!IsLoaded || _loadingState)
+            return;
+
+        _state.ReduceMotion = ReduceMotionCheck.IsChecked == true;
+        if (_state.ReduceMotion)
+            StopTransientAnimations();
+        else
+            UpdateMusicPulse();
+
+        SaveState();
+    }
+
     private void SelectPage(string page)
     {
         if (!IsValidPage(page)) page = "Music";
@@ -648,7 +676,9 @@ public partial class MainWindow : Window
         UiSizeCombo.IsDropDownOpen ||
         GlassStyleCombo.IsDropDownOpen ||
         WaterReminderIntervalCombo.IsDropDownOpen ||
-        TaskFilterCombo.IsDropDownOpen;
+        TaskFilterCombo.IsDropDownOpen ||
+        TaskRecurrenceCombo.IsDropDownOpen ||
+        (Keyboard.FocusedElement is ComboBox focusedCombo && focusedCombo.IsDropDownOpen);
 
     private void StopTransientAnimations()
     {
@@ -833,7 +863,7 @@ public partial class MainWindow : Window
         Topmost = true;
         Activate();
         if (_state.HideInFullscreen) _fullscreenTimer.Start();
-        SetExpanded(false);
+        SetExpanded(_state.PinOpen);
         UpdatePageTimers();
     }
 
@@ -842,6 +872,7 @@ public partial class MainWindow : Window
         if (!_reallyExit && _tray is not null)
         {
             e.Cancel = true;
+            StopTransientAnimations();
             Hide();
             return;
         }
@@ -1672,15 +1703,52 @@ public partial class MainWindow : Window
         if (dialog.ShowDialog() == true) AddShelfFiles(dialog.FileNames);
     }
 
+    private void Window_DragEnter(object sender, WpfDragEventArgs e)
+    {
+        if (!e.Data.GetDataPresent(DataFormats.FileDrop))
+            return;
+
+        _isFileDragOver = true;
+        _collapseTimer.Stop();
+        if (!_expanded)
+            SetExpanded(true);
+        if (_currentPage != "Shelf")
+            SelectPage("Shelf");
+        e.Effects = DragDropEffects.Copy;
+        e.Handled = true;
+    }
+
+    private void Window_DragLeave(object sender, WpfDragEventArgs e)
+    {
+        _isFileDragOver = false;
+        if (!IsMouseOver && !_state.PinOpen)
+        {
+            _collapseTimer.Stop();
+            _collapseTimer.Start();
+        }
+    }
+
     private void Window_DragOver(object sender, WpfDragEventArgs e)
     {
-        e.Effects = e.Data.GetDataPresent(DataFormats.FileDrop) ? DragDropEffects.Copy : DragDropEffects.None;
+        var hasFiles = e.Data.GetDataPresent(DataFormats.FileDrop);
+        _isFileDragOver = hasFiles;
+        if (hasFiles)
+        {
+            _collapseTimer.Stop();
+            e.Effects = DragDropEffects.Copy;
+        }
+        else
+        {
+            e.Effects = DragDropEffects.None;
+        }
         e.Handled = true;
     }
 
     private void Window_Drop(object sender, WpfDragEventArgs e)
     {
-        if (e.Data.GetData(DataFormats.FileDrop) is string[] files) AddShelfFiles(files);
+        _isFileDragOver = false;
+        if (e.Data.GetData(DataFormats.FileDrop) is string[] files)
+            AddShelfFiles(files);
     }
 
     private void AddShelfFiles(IEnumerable<string> files)
