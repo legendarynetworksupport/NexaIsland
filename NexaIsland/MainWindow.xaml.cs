@@ -693,8 +693,40 @@ public partial class MainWindow : Window
         _musicPulseStoryboard = null;
         _statusStoryboard = null;
         _isMorphing = false;
+
+        // Stop() removes clocks but retains the base values set before Begin().
+        // Restore every animated surface so reduced-motion can be enabled mid-transition.
+        foreach (var page in new FrameworkElement[]
+        {
+            PageMusic, PageLyrics, PageFocus, PageWater,
+            PageTasks, PageShelf, PageSystem, PageSettings
+        })
+        {
+            page.Opacity = 1;
+            page.RenderTransform = Transform.Identity;
+        }
+
+        foreach (var element in TaskItems.Children.OfType<UIElement>()
+            .Concat(ShelfItems.Children.OfType<UIElement>()))
+        {
+            element.Opacity = 1;
+            element.RenderTransform = Transform.Identity;
+        }
+
+        if (BrandMark.RenderTransform is ScaleTransform scale)
+        {
+            scale.ScaleX = 1;
+            scale.ScaleY = 1;
+        }
+
         CompactStatus.Opacity = 1;
         CompactStatus.RenderTransform = Transform.Identity;
+        Shell.CornerRadius = _expanded ? new CornerRadius(18) : new CornerRadius(24);
+        ExpandedArea.Opacity = 1;
+        Width = GetWindowTargetSize(_expanded).Width;
+        Height = GetWindowTargetSize(_expanded).Height;
+        if (IsLoaded)
+            CenterWindowOnSelectedMonitor();
     }
 
     private void UpdateMusicPulse()
@@ -1093,9 +1125,28 @@ public partial class MainWindow : Window
 
     private static string FormatTime(TimeSpan time) => $"{(int)time.TotalMinutes}:{Math.Max(0, time.Seconds):00}";
     private static string Shorten(string value, int max) => value.Length <= max ? value : value[..(max - 1)] + "…";
-    private async void PlayPause_Click(object sender, RoutedEventArgs e) => await _media.TogglePlayPauseAsync();
-    private async void Previous_Click(object sender, RoutedEventArgs e) => await _media.PreviousAsync();
-    private async void Next_Click(object sender, RoutedEventArgs e) => await _media.NextAsync();
+
+    private async Task RunMediaActionAsync(Func<Task> action, string operation)
+    {
+        try
+        {
+            await action();
+        }
+        catch (Exception ex)
+        {
+            CrashLogger.Write("Media", ex, $"Media operation failed: {operation}.");
+            Notify("Không thực hiện được thao tác nhạc", "Kiểm tra ứng dụng phát nhạc hoặc trạng thái Windows Media Session.");
+        }
+    }
+
+    private async void PlayPause_Click(object sender, RoutedEventArgs e) =>
+        await RunMediaActionAsync(_media.TogglePlayPauseAsync, "play/pause");
+
+    private async void Previous_Click(object sender, RoutedEventArgs e) =>
+        await RunMediaActionAsync(_media.PreviousAsync, "previous track");
+
+    private async void Next_Click(object sender, RoutedEventArgs e) =>
+        await RunMediaActionAsync(_media.NextAsync, "next track");
 
     private async void Window_PreviewKeyDown(object sender, System.Windows.Input.KeyEventArgs e)
     {
@@ -1115,7 +1166,7 @@ public partial class MainWindow : Window
             var target = _media.CurrentPosition + offset;
             target = target < TimeSpan.Zero ? TimeSpan.Zero : target > duration ? duration : target;
             e.Handled = true;
-            await _media.SeekAsync(target);
+            await RunMediaActionAsync(() => _media.SeekAsync(target), "keyboard seek");
             return;
         }
 
@@ -1127,22 +1178,24 @@ public partial class MainWindow : Window
             case Key.Space when Keyboard.FocusedElement is not System.Windows.Controls.Primitives.ButtonBase:
             case Key.MediaPlayPause:
                 e.Handled = true;
-                await _media.TogglePlayPauseAsync();
+                await RunMediaActionAsync(_media.TogglePlayPauseAsync, "keyboard play/pause");
                 break;
             case Key.MediaNextTrack:
                 e.Handled = true;
-                await _media.NextAsync();
+                await RunMediaActionAsync(_media.NextAsync, "keyboard next track");
                 break;
             case Key.MediaPreviousTrack:
                 e.Handled = true;
-                await _media.PreviousAsync();
+                await RunMediaActionAsync(_media.PreviousAsync, "keyboard previous track");
                 break;
         }
     }
 
     private async void SeekSlider_MouseLeftButtonUp(object sender, MouseButtonEventArgs e)
     {
-        if (SeekSlider.Maximum > 0) await _media.SeekAsync(TimeSpan.FromSeconds(SeekSlider.Value));
+        if (SeekSlider.Maximum > 0)
+            await RunMediaActionAsync(
+                () => _media.SeekAsync(TimeSpan.FromSeconds(SeekSlider.Value)), "timeline seek");
     }
 
     private async void LoadLyrics_Click(object sender, RoutedEventArgs e)
