@@ -403,6 +403,12 @@ internal sealed class IslandMotionService
         _statusText.BeginAnimation(UIElement.OpacityProperty, fade, HandoffBehavior.SnapshotAndReplace);
     }
 
+    public void StopStatusNotification()
+    {
+        _statusVersion++;
+        ResetStatusAnimation();
+    }
+
     public void HideStatusNotification(bool reducedMotion, Action completed)
     {
         ArgumentNullException.ThrowIfNull(completed);

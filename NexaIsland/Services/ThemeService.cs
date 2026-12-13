@@ -77,12 +77,12 @@ internal static class ThemeService
         var textColor = System.Windows.Media.Color.FromRgb(text.R, text.G, text.B);
         theme["AccentBrush"] = new SolidColorBrush(color);
         theme["AccentHoverBrush"] = new SolidColorBrush(hover);
-        theme["AccentGradientBrush"] = new LinearGradientBrush(color, hover, new Point(0, 0), new Point(1, 1));
-        theme["AccentHoverGradientBrush"] = new LinearGradientBrush(hover, color, new Point(0, 0), new Point(1, 1));
+        theme["AccentGradientBrush"] = new LinearGradientBrush(color, hover, new System.Windows.Point(0, 0), new System.Windows.Point(1, 1));
+        theme["AccentHoverGradientBrush"] = new LinearGradientBrush(hover, color, new System.Windows.Point(0, 0), new System.Windows.Point(1, 1));
         theme["NavigationSelectedGradientBrush"] = new LinearGradientBrush(
             System.Windows.Media.Color.FromArgb(0x44, accent.R, accent.G, accent.B),
             System.Windows.Media.Color.FromArgb(0x1F, companion.R, companion.G, companion.B),
-            new Point(0, 0), new Point(1, 0));
+            new System.Windows.Point(0, 0), new System.Windows.Point(1, 0));
         theme["OnAccentBrush"] = new SolidColorBrush(textColor);
         theme["FocusBrush"] = new SolidColorBrush(color);
         theme["NavigationSelectedBrush"] = new SolidColorBrush(System.Windows.Media.Color.FromArgb(0x3A, accent.R, accent.G, accent.B));
