@@ -1,3 +1,20 @@
+## 0.11.0 — 2026-12-13
+
+### Added
+- Safe startup mode that continues when optional startup features fail, and shows a Vietnamese recovery message with the log location.
+- A system-tray fallback icon and Show / Hide / Settings / Open log folder / Quit commands.
+- Adaptive compact and expanded sizing based on monitor work area and effective DPI.
+- Small / Medium / Large interface size settings, persisted with a schema-safe migration.
+- Core unit tests for display sizing and work-area clamping.
+
+### Fixed
+- Deferred LocalAppData directory creation until persistence is used so storage access issues do not prevent WPF window construction.
+- Corrected secondary-monitor placement to use physical virtual-desktop coordinates rather than scaling global monitor origins by DPI.
+
+### Verification
+- Automated build and tests are pending the GitHub Actions run for these commits.
+- Manual Windows verification is still required for visible rendering, mixed-DPI monitor placement, and tray interactions.
+
 # Changelog
 
 All notable changes to this project are documented here.
