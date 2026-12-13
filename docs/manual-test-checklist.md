@@ -141,3 +141,13 @@ Run this checklist on Windows 10 build 19041+ and Windows 11. Record OS build, d
 - [ ] Test 1366×768, 1920×1080 and 3840×2160 work areas at 100%, 125%, 150% and 200% display scaling.
 - [ ] Select a secondary monitor positioned left/right/above the primary; verify the island is top-centered and clamped inside its working area.
 - [ ] Disconnect the selected monitor; verify fallback to the primary monitor without off-screen placement.
+
+## 0.11.0 theme and typography
+
+- [ ] Switch live between Midnight, Aurora, Sunset, Mono and Light; verify shell, navigation, generated task cards, File Shelf and lyric highlighting all update without restarting.
+- [ ] Select Windows accent; verify it follows the Windows app light/dark preference and accent, or safely falls back to Midnight when registry/high-contrast data is unavailable.
+- [ ] Enter valid accent hex values with and without `#`; verify invalid values are rejected and never persisted.
+- [ ] Adjust surface opacity from 60% to 100%; verify surfaces remain readable and the value survives restart.
+- [ ] Check normal, hover, pressed, selected, disabled and focus states in all six themes; confirm body text ≥4.5:1 and large text/essential icons ≥3:1.
+- [ ] Verify body controls remain at least 13 px, metadata at least 12 px, page titles 19 px and primary actions have at least 40 px height.
+- [ ] Verify a legacy schema 3 settings file migrates to schema 4 with Midnight, 88% opacity and no accent override without losing existing settings.
