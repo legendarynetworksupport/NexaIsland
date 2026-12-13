@@ -945,6 +945,20 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
+            if (_tray is not null)
+            {
+                try
+                {
+                    _tray.Visible = false;
+                    _tray.Dispose();
+                }
+                catch (Exception cleanupException)
+                {
+                    CrashLogger.Write("Tray", cleanupException, "Could not clean up a partially initialized tray icon.");
+                }
+                _tray = null;
+            }
+
             trayIcon?.Dispose();
             CrashLogger.Write("Tray", ex, "System tray initialization failed; keeping the window visible.");
             ShowStartupWarningOnce("Không tạo được biểu tượng khay hệ thống. Hãy giữ cửa sổ Nexa đang hiển thị để quản lý ứng dụng.");
@@ -1036,7 +1050,14 @@ public partial class MainWindow : Window
         _lyricsCancellation?.Dispose();
         _media.Changed -= Media_Changed;
         _media.Dispose();
-        if (_tray is not null) { _tray.Visible = false; _tray.Dispose(); _tray = null; }
+        if (_tray is not null)
+        {
+            _tray.Visible = false;
+            var trayIcon = _tray.Icon;
+            _tray.Dispose();
+            trayIcon?.Dispose();
+            _tray = null;
+        }
     }
 
     public void PrepareForShutdown() => _reallyExit = true;
