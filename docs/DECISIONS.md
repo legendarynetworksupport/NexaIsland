@@ -153,3 +153,24 @@ The supplied upgrade specification's Phases 1–9 are not complete. Highest prio
 - Release builds now require their tag commit to be reachable from `main`, publish SHA-256 manifests, and create GitHub artifact attestations for release assets. These attestations show build provenance; they are not a malware scan or a guarantee that a file is safe.
 - Added optional SHA-256 Authenticode signing with RFC 3161 timestamping for trusted main/tag builds. No signing private key/certificate was committed. Real signing and the corresponding SmartScreen/reputation improvement remain dependent on the repository owner provisioning a trusted CA certificate in protected GitHub Actions secrets.
 - No elevation, telemetry, app-data upload, runtime dependency or settings schema change was introduced.
+
+
+## 2026-12-13 — Startup safe-mode and tray recovery audit (0.11.0 work)
+
+### Static findings
+
+- The reported "no island appears" failure could not be reproduced in this non-Windows authoring environment, and no owner crash log was supplied; therefore there is not enough evidence to name one incident-specific root cause.
+- The static audit did identify a startup hazard: `StateStore` created the LocalAppData directory in its constructor, before the WPF window and its recovery path existed. A profile/path permission failure could therefore abort window construction even though persistence is not required to render the island.
+- `Window_Loaded` was an `async void` event with no top-level recovery boundary. An exception in a UI initialization step could be routed to the dispatcher-fatal handler and close the process instead of retaining the basic island.
+- Tray creation logged and swallowed its failure, while the menu lacked direct Settings and log-folder actions. A running but hidden process could therefore be difficult to find or recover.
+
+### Changes
+
+- Deferred storage directory creation until Save; a missing or inaccessible user-data directory no longer prevents construction of the main window.
+- Added a top-level safe-start boundary around Loaded initialization, guarded optional page/service initialization, and a Vietnamese one-time warning with the log location.
+- Initialize the tray before optional integrations, fall back to the standard Windows application icon if the embedded ICO cannot be read, and add Show, Hide, Settings, Open log folder and Quit actions.
+- A failed optional service is logged and skipped; the interactive startup path explicitly restores opacity, normal window state and a compact visible surface.
+
+### Verification boundary
+
+These changes are source-level mitigations, not proof of the reported machine's original failure. CI must validate compilation and startup smoke tests. Confirm on Windows 10/11 that the tray stays present, the safe-start warning is readable, the Settings/log actions open, and the island remains visible after simulated media/audio/storage failures.

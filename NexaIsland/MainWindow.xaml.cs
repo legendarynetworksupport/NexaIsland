@@ -67,6 +67,7 @@ public partial class MainWindow : Window
     private bool _loadingState;
     private bool _notificationActive;
     private bool _cleanedUp;
+    private bool _startupWarningShown;
     private bool _updatingVolumeSlider;
     private bool _audioEndpointUnavailable;
     private int _previousLyricIndex = -1;
@@ -118,48 +119,161 @@ public partial class MainWindow : Window
 
     private async void Window_Loaded(object sender, RoutedEventArgs e)
     {
-        _loadingState = true;
-        _state = _store.Load();
-        _state.FocusSession ??= new FocusSessionState();
-        StartupCheck.IsChecked = _state.StartWithWindows;
-        VersionLabel.Text = $"NEXA  ·  {AppVersion.Display}";
-        FullscreenCheck.IsChecked = _state.HideInFullscreen;
-        WaterReminderCheck.IsChecked = _state.WaterRemindersEnabled;
-        GlassStyleCombo.SelectedValue = IsValidGlassStyle(_state.GlassStyle) ? _state.GlassStyle : "Acrylic";
-        _state.GlassStyle = GlassStyleCombo.SelectedValue?.ToString() ?? "Acrylic";
-        PopulateMonitorSelector();
-        _loadingState = false;
-        FocusMinutesInput.Text = _state.FocusMinutes.ToString();
-        BreakMinutesInput.Text = _state.BreakMinutes.ToString();
-        WaterGoalInput.Text = _state.WaterGoalMl.ToString();
-        WaterBottleInput.Text = _state.WaterBottleMl.ToString();
-        WaterReminderStartInput.Text = _state.WaterReminderStart.ToString("HH:mm");
-        WaterReminderEndInput.Text = _state.WaterReminderEnd.ToString("HH:mm");
-        WaterReminderIntervalCombo.SelectedValue = _state.WaterReminderIntervalMinutes.ToString();
-        _currentPage = IsValidPage(_state.LastPage) ? _state.LastPage : "Music";
-        SetWindowPosition();
-        var windowHandle = new WindowInteropHelper(this).Handle;
-        ApplyGlassStyle();
-        _windowSource = HwndSource.FromHwnd(windowHandle);
-        _windowSource?.AddHook(WindowMessageHook);
+        // The tray is initialized before optional integrations so there is always
+        // a discoverable way to restore or quit the process when startup continues.
         InitializeTray();
-        UpdateWaterView();
-        UpdateTaskItems();
-        UpdateShelfItems();
-        UpdateSystemInfo();
-        UpdateReminderTimer();
-        RestoreFocusSession();
-        if (_state.HideInFullscreen && !StartHidden) _fullscreenTimer.Start();
-        if (StartHidden)
+
+        try
         {
-            _hiddenByUser = true;
-            Hide();
-            Opacity = 1;
-            _fullscreenTimer.Stop();
+            try
+            {
+                _state = _store.Load();
+            }
+            catch (Exception ex)
+            {
+                _state = new IslandState();
+                CrashLogger.Write("Storage", ex, "Could not load settings; starting with safe defaults.");
+                ShowStartupWarningOnce("Không đọc được thiết lập. Nexa sẽ dùng cấu hình mặc định; dữ liệu cũ vẫn được giữ nguyên nếu có thể.");
+            }
+
+            _state.FocusSession ??= new FocusSessionState();
+            _loadingState = true;
+            try
+            {
+                StartupCheck.IsChecked = _state.StartWithWindows;
+                VersionLabel.Text = $"NEXA  ·  {AppVersion.Display}";
+                FullscreenCheck.IsChecked = _state.HideInFullscreen;
+                WaterReminderCheck.IsChecked = _state.WaterRemindersEnabled;
+                GlassStyleCombo.SelectedValue = IsValidGlassStyle(_state.GlassStyle) ? _state.GlassStyle : "Acrylic";
+                _state.GlassStyle = GlassStyleCombo.SelectedValue?.ToString() ?? "Acrylic";
+                PopulateMonitorSelector();
+                _currentPage = IsValidPage(_state.LastPage) ? _state.LastPage : "Music";
+            }
+            finally
+            {
+                _loadingState = false;
+            }
+
+            FocusMinutesInput.Text = _state.FocusMinutes.ToString();
+            BreakMinutesInput.Text = _state.BreakMinutes.ToString();
+            WaterGoalInput.Text = _state.WaterGoalMl.ToString();
+            WaterBottleInput.Text = _state.WaterBottleMl.ToString();
+            WaterReminderStartInput.Text = _state.WaterReminderStart.ToString("HH:mm");
+            WaterReminderEndInput.Text = _state.WaterReminderEnd.ToString("HH:mm");
+            WaterReminderIntervalCombo.SelectedValue = _state.WaterReminderIntervalMinutes.ToString();
+
+            SetWindowPosition();
+            var windowHandle = new WindowInteropHelper(this).Handle;
+            RunStartupStep("WinGlass", ApplyGlassStyle);
+            _windowSource = HwndSource.FromHwnd(windowHandle);
+            _windowSource?.AddHook(WindowMessageHook);
+
+            RunStartupStep("Water", UpdateWaterView);
+            RunStartupStep("Tasks", UpdateTaskItems);
+            RunStartupStep("FileShelf", UpdateShelfItems);
+            RunStartupStep("SystemInfo", UpdateSystemInfo);
+            RunStartupStep("Reminders", UpdateReminderTimer);
+            RunStartupStep("Focus", RestoreFocusSession);
+
+            if (_state.HideInFullscreen && !StartHidden)
+                _fullscreenTimer.Start();
+
+            if (StartHidden)
+            {
+                _hiddenByUser = true;
+                Hide();
+                Opacity = 1;
+                _fullscreenTimer.Stop();
+            }
+            else
+            {
+                // A first interactive launch must never remain transparent or hidden.
+                Opacity = 1;
+                WindowState = WindowState.Normal;
+                Show();
+                SetExpanded(false);
+                SetWindowPosition();
+            }
+
+            // Media Session is optional. Its service already degrades to an empty
+            // snapshot when WinRT is unavailable; keep a second guard at the UI boundary.
+            try
+            {
+                await _media.StartAsync();
+            }
+            catch (Exception ex)
+            {
+                CrashLogger.Write("Media", ex, "Media integration was disabled during startup.");
+                ShowStartupWarningOnce("Không khởi tạo được điều khiển nhạc. Các tính năng còn lại vẫn có thể sử dụng.");
+            }
+
+            RunStartupStep("MediaUI", () => UpdateMedia(_media.Current));
+            RunStartupStep("PageTimers", UpdatePageTimers);
         }
-        await _media.StartAsync();
-        UpdateMedia(_media.Current);
-        UpdatePageTimers();
+        catch (Exception ex)
+        {
+            _loadingState = false;
+            CrashLogger.Write("Startup", ex, "A startup step failed; keeping the application in safe mode.");
+            ShowStartupWarningOnce("Một phần khởi tạo Nexa gặp lỗi. Ứng dụng sẽ tiếp tục ở chế độ an toàn; hãy mở thư mục nhật ký để xem chi tiết.");
+
+            try
+            {
+                InitializeTray();
+                Opacity = 1;
+                if (StartHidden)
+                {
+                    _hiddenByUser = true;
+                    Hide();
+                }
+                else
+                {
+                    _hiddenByUser = false;
+                    _hiddenByFullscreen = false;
+                    _expanded = false;
+                    Width = 460;
+                    Height = 66;
+                    WindowState = WindowState.Normal;
+                    Show();
+                    Topmost = true;
+                    SetWindowPosition();
+                }
+            }
+            catch (Exception fallbackException)
+            {
+                CrashLogger.Write("StartupFallback", fallbackException, "Could not restore the safe compact window.");
+            }
+        }
+    }
+
+    private void RunStartupStep(string category, Action action)
+    {
+        try
+        {
+            action();
+        }
+        catch (Exception ex)
+        {
+            CrashLogger.Write(category, ex, "Optional startup feature was disabled; continuing with the rest of the application.");
+            ShowStartupWarningOnce($"Một tính năng ({category}) không thể khởi tạo. Nexa vẫn tiếp tục chạy.");
+        }
+    }
+
+    private void ShowStartupWarningOnce(string message)
+    {
+        if (_startupWarningShown)
+            return;
+
+        _startupWarningShown = true;
+        try
+        {
+            MessageBox.Show(
+                $"{message}\n\nNhật ký: {CrashLogger.CurrentLogPath}",
+                "Nexa Island", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+        catch (Exception ex)
+        {
+            CrashLogger.Write("StartupWarning", ex, "Could not display the startup warning dialog.");
+        }
     }
 
     private IntPtr WindowMessageHook(IntPtr hwnd, int message, IntPtr wParam, IntPtr lParam, ref bool handled)
@@ -375,27 +489,81 @@ public partial class MainWindow : Window
 
     private void InitializeTray()
     {
+        if (_tray is not null)
+            return;
+
+        DrawingIcon? trayIcon = null;
         try
         {
-            using var stream = System.Windows.Application.GetResourceStream(new Uri("pack://application:,,,/Assets/nexa.ico")).Stream;
+            try
+            {
+                using var stream = System.Windows.Application.GetResourceStream(new Uri("pack://application:,,,/Assets/nexa.ico"))?.Stream
+                    ?? throw new InvalidOperationException("The embedded tray icon resource is missing.");
+                trayIcon = new DrawingIcon(stream);
+            }
+            catch (Exception iconException)
+            {
+                CrashLogger.Write("Tray", iconException, "The Nexa icon could not be loaded; using the Windows application icon.");
+                trayIcon = (DrawingIcon)System.Drawing.SystemIcons.Application.Clone();
+            }
+
             _tray = new WinForms.NotifyIcon
             {
-                Icon = new DrawingIcon(stream),
+                Icon = trayIcon,
                 Text = "Nexa Island",
                 Visible = true
             };
             _tray.DoubleClick += (_, _) => ShowFromTray();
+
             var menu = new WinForms.ContextMenuStrip();
             menu.Items.Add("Mở Nexa Island", null, (_, _) => ShowFromTray());
-            var startup = new WinForms.ToolStripMenuItem("Khởi động cùng Windows") { Checked = _state.StartWithWindows, CheckOnClick = true };
-            startup.CheckedChanged += (_, _) => SetStartup(startup.Checked);
-            menu.Items.Add(startup);
+            menu.Items.Add("Ẩn xuống khay", null, (_, _) => HideFromTray());
+            menu.Items.Add("Cài đặt", null, (_, _) => ShowSettingsFromTray());
+            menu.Items.Add("Mở thư mục nhật ký", null, (_, _) => OpenLogFolderFromTray());
+            menu.Items.Add(new WinForms.ToolStripSeparator());
             menu.Items.Add("Thoát", null, (_, _) => QuitApplication());
             _tray.ContextMenuStrip = menu;
         }
         catch (Exception ex)
         {
-            CrashLogger.Write("Tray", ex, "System tray initialization failed; the island remains usable.");
+            trayIcon?.Dispose();
+            CrashLogger.Write("Tray", ex, "System tray initialization failed; keeping the window visible.");
+            ShowStartupWarningOnce("Không tạo được biểu tượng khay hệ thống. Hãy giữ cửa sổ Nexa đang hiển thị để quản lý ứng dụng.");
+        }
+    }
+
+    private void HideFromTray()
+    {
+        if (_tray is null)
+            return;
+
+        _hiddenByUser = true;
+        _fullscreenTimer.Stop();
+        Hide();
+        UpdatePageTimers();
+    }
+
+    private void ShowSettingsFromTray()
+    {
+        ShowFromActivation();
+        SelectPage("Settings");
+        SetExpanded(true);
+    }
+
+    private static void OpenLogFolderFromTray()
+    {
+        try
+        {
+            var path = Path.GetDirectoryName(CrashLogger.CurrentLogPath)
+                ?? throw new InvalidOperationException("Log directory path is unavailable.");
+            Directory.CreateDirectory(path);
+            Process.Start(new ProcessStartInfo(path) { UseShellExecute = true });
+        }
+        catch (Exception ex)
+        {
+            CrashLogger.Write("Tray", ex, "Could not open the log folder.");
+            MessageBox.Show("Không mở được thư mục nhật ký của Nexa Island.", "Nexa Island",
+                MessageBoxButton.OK, MessageBoxImage.Warning);
         }
     }
 

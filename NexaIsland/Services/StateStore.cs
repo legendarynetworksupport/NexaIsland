@@ -26,7 +26,8 @@ public sealed class StateStore
 
     public StateStore()
     {
-        Directory.CreateDirectory(_directory);
+        // Do not touch the filesystem while the WPF window is being constructed.
+        // A restricted profile must not prevent the UI and tray from starting.
         _file = Path.Combine(_directory, "settings.json");
         _backupFile = _file + ".bak";
     }

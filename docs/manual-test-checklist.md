@@ -124,3 +124,12 @@ Run this checklist on Windows 10 build 19041+ and Windows 11. Record OS build, d
 - [ ] On a tagged GitHub Release, run `gh attestation verify <asset> -R legendarynetworksupport/NexaIsland` and compare each file hash with `SHA256SUMS.txt`.
 - [ ] When a trusted publisher certificate is configured, verify EXE and installer with `Get-AuthenticodeSignature` (Status `Valid`) and SignTool; check SHA-256 and timestamp. When no certificate exists, document the artifact as unsigned.
 - [ ] Scan release EXE, ZIP and installer with Microsoft Defender and a reputable multi-engine service before requesting a Google Safe Browsing review. Do not ask users to disable Safe Browsing or SmartScreen.
+
+
+## 0.11.0 startup recovery and tray
+
+- [ ] Start with an unavailable/read-only LocalAppData folder; verify the island still renders and a Vietnamese warning points to the log.
+- [ ] Simulate an optional media or audio initialization failure; verify the app remains open and other pages remain usable.
+- [ ] Verify the tray icon appears before optional media initialization and remains available while the process is alive.
+- [ ] Use tray actions: Mở Nexa Island, Ẩn xuống khay, Cài đặt, Mở thư mục nhật ký and Thoát.
+- [ ] Temporarily remove or rename the embedded ICO in a test build; verify the Windows application icon is used as a fallback.
