@@ -1361,17 +1361,18 @@ public partial class MainWindow : Window
                     VerticalAlignment = VerticalAlignment.Center,
                     Margin = new Thickness(8, 0, 0, 0)
                 };
+                dueText.SetResourceReference(TextBlock.ForegroundProperty, "MutedTextBrush");
                 DockPanel.SetDock(dueText, Dock.Right);
                 row.Children.Add(dueText);
             }
 
             var card = new Border
             {
-                Background = (System.Windows.Media.Brush)FindResource("CardBrush"),
                 CornerRadius = new CornerRadius(9),
                 Padding = new Thickness(8, 3, 5, 3),
                 Child = row
             };
+            card.SetResourceReference(Border.BackgroundProperty, "CardBrush");
             TaskItems.Children.Add(card);
         }
 
