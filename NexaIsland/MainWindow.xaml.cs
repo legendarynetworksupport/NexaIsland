@@ -563,6 +563,56 @@ public partial class MainWindow : Window
         if (sender is Button button && button.Tag is string page) SelectPage(page);
     }
 
+    private void AnimateButtonScale(Button button, double target)
+    {
+        if (button.RenderTransform is not ScaleTransform)
+        {
+            button.RenderTransformOrigin = new Point(0.5, 0.5);
+            button.RenderTransform = new ScaleTransform(1, 1);
+        }
+
+        var transform = (ScaleTransform)button.RenderTransform;
+        if (!ShouldAnimateMotion)
+        {
+            transform.BeginAnimation(ScaleTransform.ScaleXProperty, null);
+            transform.BeginAnimation(ScaleTransform.ScaleYProperty, null);
+            transform.ScaleX = 1;
+            transform.ScaleY = 1;
+            return;
+        }
+
+        var duration = TimeSpan.FromMilliseconds(target < 1 ? 75 : 115);
+        var easing = new CubicEase { EasingMode = EasingMode.EaseOut };
+        transform.BeginAnimation(ScaleTransform.ScaleXProperty,
+            new DoubleAnimation(transform.ScaleX, target, duration) { EasingFunction = easing });
+        transform.BeginAnimation(ScaleTransform.ScaleYProperty,
+            new DoubleAnimation(transform.ScaleY, target, duration) { EasingFunction = easing });
+    }
+
+    private void Button_MouseEnter(object sender, WpfMouseEventArgs e)
+    {
+        if (sender is Button button)
+            AnimateButtonScale(button, 1.015);
+    }
+
+    private void Button_MouseLeave(object sender, WpfMouseEventArgs e)
+    {
+        if (sender is Button button)
+            AnimateButtonScale(button, 1);
+    }
+
+    private void Button_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+    {
+        if (sender is Button button)
+            AnimateButtonScale(button, 0.985);
+    }
+
+    private void Button_PreviewMouseLeftButtonUp(object sender, MouseButtonEventArgs e)
+    {
+        if (sender is Button button)
+            AnimateButtonScale(button, button.IsMouseOver ? 1.015 : 1);
+    }
+
     private void PinOpen_Click(object sender, RoutedEventArgs e)
     {
         _state.PinOpen = !_state.PinOpen;
