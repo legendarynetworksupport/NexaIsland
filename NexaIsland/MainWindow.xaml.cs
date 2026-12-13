@@ -7,10 +7,12 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Media.Imaging;
 using System.Windows.Interop;
 using System.Windows.Threading;
 using Microsoft.Win32;
 using NexaIsland.Models;
+using NexaIsland.Integrations;
 using NexaIsland.Core.Models;
 using NexaIsland.Core.Water;
 using NexaIsland.Core.Lyrics;
@@ -51,11 +53,15 @@ public partial class MainWindow : Window
     private readonly DispatcherTimer _systemTimer;
     private readonly DispatcherTimer _volumeApplyTimer;
     private WinForms.NotifyIcon? _tray;
+    private MusicIntegrationsWindow? _musicWindow;
+    private bool _musicWindowRestoreTopmost;
     private IslandState _state = new();
     private bool _reallyExit;
     private bool _hiddenByUser;
     private bool _hiddenByFullscreen;
     private bool _expanded;
+    private int _windowTransitionVersion;
+    private int _pageTransitionVersion;
     private bool _lyricsLoading;
     private Guid? _editingTaskId;
     private string _loadedLyricsTrack = "";
@@ -69,6 +75,8 @@ public partial class MainWindow : Window
     private bool _cleanedUp;
     private bool _updatingVolumeSlider;
     private bool _audioEndpointUnavailable;
+    private byte[]? _cachedArtworkBytes;
+    private BitmapImage? _cachedArtworkBitmap;
     private int _previousLyricIndex = -1;
     private CancellationTokenSource? _lyricsCancellation;
     private string _requestedLyricsTrack = "";
@@ -77,13 +85,15 @@ public partial class MainWindow : Window
     private static readonly SolidColorBrush LyricCurrentBrush = CreateFrozenBrush(151, 180, 255);
 
     public bool StartHidden { get; set; }
+    public bool StartSafeMode { get; set; }
+    public bool ResetSettingsOnLaunch { get; set; }
 
     public MainWindow()
     {
         InitializeComponent();
-        _expandTimer = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromMilliseconds(120) };
+        _expandTimer = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromMilliseconds(180) };
         _expandTimer.Tick += (_, _) => { _expandTimer.Stop(); SetExpanded(true); };
-        _collapseTimer = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromMilliseconds(450) };
+        _collapseTimer = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromMilliseconds(620) };
         _collapseTimer.Tick += (_, _) => { _collapseTimer.Stop(); if (!IsMouseOver) SetExpanded(false); };
         _mediaProgressTimer = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromSeconds(1) };
         _mediaProgressTimer.Tick += (_, _) => UpdateMediaProgress();
@@ -92,7 +102,7 @@ public partial class MainWindow : Window
         {
             _notificationTimer.Stop();
             _notificationActive = false;
-            CompactStatus.Text = _media.Current.IsPlaying ? $"♫ {Shorten(_media.Current.Title, 30)}" : "Sẵn sàng · gọn nhẹ";
+            UpdateCompactMediaStatus();
         };
         _focusTimer = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromSeconds(1) };
         _focusTimer.Tick += FocusTimer_Tick;
@@ -119,47 +129,156 @@ public partial class MainWindow : Window
     private async void Window_Loaded(object sender, RoutedEventArgs e)
     {
         _loadingState = true;
-        _state = _store.Load();
-        _state.FocusSession ??= new FocusSessionState();
-        StartupCheck.IsChecked = _state.StartWithWindows;
-        VersionLabel.Text = $"NEXA  ·  {AppVersion.Display}";
-        FullscreenCheck.IsChecked = _state.HideInFullscreen;
-        WaterReminderCheck.IsChecked = _state.WaterRemindersEnabled;
-        GlassStyleCombo.SelectedValue = IsValidGlassStyle(_state.GlassStyle) ? _state.GlassStyle : "Acrylic";
-        _state.GlassStyle = GlassStyleCombo.SelectedValue?.ToString() ?? "Acrylic";
-        PopulateMonitorSelector();
-        _loadingState = false;
-        FocusMinutesInput.Text = _state.FocusMinutes.ToString();
-        BreakMinutesInput.Text = _state.BreakMinutes.ToString();
-        WaterGoalInput.Text = _state.WaterGoalMl.ToString();
-        WaterBottleInput.Text = _state.WaterBottleMl.ToString();
-        WaterReminderStartInput.Text = _state.WaterReminderStart.ToString("HH:mm");
-        WaterReminderEndInput.Text = _state.WaterReminderEnd.ToString("HH:mm");
-        WaterReminderIntervalCombo.SelectedValue = _state.WaterReminderIntervalMinutes.ToString();
-        _currentPage = IsValidPage(_state.LastPage) ? _state.LastPage : "Music";
-        SetWindowPosition();
-        var windowHandle = new WindowInteropHelper(this).Handle;
-        ApplyGlassStyle();
-        _windowSource = HwndSource.FromHwnd(windowHandle);
-        _windowSource?.AddHook(WindowMessageHook);
-        InitializeTray();
-        UpdateWaterView();
-        UpdateTaskItems();
-        UpdateShelfItems();
-        UpdateSystemInfo();
-        UpdateReminderTimer();
-        RestoreFocusSession();
-        if (_state.HideInFullscreen && !StartHidden) _fullscreenTimer.Start();
-        if (StartHidden)
+        CrashLogger.Write("Startup", null, $"MainWindow Loaded. safeMode={StartSafeMode}; resetSettings={ResetSettingsOnLaunch}; startHidden={StartHidden}.");
+
+        try
         {
-            _hiddenByUser = true;
-            Hide();
-            Opacity = 1;
-            _fullscreenTimer.Stop();
+            if (ResetSettingsOnLaunch)
+            {
+                try { _store.ResetLocalState(); }
+                catch (Exception ex)
+                {
+                    StartSafeMode = true;
+                    CrashLogger.Write("Startup", ex, "Could not archive existing settings; continuing with safe defaults.");
+                }
+            }
+
+            if (StartSafeMode)
+                _state = new IslandState();
+            else
+            {
+                try { _state = _store.Load(); }
+                catch (Exception ex)
+                {
+                    _state = new IslandState();
+                    StartSafeMode = true;
+                    CrashLogger.Write("Startup", ex, "Settings could not be loaded; continuing with defaults in safe mode.");
+                }
+            }
+
+            _state.FocusSession ??= new FocusSessionState();
+            _state.FocusHistory ??= [];
+            _currentPage = IsValidPage(_state.LastPage) ? _state.LastPage : "Music";
+
+            TryStartupStep("ApplyPreferences", () =>
+            {
+                StartupCheck.IsChecked = _state.StartWithWindows;
+                FullscreenCheck.IsChecked = _state.HideInFullscreen;
+                WaterReminderCheck.IsChecked = _state.WaterRemindersEnabled;
+                GlassStyleCombo.SelectedValue = IsValidGlassStyle(_state.GlassStyle) ? _state.GlassStyle : "Acrylic";
+                _state.GlassStyle = GlassStyleCombo.SelectedValue?.ToString() ?? "Acrylic";
+                VersionLabel.Text = $"NEXA  ·  {AppVersion.Display}";
+                FocusMinutesInput.Text = _state.FocusMinutes.ToString();
+                BreakMinutesInput.Text = _state.BreakMinutes.ToString();
+                WaterGoalInput.Text = _state.WaterGoalMl.ToString();
+                WaterBottleInput.Text = _state.WaterBottleMl.ToString();
+                WaterReminderStartInput.Text = _state.WaterReminderStart.ToString("HH:mm");
+                WaterReminderEndInput.Text = _state.WaterReminderEnd.ToString("HH:mm");
+                WaterReminderIntervalCombo.SelectedValue = _state.WaterReminderIntervalMinutes.ToString();
+                PopulateMonitorSelector();
+            });
+            _loadingState = false;
+
+            TryStartupStep("WindowPosition", SetWindowPosition);
+            TryStartupStep("Glass", () =>
+            {
+                if (!StartSafeMode) ApplyGlassStyle();
+                else GlassStatusText.Text = "Chế độ an toàn: tạm tắt hiệu ứng kính và tích hợp media.";
+            });
+            TryStartupStep("WindowInterop", () =>
+            {
+                var handle = new WindowInteropHelper(this).Handle;
+                _windowSource = HwndSource.FromHwnd(handle);
+                _windowSource?.AddHook(WindowMessageHook);
+            });
+            TryStartupStep("Tray", InitializeTray);
+            TryStartupStep("WaterView", UpdateWaterView);
+            TryStartupStep("TaskView", UpdateTaskItems);
+            TryStartupStep("FileShelfView", UpdateShelfItems);
+
+            if (!StartSafeMode)
+            {
+                TryStartupStep("SystemInfo", UpdateSystemInfo);
+                TryStartupStep("ReminderTimer", UpdateReminderTimer);
+                TryStartupStep("FocusSession", RestoreFocusSession);
+            }
+
+            if (_state.HideInFullscreen && !StartHidden && !StartSafeMode)
+                _fullscreenTimer.Start();
+
+            if (StartHidden && _tray is not null)
+            {
+                _hiddenByUser = true;
+                Hide();
+                Opacity = 1;
+                _fullscreenTimer.Stop();
+            }
+            else
+            {
+                _hiddenByUser = false;
+                Opacity = 1;
+                if (StartHidden && _tray is null)
+                {
+                    CompactStatus.Text = "Khay hệ thống không khả dụng · Nexa đang hiển thị";
+                    CrashLogger.Write("Startup", null, "Did not hide login startup because the notification-area icon was unavailable.");
+                }
+                if (!IsVisible) Show();
+            }
+
+            if (!StartSafeMode)
+            {
+                try { await _media.StartAsync(); }
+                catch (Exception ex)
+                {
+                    CrashLogger.Write("Startup/Media", ex, "Media integration failed; the rest of Nexa remains available.");
+                }
+                TryStartupStep("MediaView", () => UpdateMedia(_media.Current));
+            }
+            else
+            {
+                CompactStatus.Text = "Chế độ an toàn · tích hợp media đã tạm tắt";
+                StartupCheck.IsEnabled = false;
+                FullscreenCheck.IsEnabled = false;
+                WaterReminderCheck.IsEnabled = false;
+            }
+
+            TryStartupStep("PageTimers", UpdatePageTimers);
+            CrashLogger.Write("Startup", null, StartSafeMode ? "Main window ready in safe mode." : "Main window ready.");
         }
-        await _media.StartAsync();
-        UpdateMedia(_media.Current);
-        UpdatePageTimers();
+        catch (Exception ex)
+        {
+            _loadingState = false;
+            StartSafeMode = true;
+            _state = new IslandState();
+            CrashLogger.Write("Startup", ex, "Main window initialization failed; attempting to keep a reduced recovery window visible.");
+            try
+            {
+                _hiddenByUser = false;
+                _fullscreenTimer.Stop();
+                _expandTimer.Stop();
+                _collapseTimer.Stop();
+                Opacity = 1;
+                WindowState = WindowState.Normal;
+                Topmost = true;
+                if (!IsVisible) Show();
+                CompactStatus.Text = "Chế độ khôi phục · xem nhật ký để biết lỗi";
+                GlassStatusText.Text = $"Nexa đang ở chế độ khôi phục. Nhật ký: {CrashLogger.CurrentLogPath}";
+                StartupCheck.IsEnabled = false;
+                FullscreenCheck.IsEnabled = false;
+                WaterReminderCheck.IsEnabled = false;
+                TryStartupStep("RecoveryPageTimers", UpdatePageTimers);
+            }
+            catch (Exception recoveryException)
+            {
+                CrashLogger.Write("Startup", recoveryException, "The recovery window could not finish initialization.");
+            }
+        }
+    }
+
+    private static void TryStartupStep(string stage, Action action)
+    {
+        try { action(); }
+        catch (Exception ex) { CrashLogger.Write("Startup/" + stage, ex, "An optional startup stage failed; continuing."); }
     }
 
     private IntPtr WindowMessageHook(IntPtr hwnd, int message, IntPtr wParam, IntPtr lParam, ref bool handled)
@@ -251,11 +370,117 @@ public partial class MainWindow : Window
             UpdatePageTimers();
             return;
         }
+
+        var fromWidth = ActualWidth > 0 ? ActualWidth : Width;
+        var fromHeight = ActualHeight > 0 ? ActualHeight : Height;
+        var fromLeft = Left;
+        var fromTop = Top;
+
+        BeginAnimation(FrameworkElement.WidthProperty, null);
+        BeginAnimation(FrameworkElement.HeightProperty, null);
+        BeginAnimation(Window.LeftProperty, null);
+        BeginAnimation(Window.TopProperty, null);
+        Width = fromWidth;
+        Height = fromHeight;
+        Left = fromLeft;
+        Top = fromTop;
+
         _expanded = expanded;
-        Width = expanded ? 760 : 460;
-        Height = expanded ? 470 : 66;
+        Width = expanded ? 1040 : 520;
+        Height = expanded ? 610 : 66;
         SetWindowPosition();
-        ExpandedArea.Visibility = expanded ? Visibility.Visible : Visibility.Collapsed;
+
+        var toWidth = Width;
+        var toHeight = Height;
+        var toLeft = Left;
+        var toTop = Top;
+        var transition = ++_windowTransitionVersion;
+        var animate = IsLoaded && SystemParameters.ClientAreaAnimation;
+
+        ExpandedArea.BeginAnimation(UIElement.OpacityProperty, null);
+        if (expanded)
+        {
+            ExpandedArea.Visibility = Visibility.Visible;
+            ExpandedArea.Opacity = animate ? 0 : 1;
+            var offset = new TranslateTransform(0, animate ? 12 : 0);
+            ExpandedArea.RenderTransform = offset;
+
+            if (animate)
+            {
+                var fadeIn = new System.Windows.Media.Animation.DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(220))
+                {
+                    EasingFunction = new System.Windows.Media.Animation.CubicEase { EasingMode = System.Windows.Media.Animation.EasingMode.EaseOut },
+                    FillBehavior = System.Windows.Media.Animation.FillBehavior.Stop
+                };
+                ExpandedArea.Opacity = 1;
+                ExpandedArea.BeginAnimation(UIElement.OpacityProperty, fadeIn);
+
+                var slideIn = new System.Windows.Media.Animation.DoubleAnimation(12, 0, TimeSpan.FromMilliseconds(250))
+                {
+                    EasingFunction = new System.Windows.Media.Animation.CubicEase { EasingMode = System.Windows.Media.Animation.EasingMode.EaseOut },
+                    FillBehavior = System.Windows.Media.Animation.FillBehavior.Stop
+                };
+                offset.Y = 0;
+                offset.BeginAnimation(TranslateTransform.YProperty, slideIn);
+            }
+            else
+            {
+                ExpandedArea.RenderTransform = Transform.Identity;
+            }
+        }
+        else if (animate)
+        {
+            ExpandedArea.Opacity = 0;
+            var fadeOut = new System.Windows.Media.Animation.DoubleAnimation(1, 0, TimeSpan.FromMilliseconds(125))
+            {
+                EasingFunction = new System.Windows.Media.Animation.QuadraticEase { EasingMode = System.Windows.Media.Animation.EasingMode.EaseIn },
+                FillBehavior = System.Windows.Media.Animation.FillBehavior.Stop
+            };
+            fadeOut.Completed += (_, _) =>
+            {
+                if (transition != _windowTransitionVersion || _expanded) return;
+                ExpandedArea.Visibility = Visibility.Collapsed;
+                ExpandedArea.Opacity = 1;
+                ExpandedArea.RenderTransform = Transform.Identity;
+            };
+            ExpandedArea.BeginAnimation(UIElement.OpacityProperty, fadeOut);
+        }
+        else
+        {
+            ExpandedArea.Visibility = Visibility.Collapsed;
+            ExpandedArea.Opacity = 1;
+            ExpandedArea.RenderTransform = Transform.Identity;
+        }
+
+        if (animate)
+        {
+            var duration = TimeSpan.FromMilliseconds(300);
+            BeginAnimation(FrameworkElement.WidthProperty,
+                new System.Windows.Media.Animation.DoubleAnimation(fromWidth, toWidth, duration)
+                {
+                    EasingFunction = new System.Windows.Media.Animation.CubicEase { EasingMode = System.Windows.Media.Animation.EasingMode.EaseOut },
+                    FillBehavior = System.Windows.Media.Animation.FillBehavior.Stop
+                });
+            BeginAnimation(FrameworkElement.HeightProperty,
+                new System.Windows.Media.Animation.DoubleAnimation(fromHeight, toHeight, duration)
+                {
+                    EasingFunction = new System.Windows.Media.Animation.CubicEase { EasingMode = System.Windows.Media.Animation.EasingMode.EaseOut },
+                    FillBehavior = System.Windows.Media.Animation.FillBehavior.Stop
+                });
+            BeginAnimation(Window.LeftProperty,
+                new System.Windows.Media.Animation.DoubleAnimation(fromLeft, toLeft, duration)
+                {
+                    EasingFunction = new System.Windows.Media.Animation.CubicEase { EasingMode = System.Windows.Media.Animation.EasingMode.EaseOut },
+                    FillBehavior = System.Windows.Media.Animation.FillBehavior.Stop
+                });
+            BeginAnimation(Window.TopProperty,
+                new System.Windows.Media.Animation.DoubleAnimation(fromTop, toTop, duration)
+                {
+                    EasingFunction = new System.Windows.Media.Animation.CubicEase { EasingMode = System.Windows.Media.Animation.EasingMode.EaseOut },
+                    FillBehavior = System.Windows.Media.Animation.FillBehavior.Stop
+                });
+        }
+
         if (expanded) SelectPage(_currentPage);
         UpdatePageTimers();
     }
@@ -305,24 +530,138 @@ public partial class MainWindow : Window
         if (sender is Button button && button.Tag is string page) SelectPage(page);
     }
 
+    private void Navigation_MouseWheel(object sender, MouseWheelEventArgs e)
+    {
+        if (!_expanded || !IsVisible) return;
+        var pages = new[] { "Music", "Lyrics", "Focus", "Water", "Tasks", "Shelf", "System", "Settings" };
+        var index = Array.IndexOf(pages, _currentPage);
+        if (index < 0) index = 0;
+        var delta = e.Delta < 0 ? 1 : -1;
+        SelectPage(pages[(index + delta + pages.Length) % pages.Length]);
+        e.Handled = true;
+    }
+
     private void SelectPage(string page)
     {
         if (!IsValidPage(page)) page = "Music";
+        var previousPage = _currentPage;
         _currentPage = page;
         _state.LastPage = page;
         if (IsLoaded) SaveState();
-        PageMusic.Visibility = page == "Music" ? Visibility.Visible : Visibility.Collapsed;
-        PageLyrics.Visibility = page == "Lyrics" ? Visibility.Visible : Visibility.Collapsed;
-        PageFocus.Visibility = page == "Focus" ? Visibility.Visible : Visibility.Collapsed;
-        PageWater.Visibility = page == "Water" ? Visibility.Visible : Visibility.Collapsed;
-        PageTasks.Visibility = page == "Tasks" ? Visibility.Visible : Visibility.Collapsed;
-        PageShelf.Visibility = page == "Shelf" ? Visibility.Visible : Visibility.Collapsed;
-        PageSystem.Visibility = page == "System" ? Visibility.Visible : Visibility.Collapsed;
-        PageSettings.Visibility = page == "Settings" ? Visibility.Visible : Visibility.Collapsed;
+
+        if (previousPage == page || !_expanded || !IsLoaded || !SystemParameters.ClientAreaAnimation)
+            SetPageVisibility(page);
+        else
+            AnimatePageTransition(GetPageElement(previousPage), GetPageElement(page));
+
         UpdateNavigationState();
         if (page == "System") UpdateSystemInfo();
         if (page == "Music") UpdateMedia(_media.Current);
         UpdatePageTimers();
+    }
+
+    private FrameworkElement? GetPageElement(string page) => page switch
+    {
+        "Music" => PageMusic,
+        "Lyrics" => PageLyrics,
+        "Focus" => PageFocus,
+        "Water" => PageWater,
+        "Tasks" => PageTasks,
+        "Shelf" => PageShelf,
+        "System" => PageSystem,
+        "Settings" => PageSettings,
+        _ => null
+    };
+
+    private FrameworkElement[] GetPageElements() =>
+    [
+        PageMusic, PageLyrics, PageFocus, PageWater,
+        PageTasks, PageShelf, PageSystem, PageSettings
+    ];
+
+    private void SetPageVisibility(string page)
+    {
+        var selected = GetPageElement(page);
+        foreach (var element in GetPageElements())
+        {
+            element.BeginAnimation(UIElement.OpacityProperty, null);
+            if (element.RenderTransform is TranslateTransform translate)
+                translate.BeginAnimation(TranslateTransform.YProperty, null);
+            element.RenderTransform = Transform.Identity;
+            element.Opacity = 1;
+            element.Visibility = ReferenceEquals(element, selected)
+                ? Visibility.Visible
+                : Visibility.Collapsed;
+        }
+        _pageTransitionVersion++;
+    }
+
+    private void AnimatePageTransition(FrameworkElement? outgoing, FrameworkElement? incoming)
+    {
+        if (outgoing is null || incoming is null || ReferenceEquals(outgoing, incoming))
+        {
+            SetPageVisibility(_currentPage);
+            return;
+        }
+
+        var transition = ++_pageTransitionVersion;
+        foreach (var element in GetPageElements())
+        {
+            if (ReferenceEquals(element, outgoing) || ReferenceEquals(element, incoming))
+                continue;
+            element.BeginAnimation(UIElement.OpacityProperty, null);
+            element.Visibility = Visibility.Collapsed;
+            element.Opacity = 1;
+            element.RenderTransform = Transform.Identity;
+        }
+
+        var outgoingOpacity = Math.Clamp(outgoing.Opacity, 0, 1);
+        outgoing.BeginAnimation(UIElement.OpacityProperty, null);
+        outgoing.Opacity = 0;
+        outgoing.RenderTransform = Transform.Identity;
+        outgoing.Visibility = Visibility.Visible;
+
+        incoming.BeginAnimation(UIElement.OpacityProperty, null);
+        incoming.Visibility = Visibility.Visible;
+        incoming.Opacity = 1;
+        var slide = new TranslateTransform(0, 0);
+        incoming.RenderTransform = slide;
+
+        var fadeOut = new System.Windows.Media.Animation.DoubleAnimation(
+            outgoingOpacity, 0, TimeSpan.FromMilliseconds(145))
+        {
+            EasingFunction = new System.Windows.Media.Animation.QuadraticEase { EasingMode = System.Windows.Media.Animation.EasingMode.EaseIn },
+            FillBehavior = System.Windows.Media.Animation.FillBehavior.Stop
+        };
+        fadeOut.Completed += (_, _) =>
+        {
+            if (transition != _pageTransitionVersion || ReferenceEquals(outgoing, GetPageElement(_currentPage)))
+                return;
+            outgoing.Visibility = Visibility.Collapsed;
+            outgoing.Opacity = 1;
+            outgoing.RenderTransform = Transform.Identity;
+        };
+        outgoing.BeginAnimation(UIElement.OpacityProperty, fadeOut);
+
+        var fadeIn = new System.Windows.Media.Animation.DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(215))
+        {
+            EasingFunction = new System.Windows.Media.Animation.CubicEase { EasingMode = System.Windows.Media.Animation.EasingMode.EaseOut },
+            FillBehavior = System.Windows.Media.Animation.FillBehavior.Stop
+        };
+        fadeIn.Completed += (_, _) =>
+        {
+            if (transition != _pageTransitionVersion) return;
+            incoming.Opacity = 1;
+            incoming.RenderTransform = Transform.Identity;
+        };
+        incoming.BeginAnimation(UIElement.OpacityProperty, fadeIn);
+
+        var slideIn = new System.Windows.Media.Animation.DoubleAnimation(14, 0, TimeSpan.FromMilliseconds(230))
+        {
+            EasingFunction = new System.Windows.Media.Animation.CubicEase { EasingMode = System.Windows.Media.Animation.EasingMode.EaseOut },
+            FillBehavior = System.Windows.Media.Animation.FillBehavior.Stop
+        };
+        slide.BeginAnimation(TranslateTransform.YProperty, slideIn);
     }
 
     private void UpdateNavigationState()
@@ -353,7 +692,7 @@ public partial class MainWindow : Window
         if (pageIsVisible && _currentPage == "System") _systemTimer.Start();
         else _systemTimer.Stop();
 
-        if (pageIsVisible && _currentPage == "Music" && _media.Current.IsPlaying) _mediaProgressTimer.Start();
+        if (IsVisible && _media.Current.IsPlaying) _mediaProgressTimer.Start();
         else _mediaProgressTimer.Stop();
 
         UpdateFocusTimerCadence();
@@ -395,7 +734,13 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            CrashLogger.Write("Tray", ex, "System tray initialization failed; the island remains usable.");
+            if (_tray is not null)
+            {
+                try { _tray.Visible = false; _tray.Dispose(); }
+                catch (Exception cleanupException) { CrashLogger.Write("Tray", cleanupException, "Could not dispose a partially created tray icon."); }
+                _tray = null;
+            }
+            CrashLogger.Write("Tray", ex, "System tray initialization failed; login startup will remain visible.");
         }
     }
 
@@ -426,6 +771,7 @@ public partial class MainWindow : Window
         {
             e.Cancel = true;
             Hide();
+            UpdatePageTimers();
             return;
         }
         // If tray creation failed, closing the window must still let the user exit.
@@ -462,6 +808,7 @@ public partial class MainWindow : Window
 
     private void SaveState()
     {
+        if (StartSafeMode) return;
         try { _store.Save(_state); }
         catch (Exception ex)
         {
@@ -570,7 +917,11 @@ public partial class MainWindow : Window
     {
         TrackTitle.Text = snapshot.Title;
         TrackArtist.Text = snapshot.Artist;
-        PlaybackSource.Text = string.IsNullOrWhiteSpace(snapshot.Source) ? "Windows Media Session" : snapshot.Source;
+        PlaybackSource.Text = string.IsNullOrWhiteSpace(snapshot.Source) ? "Windows Media Session" : FriendlyMediaSource(snapshot.Source);
+        var artwork = GetArtworkBitmap(snapshot.ThumbnailBytes);
+        TrackArtwork.Source = artwork;
+        TrackArtworkFallback.Visibility = artwork is null ? Visibility.Visible : Visibility.Collapsed;
+        ApplyArtworkAccent(artwork);
         PlayPauseButton.Content = snapshot.IsPlaying ? "Ⅱ Tạm dừng" : "▶ Phát";
         var duration = snapshot.Duration.TotalSeconds;
         SeekSlider.Maximum = duration > 0 ? duration : 100;
@@ -578,8 +929,9 @@ public partial class MainWindow : Window
             SeekSlider.Value = duration > 0 ? Math.Clamp(snapshot.Position.TotalSeconds, 0, duration) : 0;
         MediaPosition.Text = FormatTime(snapshot.Position);
         MediaDuration.Text = duration > 0 ? FormatTime(snapshot.Duration) : "0:00";
-        if (!_notificationActive)
-            CompactStatus.Text = snapshot.IsPlaying ? $"♫ {Shorten(snapshot.Title, 30)}" : "Sẵn sàng · gọn nhẹ";
+        CompactMediaProgress.Maximum = duration > 0 ? duration : 100;
+        CompactMediaProgress.Value = duration > 0 ? Math.Clamp(snapshot.Position.TotalSeconds, 0, duration) : 0;
+        UpdateCompactMediaStatus();
         UpdatePageTimers();
         var key = snapshot.Title + "|" + snapshot.Artist;
         if (_lyricsLoading && _requestedLyricsTrack.Length > 0 && _requestedLyricsTrack != key)
@@ -597,7 +949,7 @@ public partial class MainWindow : Window
 
     private void UpdateMediaProgress()
     {
-        if (!_expanded || !IsVisible || _currentPage != "Music" || !_media.Current.IsPlaying)
+        if (!IsVisible || !_media.Current.IsPlaying)
         {
             _mediaProgressTimer.Stop();
             return;
@@ -607,12 +959,197 @@ public partial class MainWindow : Window
         var duration = _media.Current.Duration;
         if (duration > TimeSpan.Zero)
         {
-            SeekSlider.Maximum = duration.TotalSeconds;
-            if (!SeekSlider.IsMouseCaptureWithin)
-                SeekSlider.Value = Math.Clamp(position.TotalSeconds, 0, duration.TotalSeconds);
+            CompactMediaProgress.Maximum = duration.TotalSeconds;
+            CompactMediaProgress.Value = Math.Clamp(position.TotalSeconds, 0, duration.TotalSeconds);
+
+            if (_expanded && _currentPage == "Music")
+            {
+                SeekSlider.Maximum = duration.TotalSeconds;
+                if (!SeekSlider.IsMouseCaptureWithin)
+                    SeekSlider.Value = Math.Clamp(position.TotalSeconds, 0, duration.TotalSeconds);
+                MediaPosition.Text = FormatTime(position);
+            }
         }
-        MediaPosition.Text = FormatTime(position);
     }
+
+    private void UpdateCompactMediaStatus()
+    {
+        var snapshot = _media.Current;
+        var hasTrack = !string.IsNullOrWhiteSpace(snapshot.Title) &&
+            snapshot.Title is not "Chưa có nội dung đang phát" and not "Không đọc được phiên nhạc";
+
+        var artwork = GetArtworkBitmap(snapshot.ThumbnailBytes);
+        CompactTrackArtwork.Source = artwork;
+        CompactArtworkContainer.Visibility = artwork is null ? Visibility.Collapsed : Visibility.Visible;
+        CompactLogo.Visibility = artwork is null ? Visibility.Visible : Visibility.Collapsed;
+        CompactMediaControls.Visibility = hasTrack ? Visibility.Visible : Visibility.Collapsed;
+        CompactMediaProgress.Visibility = hasTrack ? Visibility.Visible : Visibility.Collapsed;
+        CompactPlayPauseButton.Content = snapshot.IsPlaying ? "Ⅱ" : "▶";
+        CompactPlayPauseButton.ToolTip = snapshot.IsPlaying ? "Tạm dừng" : "Tiếp tục phát";
+
+        if (_notificationActive) return;
+
+        if (!hasTrack)
+        {
+            CompactStatus.Text = "Phát nhạc trên web · Nexa tự nhận diện";
+            CompactStatus.ToolTip = "Mở nhạc trên YouTube, Spotify hoặc trình duyệt. Bài hát sẽ tự hiện ở đây.";
+            return;
+        }
+
+        var title = Shorten(snapshot.Title, 25);
+        var artist = string.IsNullOrWhiteSpace(snapshot.Artist) ? "" : Shorten(snapshot.Artist, 18);
+        CompactStatus.Text = $"{(snapshot.IsPlaying ? "♫" : "Ⅱ")} {title}" +
+            (artist.Length > 0 ? $" · {artist}" : "");
+        CompactStatus.ToolTip = $"{snapshot.Title}\n{snapshot.Artist}\nNguồn: {FriendlyMediaSource(snapshot.Source)}";
+    }
+
+    private static SolidColorBrush? CreateArtworkAccent(BitmapSource? artwork)
+    {
+        if (artwork is null || artwork.PixelWidth <= 0 || artwork.PixelHeight <= 0)
+            return null;
+
+        try
+        {
+            var converted = new FormatConvertedBitmap(artwork, PixelFormats.Bgra32, null, 0);
+            BitmapSource sampled = converted;
+            var sampleScale = Math.Min(1d, 24d / Math.Max(converted.PixelWidth, converted.PixelHeight));
+            if (sampleScale < 1d)
+                sampled = new TransformedBitmap(converted, new ScaleTransform(sampleScale, sampleScale));
+
+            var stride = checked(sampled.PixelWidth * 4);
+            var pixels = new byte[checked(stride * sampled.PixelHeight)];
+            sampled.CopyPixels(pixels, stride, 0);
+
+            long red = 0, green = 0, blue = 0, count = 0;
+            for (var i = 0; i < pixels.Length; i += 4)
+            {
+                var b = pixels[i];
+                var g = pixels[i + 1];
+                var r = pixels[i + 2];
+                if (r < 18 && g < 18 && b < 18) continue;
+                if (r > 246 && g > 246 && b > 246) continue;
+                red += r; green += g; blue += b; count++;
+            }
+            if (count == 0) return null;
+
+            var rAvg = (byte)Math.Clamp((int)(red / count * 0.72 + 225 * 0.28 + 3), 0, 255);
+            var gAvg = (byte)Math.Clamp((int)(green / count * 0.72 + 204 * 0.28 + 1), 0, 255);
+            var bAvg = (byte)Math.Clamp((int)(blue / count * 0.72 + 170 * 0.28 - 3), 0, 255);
+            var brush = new SolidColorBrush(Color.FromArgb(0xB0, rAvg, gAvg, bAvg));
+            brush.Freeze();
+            return brush;
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    private BitmapImage? GetArtworkBitmap(byte[]? bytes)
+    {
+        if (ReferenceEquals(bytes, _cachedArtworkBytes))
+            return _cachedArtworkBitmap;
+
+        _cachedArtworkBytes = bytes;
+        _cachedArtworkBitmap = CreateArtworkBitmap(bytes);
+        return _cachedArtworkBitmap;
+    }
+
+    private static BitmapImage? CreateArtworkBitmap(byte[]? bytes)
+    {
+        if (bytes is null || bytes.Length == 0 || bytes.Length > 4 * 1024 * 1024)
+            return null;
+
+        try
+        {
+            using var stream = new MemoryStream(bytes, writable: false);
+            var image = new BitmapImage();
+            image.BeginInit();
+            image.CacheOption = BitmapCacheOption.OnLoad;
+            image.CreateOptions = BitmapCreateOptions.IgnoreColorProfile;
+            image.DecodePixelWidth = 384;
+            image.StreamSource = stream;
+            image.EndInit();
+            image.Freeze();
+            return image;
+        }
+        catch (Exception ex)
+        {
+            CrashLogger.Write("MediaArtwork", ex, "Could not decode media artwork; showing the Nexa fallback cover.");
+            return null;
+        }
+    }
+
+    private void ApplyArtworkAccent(BitmapSource? artwork)
+    {
+        var sampled = CreateArtworkAccent(artwork);
+        var accent = sampled is null
+            ? Color.FromRgb(225, 204, 170)
+            : Color.FromRgb(sampled.Color.R, sampled.Color.G, sampled.Color.B);
+
+        AnimateResourceColor("AccentBrush", accent);
+        AnimateResourceColor("AccentHoverBrush", BlendColor(accent, Colors.White, 0.16));
+        AnimateResourceColor("FocusBrush", accent);
+        AnimateResourceColor("GlassEdgeBrush", Color.FromArgb(0x78, accent.R, accent.G, accent.B));
+        AnimateResourceColor("MediaTintBrush", Color.FromArgb(0x38, accent.R, accent.G, accent.B));
+        AnimateResourceColor("NavigationSelectedBrush", Color.FromArgb(0x3D, accent.R, accent.G, accent.B));
+        AnimateResourceColor("NavigationSelectedBorderBrush", Color.FromArgb(0x82, accent.R, accent.G, accent.B));
+
+        var edge = (System.Windows.Media.Brush)FindResource("GlassEdgeBrush");
+        TrackArtworkContainer.BorderBrush = edge;
+        CompactArtworkContainer.BorderBrush = edge;
+        CompactMediaProgress.Foreground = (System.Windows.Media.Brush)FindResource("AccentBrush");
+        UpdateNavigationState();
+    }
+
+    private static Color BlendColor(Color source, Color target, double amount)
+    {
+        amount = Math.Clamp(amount, 0, 1);
+        return Color.FromRgb(
+            (byte)Math.Clamp((int)Math.Round(source.R + (target.R - source.R) * amount), 0, 255),
+            (byte)Math.Clamp((int)Math.Round(source.G + (target.G - source.G) * amount), 0, 255),
+            (byte)Math.Clamp((int)Math.Round(source.B + (target.B - source.B) * amount), 0, 255));
+    }
+
+    private static void AnimateResourceColor(string key, Color target)
+    {
+        if (System.Windows.Application.Current.Resources[key] is not SolidColorBrush original)
+            return;
+
+        var brush = original.IsFrozen ? original.CloneCurrentValue() : original;
+        var from = brush.Color;
+        if (!ReferenceEquals(brush, original))
+            System.Windows.Application.Current.Resources[key] = brush;
+
+        brush.BeginAnimation(SolidColorBrush.ColorProperty, null);
+        brush.Color = target;
+        if (!SystemParameters.ClientAreaAnimation)
+            return;
+
+        brush.BeginAnimation(SolidColorBrush.ColorProperty,
+            new System.Windows.Media.Animation.ColorAnimation(from, target, TimeSpan.FromMilliseconds(420))
+            {
+                EasingFunction = new System.Windows.Media.Animation.CubicEase { EasingMode = System.Windows.Media.Animation.EasingMode.EaseOut },
+                FillBehavior = System.Windows.Media.Animation.FillBehavior.Stop
+            });
+    }
+
+    private static string FriendlyMediaSource(string source)
+    {
+        if (string.IsNullOrWhiteSpace(source)) return "Windows Media Session";
+        var id = source.ToLowerInvariant();
+        if (id.Contains("chrome")) return "Google Chrome";
+        if (id.Contains("msedge") || id.Contains("edge")) return "Microsoft Edge";
+        if (id.Contains("firefox")) return "Firefox";
+        if (id.Contains("spotify")) return "Spotify";
+        if (id.Contains("brave")) return "Brave";
+        if (id.Contains("opera")) return "Opera";
+        return source.Length > 64 ? source[..64] + "…" : source;
+    }
+
+    private async void CompactPlayPause_Click(object sender, RoutedEventArgs e) => await _media.TogglePlayPauseAsync();
+    private async void CompactPrevious_Click(object sender, RoutedEventArgs e) => await _media.PreviousAsync();
+    private async void CompactNext_Click(object sender, RoutedEventArgs e) => await _media.NextAsync();
 
     private static string FormatTime(TimeSpan time) => $"{(int)time.TotalMinutes}:{Math.Max(0, time.Seconds):00}";
     private static string Shorten(string value, int max) => value.Length <= max ? value : value[..(max - 1)] + "…";
@@ -622,11 +1159,24 @@ public partial class MainWindow : Window
 
     private async void Window_PreviewKeyDown(object sender, System.Windows.Input.KeyEventArgs e)
     {
-        if (!_expanded || !IsVisible || _currentPage != "Music")
+        if (!_expanded || !IsVisible)
             return;
 
         if (Keyboard.FocusedElement is System.Windows.Controls.Primitives.TextBoxBase or
             System.Windows.Controls.PasswordBox or System.Windows.Controls.ComboBox or System.Windows.Controls.DatePicker)
+            return;
+
+        if (Keyboard.Modifiers == ModifierKeys.Alt && (e.Key == Key.Left || e.Key == Key.Right))
+        {
+            var pages = new[] { "Music", "Lyrics", "Focus", "Water", "Tasks", "Shelf", "System", "Settings" };
+            var index = Array.IndexOf(pages, _currentPage);
+            var nextIndex = (index + (e.Key == Key.Right ? 1 : pages.Length - 1)) % pages.Length;
+            SelectPage(pages[nextIndex]);
+            e.Handled = true;
+            return;
+        }
+
+        if (_currentPage != "Music")
             return;
 
         if (Keyboard.Modifiers == ModifierKeys.Control && (e.Key == Key.Left || e.Key == Key.Right))
@@ -1464,12 +2014,13 @@ public partial class MainWindow : Window
     // Preferences / Windows integration.
     private void Startup_Changed(object sender, RoutedEventArgs e)
     {
-        if (!IsLoaded || _loadingState || _updatingStartupCheck) return;
+        if (!IsLoaded || _loadingState || _updatingStartupCheck || StartSafeMode) return;
         SetStartup(StartupCheck.IsChecked == true);
     }
 
     private void SetStartup(bool enabled)
     {
+        if (StartSafeMode) return;
         try
         {
             using var key = Registry.CurrentUser.CreateSubKey(@"Software\Microsoft\Windows\CurrentVersion\Run");
@@ -1496,7 +2047,7 @@ public partial class MainWindow : Window
 
     private void Fullscreen_Changed(object sender, RoutedEventArgs e)
     {
-        if (!IsLoaded || _loadingState) return;
+        if (!IsLoaded || _loadingState || StartSafeMode) return;
         _state.HideInFullscreen = FullscreenCheck.IsChecked == true;
         if (_state.HideInFullscreen) _fullscreenTimer.Start(); else _fullscreenTimer.Stop();
         SaveState();
@@ -1523,7 +2074,7 @@ public partial class MainWindow : Window
 
     private void GlassStyle_Changed(object sender, SelectionChangedEventArgs e)
     {
-        if (!IsLoaded || _loadingState) return;
+        if (!IsLoaded || _loadingState || StartSafeMode) return;
 
         var selectedStyle = GlassStyleCombo.SelectedValue?.ToString();
         if (!IsValidGlassStyle(selectedStyle)) return;
@@ -1548,7 +2099,10 @@ public partial class MainWindow : Window
             "Mica" => (byte)0xD6,
             _ => (byte)0xE8
         };
-        Shell.Background = new SolidColorBrush(Color.FromArgb(alpha, 8, 8, 10));
+        Shell.Background = new LinearGradientBrush(
+            Color.FromArgb(alpha, 22, 22, 18),
+            Color.FromArgb(alpha, 8, 11, 10),
+            38d);
 
         GlassStatusText.Text = style switch
         {
@@ -1579,6 +2133,39 @@ public partial class MainWindow : Window
     }
 
     private static bool IsValidPage(string? page) => page is "Music" or "Lyrics" or "Focus" or "Water" or "Tasks" or "Shelf" or "System" or "Settings";
+
+    private void OpenMusicCenter_Click(object sender, RoutedEventArgs e)
+    {
+        if (StartSafeMode)
+        {
+            Notify("Chế độ an toàn", "Hãy mở Nexa bình thường để dùng tích hợp âm nhạc.");
+            return;
+        }
+
+        try
+        {
+            if (_musicWindow is null)
+            {
+                _musicWindowRestoreTopmost = Topmost;
+                Topmost = false;
+                _musicWindow = new MusicIntegrationsWindow { Owner = this };
+                _musicWindow.Closed += (_, _) =>
+                {
+                    _musicWindow = null;
+                    Topmost = _musicWindowRestoreTopmost;
+                };
+            }
+            if (!_musicWindow.IsVisible) _musicWindow.Show();
+            _musicWindow.Activate();
+        }
+        catch (Exception ex)
+        {
+            Topmost = _musicWindowRestoreTopmost;
+            _musicWindow = null;
+            CrashLogger.Write("MusicIntegrations", ex, "Could not create the Music Center window.");
+            Notify("Không mở được Trung tâm âm nhạc", $"Chi tiết đã lưu tại {CrashLogger.CurrentLogPath}");
+        }
+    }
 
     private void Quit_Click(object sender, RoutedEventArgs e) => QuitApplication();
 }

@@ -16,6 +16,13 @@ Run this checklist on Windows 10 build 19041+ and Windows 11. Record OS build, d
 
 ## Window and display
 
+- [ ] Verify Nexa's vertical left icon rail at 100%, 150% and 200% DPI; all eight page tooltips are accessible and mouse-wheel / Alt+Left/Right navigation works without intercepting scrolling in page content.
+- [ ] Verify warm smoked-glass palette, champagne/sage accents and fine glass edge on Windows 10 fallback and Windows 11 Acrylic/Mica; ensure text contrast stays readable over light and dark wallpapers.
+- [ ] Play media with album art and without album art; confirm the cover appears in the compact notch and expanded Music page, updates on track changes, and falls back cleanly on oversized/invalid art.
+- [ ] Search YouTube videos; confirm each selection is checked through videos.list for status.madeForKids and status.embeddable before embedding. Made for Kids or unknown-status videos must open externally, not embed.
+- [ ] Start an eligible YouTube embed, then minimize, hide or switch away from the Music Center; verify playback stops and does not continue in the background. Confirm the topmost notch never overlays the player.
+- [ ] Verify artwork retrieval does not add recurring polling or cause UI stutter when playback timeline events arrive.
+
 - [ ] Hover-intent, collapse delay and popup interactions.
 - [ ] DPI 100%, 150% and 200%.
 - [ ] One monitor and two monitors with different DPI; select each target monitor in Settings, disconnect/reconnect a display, and verify fallback/reselection.
@@ -124,3 +131,14 @@ Run this checklist on Windows 10 build 19041+ and Windows 11. Record OS build, d
 - [ ] On a tagged GitHub Release, run `gh attestation verify <asset> -R legendarynetworksupport/NexaIsland` and compare each file hash with `SHA256SUMS.txt`.
 - [ ] When a trusted publisher certificate is configured, verify EXE and installer with `Get-AuthenticodeSignature` (Status `Valid`) and SignTool; check SHA-256 and timestamp. When no certificate exists, document the artifact as unsigned.
 - [ ] Scan release EXE, ZIP and installer with Microsoft Defender and a reputable multi-engine service before requesting a Google Safe Browsing review. Do not ask users to disable Safe Browsing or SmartScreen.
+
+
+## Motion, adaptive color and background startup
+
+- [ ] Hover the compact notch and verify the 520×66 to 960×520 morph is smooth, stays horizontally centered on the selected monitor, and reverses cleanly when the pointer leaves during expansion.
+- [ ] Rapidly switch between Music, Lyrics, Focus, Water, Tasks, Shelf, System and Settings; confirm only the selected page remains visible after each fade/slide transition.
+- [ ] Play tracks with distinctly different album artwork; verify the accent, selected navigation state, glass edge and media progress tint change smoothly and remain readable.
+- [ ] Stop playback or use a source without artwork; verify the default warm champagne accent returns.
+- [ ] Turn off Windows animation effects and verify Nexa switches to immediate transitions without leaving pages transparent or hidden.
+- [ ] Enable “Khởi động cùng Windows”, sign out/in or restart, and verify Nexa starts hidden in the notification area without taking focus; open it from the tray and verify single-instance behavior.
+- [ ] Disable “Khởi động cùng Windows”, restart, and verify Nexa no longer auto-starts.

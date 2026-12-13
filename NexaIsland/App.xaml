@@ -1,40 +1,265 @@
 <?xml version="1.0" encoding="utf-8"?>
-<Application x:Class="NexaIsland.App" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-<Application.Resources>
-<SolidColorBrush x:Key="AccentBrush" Color="#FFFFFFFF"/><SolidColorBrush x:Key="AccentHoverBrush" Color="#FFE4E4E4"/><SolidColorBrush x:Key="OnAccentBrush" Color="#FF08080A"/><SolidColorBrush x:Key="SageBrush" Color="#FFB8B8BC"/><SolidColorBrush x:Key="FocusBrush" Color="#FFFFFFFF"/><SolidColorBrush x:Key="SuccessBrush" Color="#FFEAEAEA"/><SolidColorBrush x:Key="WarningBrush" Color="#FFD2D2D2"/><SolidColorBrush x:Key="DangerBrush" Color="#FFBFBFBF"/>
-<SolidColorBrush x:Key="WindowBaseBrush" Color="#FF060608"/><SolidColorBrush x:Key="PanelBrush" Color="#C608080B"/><SolidColorBrush x:Key="SurfaceBrush" Color="#7A17171B"/><SolidColorBrush x:Key="SurfaceRaisedBrush" Color="#C6222227"/><SolidColorBrush x:Key="SurfaceHoverBrush" Color="#D9323238"/><SolidColorBrush x:Key="SurfacePressedBrush" Color="#E747474D"/><SolidColorBrush x:Key="SurfaceSubtleBrush" Color="#50121216"/><SolidColorBrush x:Key="SurfaceInsetBrush" Color="#40101013"/><SolidColorBrush x:Key="SurfaceBorderBrush" Color="#70FFFFFF"/><SolidColorBrush x:Key="InputBrush" Color="#99141418"/><SolidColorBrush x:Key="CardBrush" Color="#A81D1D22"/><SolidColorBrush x:Key="NavigationSelectedBrush" Color="#2EFFFFFF"/><SolidColorBrush x:Key="NavigationSelectedBorderBrush" Color="#80FFFFFF"/>
-<SolidColorBrush x:Key="PrimaryTextBrush" Color="#FFF7F7F8"/><SolidColorBrush x:Key="SecondaryTextBrush" Color="#FFE4E4E6"/><SolidColorBrush x:Key="MutedTextBrush" Color="#FFB8B8BE"/><SolidColorBrush x:Key="MutedBrush" Color="#FFB8B8BE"/><SolidColorBrush x:Key="DisabledTextBrush" Color="#FF77777D"/>
-<CornerRadius x:Key="ControlCornerRadius">10</CornerRadius><CornerRadius x:Key="CardCornerRadius">16</CornerRadius>
-<SolidColorBrush x:Key="{x:Static SystemColors.HighlightBrushKey}" Color="#FFFFFFFF"/><SolidColorBrush x:Key="{x:Static SystemColors.HighlightTextBrushKey}" Color="#FF08080A"/>
-<Geometry x:Key="IconMusic">M 8,17 L 8,6 L 20,3 L 20,14 M 8,17 C 8,20 3,20 3,17 C 3,14 8,13 8,16 M 20,14 C 20,17 15,17 15,14 C 15,11 20,10 20,13</Geometry>
-<Geometry x:Key="IconLyrics">M 4,6 L 20,6 M 4,12 L 17,12 M 4,18 L 20,18</Geometry>
-<Geometry x:Key="IconFocus">M 12,3 C 17,3 21,7 21,12 C 21,17 17,21 12,21 C 7,21 3,17 3,12 C 3,7 7,3 12,3 Z M 12,7 L 12,12 L 16,14</Geometry>
-<Geometry x:Key="IconWater">M 12,3 C 9,7 6,10 6,14 C 6,18 8.5,21 12,21 C 15.5,21 18,18 18,14 C 18,10 15,7 12,3 Z</Geometry>
-<Geometry x:Key="IconTasks">M 4,6 L 6.5,8.5 L 9.5,4.5 M 12,7 L 21,7 M 4,13 L 6.5,15.5 L 9.5,11.5 M 12,14 L 21,14 M 4,20 L 9,20 M 12,20 L 21,20</Geometry>
-<Geometry x:Key="IconShelf">M 3,8 L 9,8 L 11,10 L 21,10 L 21,19 L 3,19 Z M 3,8 L 3,5 L 10,5 L 12,8</Geometry>
-<Geometry x:Key="IconSystem">M 4,6 L 20,6 M 4,12 L 20,12 M 4,18 L 20,18 M 9,3 L 9,9 M 15,9 L 15,15 M 11,15 L 11,21</Geometry>
-<Geometry x:Key="IconSettings">M 12,3 L 12,6 M 12,18 L 12,21 M 3,12 L 6,12 M 18,12 L 21,12 M 5.6,5.6 L 7.7,7.7 M 16.3,16.3 L 18.4,18.4 M 18.4,5.6 L 16.3,7.7 M 7.7,16.3 L 5.6,18.4 M 12,8 C 14.2,8 16,9.8 16,12 C 16,14.2 14.2,16 12,16 C 9.8,16 8,14.2 8,12 C 8,9.8 9.8,8 12,8 Z</Geometry>
-<Pen x:Key="NexaOrbitPen" Brush="{StaticResource AccentBrush}" Thickness="7"/>
-<DrawingImage x:Key="NexaMarkImage"><DrawingImage.Drawing><DrawingGroup>
-<GeometryDrawing Brush="{StaticResource AccentBrush}"><GeometryDrawing.Geometry><EllipseGeometry Center="190,58" RadiusX="21" RadiusY="21"/></GeometryDrawing.Geometry></GeometryDrawing>
-<GeometryDrawing Brush="{StaticResource PrimaryTextBrush}" Geometry="M 30,142 C 48,125 67,120 82,96 C 98,70 111,61 128,62 C 145,63 152,83 164,96 C 171,103 176,95 182,89 C 191,82 200,91 211,108 C 221,123 232,130 238,142 C 208,156 174,162 128,162 C 82,162 53,155 30,142 Z"/>
-<GeometryDrawing Brush="{StaticResource SurfaceRaisedBrush}" Geometry="M 78,141 C 106,118 129,109 155,116 C 177,121 194,130 210,141 Z"/>
-<GeometryDrawing Brush="{StaticResource SurfaceRaisedBrush}" Geometry="M 44,184 C 76,169 180,169 212,184 C 213,194 210,202 203,208 C 165,222 91,222 53,208 C 46,203 43,194 44,184 Z"/>
-<GeometryDrawing Brush="Transparent" Pen="{StaticResource NexaOrbitPen}"><GeometryDrawing.Geometry><EllipseGeometry Center="128,184" RadiusX="53" RadiusY="7"/></GeometryDrawing.Geometry></GeometryDrawing>
-</DrawingGroup></DrawingImage.Drawing></DrawingImage>
-<Style TargetType="Button" x:Key="PillButton">
-<Setter Property="Foreground" Value="{StaticResource PrimaryTextBrush}"/><Setter Property="Background" Value="{StaticResource SurfaceRaisedBrush}"/><Setter Property="BorderBrush" Value="{StaticResource SurfaceBorderBrush}"/><Setter Property="BorderThickness" Value="1"/><Setter Property="Padding" Value="12,8"/><Setter Property="Margin" Value="3"/><Setter Property="MinHeight" Value="36"/><Setter Property="FontFamily" Value="Segoe UI"/><Setter Property="FontSize" Value="12"/><Setter Property="Cursor" Value="Hand"/><Setter Property="SnapsToDevicePixels" Value="True"/>
-<Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button"><Border x:Name="Chrome" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="{StaticResource ControlCornerRadius}" Padding="{TemplateBinding Padding}"><ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="{TemplateBinding VerticalContentAlignment}" RecognizesAccessKey="True"/></Border><ControlTemplate.Triggers>
-<Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Chrome" Property="Background" Value="{StaticResource SurfaceHoverBrush}"/><Setter TargetName="Chrome" Property="BorderBrush" Value="{StaticResource AccentBrush}"/></Trigger>
-<Trigger Property="IsPressed" Value="True"><Setter TargetName="Chrome" Property="Background" Value="{StaticResource SurfacePressedBrush}"/><Setter TargetName="Chrome" Property="BorderBrush" Value="{StaticResource AccentHoverBrush}"/></Trigger>
-<Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Chrome" Property="BorderBrush" Value="{StaticResource FocusBrush}"/><Setter TargetName="Chrome" Property="BorderThickness" Value="2"/></Trigger>
-<Trigger Property="IsEnabled" Value="False"><Setter TargetName="Chrome" Property="Opacity" Value="0.42"/></Trigger>
-</ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter></Style>
-<Style TargetType="TextBox"><Setter Property="Foreground" Value="{StaticResource PrimaryTextBrush}"/><Setter Property="Background" Value="{StaticResource InputBrush}"/><Setter Property="BorderBrush" Value="{StaticResource SurfaceBorderBrush}"/><Setter Property="BorderThickness" Value="1"/><Setter Property="Padding" Value="10,8"/><Setter Property="MinHeight" Value="36"/><Setter Property="FontFamily" Value="Segoe UI"/><Setter Property="FontSize" Value="13"/><Setter Property="CaretBrush" Value="{StaticResource AccentBrush}"/><Setter Property="SelectionBrush" Value="{StaticResource AccentBrush}"/><Setter Property="SelectionTextBrush" Value="{StaticResource OnAccentBrush}"/><Style.Triggers><Trigger Property="IsKeyboardFocused" Value="True"><Setter Property="BorderBrush" Value="{StaticResource FocusBrush}"/><Setter Property="BorderThickness" Value="2"/></Trigger><Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.48"/></Trigger></Style.Triggers></Style>
-<Style TargetType="ComboBox"><Setter Property="Foreground" Value="{StaticResource PrimaryTextBrush}"/><Setter Property="Background" Value="{StaticResource InputBrush}"/><Setter Property="BorderBrush" Value="{StaticResource SurfaceBorderBrush}"/><Setter Property="BorderThickness" Value="1"/><Setter Property="Padding" Value="8,5"/><Setter Property="MinHeight" Value="36"/><Setter Property="FontFamily" Value="Segoe UI"/><Setter Property="FontSize" Value="12"/></Style>
-<Style TargetType="ComboBoxItem"><Setter Property="Foreground" Value="{StaticResource PrimaryTextBrush}"/><Setter Property="Background" Value="{StaticResource SurfaceBrush}"/><Setter Property="Padding" Value="8,6"/></Style>
-<Style TargetType="CheckBox"><Setter Property="Foreground" Value="{StaticResource SecondaryTextBrush}"/><Setter Property="Margin" Value="4,7"/><Setter Property="FontFamily" Value="Segoe UI"/><Setter Property="FontSize" Value="12"/><Setter Property="Cursor" Value="Hand"/></Style>
-<Style TargetType="Slider"><Setter Property="Foreground" Value="{StaticResource AccentBrush}"/><Setter Property="Background" Value="{StaticResource SurfaceBorderBrush}"/><Setter Property="MinHeight" Value="28"/></Style>
-<Style TargetType="ProgressBar"><Setter Property="Foreground" Value="{StaticResource AccentBrush}"/><Setter Property="Background" Value="{StaticResource InputBrush}"/><Setter Property="BorderThickness" Value="0"/><Setter Property="SnapsToDevicePixels" Value="True"/></Style>
-<Style TargetType="ToolTip"><Setter Property="Background" Value="{StaticResource SurfaceRaisedBrush}"/><Setter Property="Foreground" Value="{StaticResource PrimaryTextBrush}"/><Setter Property="BorderBrush" Value="{StaticResource SurfaceBorderBrush}"/><Setter Property="Padding" Value="8,6"/></Style>
-</Application.Resources></Application>
+<Application x:Class="NexaIsland.App"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Application.Resources>
+        <!-- Nexa design tokens: midnight surfaces, aurora-mint actions, champagne focus. -->
+        <SolidColorBrush x:Key="AccentBrush" Color="#FF79DEC9"/>
+        <SolidColorBrush x:Key="AccentHoverBrush" Color="#FF9AF0DE"/>
+        <SolidColorBrush x:Key="OnAccentBrush" Color="#FF081A19"/>
+        <SolidColorBrush x:Key="SageBrush" Color="#FFA6CABB"/>
+        <SolidColorBrush x:Key="FocusBrush" Color="#FFFFC978"/>
+        <SolidColorBrush x:Key="SuccessBrush" Color="#FF7AD9AC"/>
+        <SolidColorBrush x:Key="WarningBrush" Color="#FFFFC978"/>
+        <SolidColorBrush x:Key="DangerBrush" Color="#FFFF8F9A"/>
+
+        <SolidColorBrush x:Key="WindowBaseBrush" Color="#FF0A0F17"/>
+        <SolidColorBrush x:Key="PanelBrush" Color="#EC111A26"/>
+        <SolidColorBrush x:Key="SurfaceBrush" Color="#B91A2635"/>
+        <SolidColorBrush x:Key="SurfaceRaisedBrush" Color="#E4253445"/>
+        <SolidColorBrush x:Key="SurfaceHoverBrush" Color="#F033485B"/>
+        <SolidColorBrush x:Key="SurfacePressedBrush" Color="#FF263A4C"/>
+        <SolidColorBrush x:Key="SurfaceSubtleBrush" Color="#801A2938"/>
+        <SolidColorBrush x:Key="SurfaceInsetBrush" Color="#A10D1520"/>
+        <SolidColorBrush x:Key="SurfaceBorderBrush" Color="#805E788E"/>
+        <SolidColorBrush x:Key="InputBrush" Color="#E5152230"/>
+        <SolidColorBrush x:Key="CardBrush" Color="#D21B2B3D"/>
+        <SolidColorBrush x:Key="NavigationSelectedBrush" Color="#4779DEC9"/>
+        <SolidColorBrush x:Key="NavigationSelectedBorderBrush" Color="#C179DEC9"/>
+
+        <SolidColorBrush x:Key="PrimaryTextBrush" Color="#FFF3F7FC"/>
+        <SolidColorBrush x:Key="SecondaryTextBrush" Color="#FFD0DBE8"/>
+        <SolidColorBrush x:Key="MutedTextBrush" Color="#FFA1B0C1"/>
+        <SolidColorBrush x:Key="MutedBrush" Color="#FFA1B0C1"/>
+        <SolidColorBrush x:Key="DisabledTextBrush" Color="#FF718095"/>
+
+        <LinearGradientBrush x:Key="PanelGlassGradient" StartPoint="0,0" EndPoint="1,1">
+            <GradientStop Color="#F01B2837" Offset="0"/>
+            <GradientStop Color="#EB111B28" Offset="0.54"/>
+            <GradientStop Color="#F0192835" Offset="1"/>
+        </LinearGradientBrush>
+        <LinearGradientBrush x:Key="MediaCardGradient" StartPoint="0,0" EndPoint="1,1">
+            <GradientStop Color="#F02B4054" Offset="0"/>
+            <GradientStop Color="#D91D3042" Offset="0.58"/>
+            <GradientStop Color="#C014202E" Offset="1"/>
+        </LinearGradientBrush>
+        <LinearGradientBrush x:Key="AuroraGlowGradient" StartPoint="0,0" EndPoint="1,1">
+            <GradientStop Color="#4B79DEC9" Offset="0"/>
+            <GradientStop Color="#1979AFC4" Offset="0.52"/>
+            <GradientStop Color="#00101824" Offset="1"/>
+        </LinearGradientBrush>
+        <SolidColorBrush x:Key="GlassEdgeBrush" Color="#6579DEC9"/>
+        <SolidColorBrush x:Key="MediaTintBrush" Color="#2879DEC9"/>
+
+        <CornerRadius x:Key="ControlCornerRadius">11</CornerRadius>
+        <CornerRadius x:Key="CardCornerRadius">18</CornerRadius>
+        <SolidColorBrush x:Key="{x:Static SystemColors.HighlightBrushKey}" Color="#FF79DEC9"/>
+        <SolidColorBrush x:Key="{x:Static SystemColors.HighlightTextBrushKey}" Color="#FF081A19"/>
+
+        <Geometry x:Key="IconMusic">M 8,17 L 8,6 L 20,3 L 20,14 M 8,17 C 8,20 3,20 3,17 C 3,14 8,13 8,16 M 20,14 C 20,17 15,17 15,14 C 15,11 20,10 20,13</Geometry>
+        <Geometry x:Key="IconLyrics">M 4,6 L 20,6 M 4,12 L 17,12 M 4,18 L 20,18</Geometry>
+        <Geometry x:Key="IconFocus">M 12,3 C 17,3 21,7 21,12 C 21,17 17,21 12,21 C 7,21 3,17 3,12 C 3,7 7,3 12,3 Z M 12,7 L 12,12 L 16,14</Geometry>
+        <Geometry x:Key="IconWater">M 12,3 C 9,7 6,10 6,14 C 6,18 8.5,21 12,21 C 15.5,21 18,18 18,14 C 18,10 15,7 12,3 Z</Geometry>
+        <Geometry x:Key="IconTasks">M 4,6 L 6.5,8.5 L 9.5,4.5 M 12,7 L 21,7 M 4,13 L 6.5,15.5 L 9.5,11.5 M 12,14 L 21,14 M 4,20 L 9,20 M 12,20 L 21,20</Geometry>
+        <Geometry x:Key="IconShelf">M 3,8 L 9,8 L 11,10 L 21,10 L 21,19 L 3,19 Z M 3,8 L 3,5 L 10,5 L 12,8</Geometry>
+        <Geometry x:Key="IconSystem">M 4,6 L 20,6 M 4,12 L 20,12 M 4,18 L 20,18 M 9,3 L 9,9 M 15,9 L 15,15 M 11,15 L 11,21</Geometry>
+        <Geometry x:Key="IconSettings">M 12,3 L 12,6 M 12,18 L 12,21 M 3,12 L 6,12 M 18,12 L 21,12 M 5.6,5.6 L 7.7,7.7 M 16.3,16.3 L 18.4,18.4 M 18.4,5.6 L 16.3,7.7 M 7.7,16.3 L 5.6,18.4 M 12,8 C 14.2,8 16,9.8 16,12 C 16,14.2 14.2,16 12,16 C 9.8,16 8,14.2 8,12 C 8,9.8 9.8,8 12,8 Z</Geometry>
+
+        <Pen x:Key="NexaOrbitPen" Brush="{StaticResource AccentBrush}" Thickness="7"/>
+        <DrawingImage x:Key="NexaMarkImage">
+            <DrawingImage.Drawing>
+                <DrawingGroup>
+                    <GeometryDrawing Brush="{StaticResource AccentBrush}">
+                        <GeometryDrawing.Geometry>
+                            <EllipseGeometry Center="190,58" RadiusX="21" RadiusY="21"/>
+                        </GeometryDrawing.Geometry>
+                    </GeometryDrawing>
+                    <GeometryDrawing Brush="{StaticResource PrimaryTextBrush}"
+                                     Geometry="M 30,142 C 48,125 67,120 82,96 C 98,70 111,61 128,62 C 145,63 152,83 164,96 C 171,103 176,95 182,89 C 191,82 200,91 211,108 C 221,123 232,130 238,142 C 208,156 174,162 128,162 C 82,162 53,155 30,142 Z"/>
+                    <GeometryDrawing Brush="{StaticResource SurfaceRaisedBrush}"
+                                     Geometry="M 78,141 C 106,118 129,109 155,116 C 177,121 194,130 210,141 Z"/>
+                    <GeometryDrawing Brush="{StaticResource SurfaceRaisedBrush}"
+                                     Geometry="M 44,184 C 76,169 180,169 212,184 C 213,194 210,202 203,208 C 165,222 91,222 53,208 C 46,203 43,194 44,184 Z"/>
+                    <GeometryDrawing Brush="Transparent" Pen="{StaticResource NexaOrbitPen}">
+                        <GeometryDrawing.Geometry>
+                            <EllipseGeometry Center="128,184" RadiusX="53" RadiusY="7"/>
+                        </GeometryDrawing.Geometry>
+                    </GeometryDrawing>
+                </DrawingGroup>
+            </DrawingImage.Drawing>
+        </DrawingImage>
+
+        <Style x:Key="PillButton" TargetType="Button">
+            <Setter Property="Foreground" Value="{StaticResource PrimaryTextBrush}"/>
+            <Setter Property="Background" Value="{StaticResource SurfaceRaisedBrush}"/>
+            <Setter Property="BorderBrush" Value="{StaticResource SurfaceBorderBrush}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Padding" Value="13,8"/>
+            <Setter Property="Margin" Value="3"/>
+            <Setter Property="MinHeight" Value="38"/>
+            <Setter Property="FontFamily" Value="Segoe UI"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="SnapsToDevicePixels" Value="True"/>
+            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Chrome"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="{StaticResource ControlCornerRadius}"
+                                Padding="{TemplateBinding Padding}">
+                            <Border.RenderTransform>
+                                <ScaleTransform ScaleX="1" ScaleY="1"/>
+                            </Border.RenderTransform>
+                            <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                              VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
+                                              RecognizesAccessKey="True"
+                                              SnapsToDevicePixels="True"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Chrome" Property="Background" Value="{StaticResource SurfaceHoverBrush}"/>
+                                <Setter TargetName="Chrome" Property="BorderBrush" Value="{StaticResource AccentBrush}"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Chrome" Property="Background" Value="{StaticResource SurfacePressedBrush}"/>
+                                <Setter TargetName="Chrome" Property="BorderBrush" Value="{StaticResource AccentHoverBrush}"/>
+                                <Setter TargetName="Chrome" Property="RenderTransform">
+                                    <Setter.Value>
+                                        <ScaleTransform ScaleX="0.975" ScaleY="0.975"/>
+                                    </Setter.Value>
+                                </Setter>
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="Chrome" Property="BorderBrush" Value="{StaticResource FocusBrush}"/>
+                                <Setter TargetName="Chrome" Property="BorderThickness" Value="2"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="Chrome" Property="Opacity" Value="0.42"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style TargetType="TextBox">
+            <Setter Property="Foreground" Value="{StaticResource PrimaryTextBrush}"/>
+            <Setter Property="Background" Value="{StaticResource InputBrush}"/>
+            <Setter Property="BorderBrush" Value="{StaticResource SurfaceBorderBrush}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Padding" Value="10,8"/>
+            <Setter Property="MinHeight" Value="38"/>
+            <Setter Property="FontFamily" Value="Segoe UI"/>
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="CaretBrush" Value="{StaticResource AccentBrush}"/>
+            <Setter Property="SelectionBrush" Value="{StaticResource AccentBrush}"/>
+            <Setter Property="SelectionTextBrush" Value="{StaticResource OnAccentBrush}"/>
+            <Style.Triggers>
+                <Trigger Property="IsKeyboardFocused" Value="True">
+                    <Setter Property="BorderBrush" Value="{StaticResource FocusBrush}"/>
+                    <Setter Property="BorderThickness" Value="2"/>
+                </Trigger>
+                <Trigger Property="IsEnabled" Value="False">
+                    <Setter Property="Opacity" Value="0.48"/>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+
+        <Style TargetType="PasswordBox">
+            <Setter Property="Foreground" Value="{StaticResource PrimaryTextBrush}"/>
+            <Setter Property="Background" Value="{StaticResource InputBrush}"/>
+            <Setter Property="BorderBrush" Value="{StaticResource SurfaceBorderBrush}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Padding" Value="10,8"/>
+            <Setter Property="MinHeight" Value="38"/>
+            <Setter Property="FontFamily" Value="Segoe UI"/>
+            <Setter Property="FontSize" Value="13"/>
+        </Style>
+
+        <Style TargetType="ComboBox">
+            <Setter Property="Foreground" Value="{StaticResource PrimaryTextBrush}"/>
+            <Setter Property="Background" Value="{StaticResource InputBrush}"/>
+            <Setter Property="BorderBrush" Value="{StaticResource SurfaceBorderBrush}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Padding" Value="9,6"/>
+            <Setter Property="MinHeight" Value="38"/>
+            <Setter Property="FontFamily" Value="Segoe UI"/>
+            <Setter Property="FontSize" Value="12"/>
+        </Style>
+        <Style TargetType="ComboBoxItem">
+            <Setter Property="Foreground" Value="{StaticResource PrimaryTextBrush}"/>
+            <Setter Property="Background" Value="{StaticResource SurfaceRaisedBrush}"/>
+            <Setter Property="Padding" Value="10,7"/>
+        </Style>
+
+        <Style TargetType="CheckBox">
+            <Setter Property="Foreground" Value="{StaticResource SecondaryTextBrush}"/>
+            <Setter Property="Margin" Value="4,8"/>
+            <Setter Property="FontFamily" Value="Segoe UI"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="Cursor" Value="Hand"/>
+        </Style>
+
+        <Style TargetType="ListBox">
+            <Setter Property="Background" Value="{StaticResource SurfaceInsetBrush}"/>
+            <Setter Property="BorderBrush" Value="{StaticResource SurfaceBorderBrush}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Foreground" Value="{StaticResource PrimaryTextBrush}"/>
+            <Setter Property="Padding" Value="5"/>
+            <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled"/>
+        </Style>
+        <Style TargetType="ListBoxItem">
+            <Setter Property="Foreground" Value="{StaticResource SecondaryTextBrush}"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Padding" Value="9,7"/>
+            <Setter Property="Margin" Value="1,2"/>
+            <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ListBoxItem">
+                        <Border x:Name="ItemChrome" Background="{TemplateBinding Background}"
+                                CornerRadius="8" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="ItemChrome" Property="Background" Value="{StaticResource SurfaceHoverBrush}"/>
+                            </Trigger>
+                            <Trigger Property="IsSelected" Value="True">
+                                <Setter TargetName="ItemChrome" Property="Background" Value="{StaticResource NavigationSelectedBrush}"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="ItemChrome" Property="Opacity" Value="0.45"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style TargetType="Slider">
+            <Setter Property="Foreground" Value="{StaticResource AccentBrush}"/>
+            <Setter Property="Background" Value="{StaticResource SurfaceBorderBrush}"/>
+            <Setter Property="MinHeight" Value="30"/>
+        </Style>
+        <Style TargetType="ProgressBar">
+            <Setter Property="Foreground" Value="{StaticResource AccentBrush}"/>
+            <Setter Property="Background" Value="{StaticResource SurfaceInsetBrush}"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="SnapsToDevicePixels" Value="True"/>
+        </Style>
+        <Style TargetType="ToolTip">
+            <Setter Property="Background" Value="{StaticResource SurfaceRaisedBrush}"/>
+            <Setter Property="Foreground" Value="{StaticResource PrimaryTextBrush}"/>
+            <Setter Property="BorderBrush" Value="{StaticResource SurfaceBorderBrush}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Padding" Value="9,7"/>
+            <Setter Property="FontFamily" Value="Segoe UI"/>
+        </Style>
+    </Application.Resources>
+</Application>

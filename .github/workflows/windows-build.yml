@@ -24,6 +24,35 @@ jobs:
     steps:
       - name: Checkout source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Enforce 1.0.0 license and manual QA release gates
+        if: github.ref == 'refs/tags/v1.0.0'
+        shell: pwsh
+        run: |
+          if (Test-Path 'LICENSE.TODO') {
+            throw 'Refusing v1.0.0: LICENSE.TODO still exists. The project owner must select and commit the approved license.'
+          }
+          if (-not (Test-Path 'LICENSE') -or (Get-Item 'LICENSE').Length -eq 0) {
+            throw 'Refusing v1.0.0: an owner-approved LICENSE file is required.'
+          }
+          if (-not (Test-Path 'THIRD-PARTY-NOTICES.md')) {
+            throw 'Refusing v1.0.0: THIRD-PARTY-NOTICES.md is missing.'
+          }
+          if (Select-String -Path 'THIRD-PARTY-NOTICES.md' -Pattern 'PENDING|NOT COMPLETE|TODO') {
+            throw 'Refusing v1.0.0: THIRD-PARTY-NOTICES.md still contains pending license work.'
+          }
+          $checklists = @(
+            'docs/RIGHTS-AND-RELEASE-CHECKLIST.md',
+            'docs/manual-test-checklist.md'
+          )
+          foreach ($checklist in $checklists) {
+            if (-not (Test-Path $checklist)) { throw "Required release checklist is missing: $checklist" }
+            $unchecked = Select-String -Path $checklist -Pattern '^\s*-\s*\[\s\]'
+            if ($unchecked) {
+              $sample = ($unchecked | Select-Object -First 5 | ForEach-Object { "$($_.Path):$($_.LineNumber)" }) -join ', '
+              throw "Refusing v1.0.0: unchecked release items remain in $checklist ($sample)."
+            }
+          }
+          Write-Host 'v1.0.0 license and manual QA gates passed.'
       - name: Set up .NET 10 SDK
         uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
@@ -110,7 +139,7 @@ jobs:
       - name: Verify formatting of new platform-independent files
         shell: pwsh
         run: dotnet format whitespace NexaIsland.sln --verify-no-changes --no-restore --include NexaIsland.Core/Lyrics/LrcParser.cs NexaIsland.Core/Lyrics/LyricsDocument.cs NexaIsland.Core/Lyrics/PlainLyricsParser.cs NexaIsland.Core/Lyrics/LyricsMetadataNormalizer.cs NexaIsland.Core/Focus/FocusSessionState.cs NexaIsland.Core/Focus/FocusSessionRecord.cs NexaIsland.Core/Focus/FocusStatisticsService.cs NexaIsland.Core/Focus/FocusSessionClock.cs NexaIsland.Core/Tasks/QuickTaskEntryParser.cs NexaIsland.Core/Tasks/TaskRecurrenceScheduler.cs NexaIsland.Core/Tasks/TaskCollectionService.cs NexaIsland.Core/Water/WaterIntakeService.cs NexaIsland.Core/Water/WaterReminderPolicy.cs tests/NexaIsland.Core.Tests/WaterReminderPolicyTests.cs tests/NexaIsland.Core.Tests/PlainLyricsParserTests.cs tests/NexaIsland.Core.Tests/LyricsMetadataNormalizerTests.cs NexaIsland.Core/Models/IslandTask.cs NexaIsland.Core/Models/WaterEntry.cs tests/NexaIsland.Core.Tests/FocusSessionClockTests.cs tests/NexaIsland.Core.Tests/FocusStatisticsServiceTests.cs tests/NexaIsland.Core.Tests/QuickTaskEntryParserTests.cs tests/NexaIsland.Core.Tests/TaskRecurrenceSchedulerTests.cs tests/NexaIsland.Core.Tests/TaskCollectionServiceTests.cs tests/NexaIsland.Core.Tests/WaterIntakeServiceTests.cs tests/NexaIsland.Core.Tests/PersistenceCompatibilityTests.cs NexaIsland/Services/GlassBackdropService.cs NexaIsland/Services/MediaSessionService.cs NexaIsland/Services/LyricsService.cs NexaIsland/Services/AudioEndpointService.cs NexaIsland/Models/IslandState.cs NexaIsland/Services/StateStore.cs NexaIsland.Core/Security/FileExecutionPolicy.cs tests/NexaIsland.Core.Tests/FileExecutionPolicyTests.cs
-      - name: Smoke-test interactive launch and single-instance behavior
+      - name: Smoke-test startup recovery and single-instance behavior
         shell: pwsh
         run: |
           Add-Type -TypeDefinition @'
@@ -119,18 +148,13 @@ jobs:
           public static class NexaWindowProbe
           {
               public delegate bool EnumWindowsProc(IntPtr hWnd, IntPtr lParam);
-
               [DllImport("user32.dll")]
               private static extern bool EnumWindows(EnumWindowsProc callback, IntPtr lParam);
-
               [DllImport("user32.dll")]
               private static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint processId);
-
               [DllImport("user32.dll", EntryPoint = "IsWindowVisible")]
               private static extern bool IsWindowVisibleNative(IntPtr hWnd);
-
               public static bool IsWindowVisible(IntPtr hWnd) => IsWindowVisibleNative(hWnd);
-
               public static IntPtr FindVisibleWindow(int targetProcessId)
               {
                   IntPtr found = IntPtr.Zero;
@@ -150,48 +174,96 @@ jobs:
           '@
 
           $exe = (Resolve-Path 'NexaIsland/publish/NexaIsland.exe').Path
-          $first = $null
-          $second = $null
-          try {
-            # Launch exactly as a user does when double-clicking the EXE (no --startup flag).
-            $first = Start-Process -FilePath $exe -PassThru
+          $data = Join-Path $env:LOCALAPPDATA 'NexaIsland'
+          New-Item -ItemType Directory -Path $data -Force | Out-Null
+          $settings = Join-Path $data 'settings.json'
+          $backup = "$settings.bak"
+          $saved = Join-Path $env:RUNNER_TEMP 'nexa-settings-before-smoke'
+          New-Item -ItemType Directory -Path $saved -Force | Out-Null
+          $hadSettings = Test-Path $settings
+          $hadBackup = Test-Path $backup
+          if ($hadSettings) { Copy-Item $settings (Join-Path $saved 'settings.json') -Force }
+          if ($hadBackup) { Copy-Item $backup (Join-Path $saved 'settings.json.bak') -Force }
+
+          function Start-AndWaitForVisible([string[]]$Arguments = @()) {
+            $process = Start-Process -FilePath $exe -ArgumentList $Arguments -PassThru
             $visible = $false
             for ($attempt = 0; $attempt -lt 30; $attempt++) {
               Start-Sleep -Milliseconds 500
-              $first.Refresh()
-              if ($first.HasExited) {
-                throw "NexaIsland.exe exited during interactive startup (exit code $($first.ExitCode))."
+              $process.Refresh()
+              if ($process.HasExited) {
+                throw "NexaIsland exited during startup (args: $($Arguments -join ' '), exit: $($process.ExitCode))."
               }
-              $handle = [NexaWindowProbe]::FindVisibleWindow($first.Id)
+              $handle = [NexaWindowProbe]::FindVisibleWindow($process.Id)
               if ($handle -ne [IntPtr]::Zero -and [NexaWindowProbe]::IsWindowVisible($handle)) {
                 $visible = $true
                 break
               }
             }
-            if (-not $visible) {
-              throw 'NexaIsland.exe stayed alive but did not create a visible main window within 15 seconds.'
-            }
+            if (-not $visible) { throw "NexaIsland did not show a visible window within 15 seconds (args: $($Arguments -join ' '))." }
+            return $process
+          }
 
+          function Stop-NexaProcess($Process) {
+            if ($Process -and -not $Process.HasExited) {
+              Stop-Process -Id $Process.Id -Force -ErrorAction SilentlyContinue
+              $Process.WaitForExit(5000)
+            }
+            Start-Sleep -Milliseconds 400
+          }
+
+          $primary = $null
+          $second = $null
+          try {
+            # Null collections in settings must be normalized rather than crash startup.
+            $nullCollections = '{"SchemaVersion":2,"FocusHistory":null,"WaterEntries":null,"Tasks":null,"ShelfFiles":null,"FocusSession":null}'
+            [IO.File]::WriteAllText($settings, $nullCollections)
+            $primary = Start-AndWaitForVisible -Arguments @()
+            Stop-NexaProcess $primary
+            $primary = $null
+
+            # Invalid JSON must be preserved and recovered rather than terminate startup.
+            [IO.File]::WriteAllText($settings, '{"broken":')
+            $primary = Start-AndWaitForVisible -Arguments @()
+            Stop-NexaProcess $primary
+            $primary = $null
+            $corrupt = @(Get-ChildItem -Path $data -Filter 'settings.json.corrupt-*' -ErrorAction SilentlyContinue)
+            if ($corrupt.Count -eq 0) { throw 'The corrupt settings file was not preserved for recovery.' }
+
+            # Safe mode must be visible and must not change the user's persisted settings.
+            $before = (Get-FileHash $settings -Algorithm SHA256).Hash
+            $primary = Start-AndWaitForVisible -Arguments @('--safe-mode')
+            Stop-NexaProcess $primary
+            $primary = $null
+            $after = (Get-FileHash $settings -Algorithm SHA256).Hash
+            if ($before -ne $after) { throw 'Safe mode changed persisted settings.' }
+
+            # Explicit reset archives previous settings and still leaves a visible window.
+            $primary = Start-AndWaitForVisible -Arguments @('--reset-settings')
+            Stop-NexaProcess $primary
+            $primary = $null
+            $reset = @(Get-ChildItem -Path $data -Filter 'settings.json.reset-*' -ErrorAction SilentlyContinue)
+            if ($reset.Count -eq 0) { throw 'Settings reset did not archive the previous settings.' }
+
+            # Normal double-click launch and a second-instance activation must still work.
+            $primary = Start-AndWaitForVisible -Arguments @()
             $second = Start-Process -FilePath $exe -PassThru
             Start-Sleep -Seconds 2
             $second.Refresh()
-            if (-not $second.HasExited) {
-              throw 'A second NexaIsland process stayed alive; single-instance check failed.'
-            }
-
-            $first.Refresh()
-            $handle = [NexaWindowProbe]::FindVisibleWindow($first.Id)
-            if ($first.HasExited -or $handle -eq [IntPtr]::Zero -or -not [NexaWindowProbe]::IsWindowVisible($handle)) {
+            if (-not $second.HasExited) { throw 'A second NexaIsland process stayed alive; single-instance activation failed.' }
+            $primary.Refresh()
+            $handle = [NexaWindowProbe]::FindVisibleWindow($primary.Id)
+            if ($primary.HasExited -or $handle -eq [IntPtr]::Zero -or -not [NexaWindowProbe]::IsWindowVisible($handle)) {
               throw 'The primary NexaIsland window disappeared after a second launch.'
             }
           }
           finally {
-            if ($second -and -not $second.HasExited) {
-              Stop-Process -Id $second.Id -Force -ErrorAction SilentlyContinue
-            }
-            if ($first -and -not $first.HasExited) {
-              Stop-Process -Id $first.Id -Force -ErrorAction SilentlyContinue
-            }
+            Stop-NexaProcess $second
+            Stop-NexaProcess $primary
+            if ($hadSettings) { Copy-Item (Join-Path $saved 'settings.json') $settings -Force }
+            else { Remove-Item $settings -Force -ErrorAction SilentlyContinue }
+            if ($hadBackup) { Copy-Item (Join-Path $saved 'settings.json.bak') $backup -Force }
+            else { Remove-Item $backup -Force -ErrorAction SilentlyContinue }
           }
       - name: Install Inno Setup
         shell: pwsh
