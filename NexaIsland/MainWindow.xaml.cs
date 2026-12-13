@@ -135,6 +135,9 @@ public partial class MainWindow : Window
 
     private async void Window_Loaded(object sender, RoutedEventArgs e)
     {
+        // Prevent tray/settings interactions from racing the asynchronous settings load.
+        _loadingState = true;
+
         // Create the tray entry first so a later optional-service failure never leaves an
         // otherwise healthy process without a discoverable way to restore or quit it.
         InitializeTray();
@@ -150,7 +153,6 @@ public partial class MainWindow : Window
             Notify("Không đọc được thiết lập", "Nexa vẫn mở với thiết lập mặc định. Hãy kiểm tra thư mục log nếu lỗi lặp lại.");
         }
 
-        _loadingState = true;
         try
         {
             _state.FocusSession ??= new FocusSessionState();
