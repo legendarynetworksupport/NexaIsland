@@ -18,6 +18,7 @@ using NexaIsland.Core.Focus;
 using NexaIsland.Core.Tasks;
 using NexaIsland.Core.Security;
 using NexaIsland.Core.Presentation;
+using NexaIsland.Core.Theming;
 using NexaIsland.Services;
 using WinForms = System.Windows.Forms;
 using DrawingIcon = System.Drawing.Icon;
@@ -149,6 +150,11 @@ public partial class MainWindow : Window
                 _state.GlassStyle = GlassStyleCombo.SelectedValue?.ToString() ?? "Acrylic";
                 UiSizeCombo.SelectedValue = _state.UiSize is "Small" or "Medium" or "Large" ? _state.UiSize : "Medium";
                 _state.UiSize = UiSizeCombo.SelectedValue?.ToString() ?? "Medium";
+                ThemeCombo.SelectedValue = ThemeCatalog.Normalize(_state.ThemeName);
+                _state.ThemeName = ThemeCombo.SelectedValue?.ToString() ?? "Midnight";
+                AccentHexInput.Text = _state.AccentColorOverride;
+                SurfaceOpacitySlider.Value = Math.Clamp(_state.SurfaceOpacityPercent, 60, 100);
+                SurfaceOpacityValue.Text = $"{_state.SurfaceOpacityPercent}%";
                 PopulateMonitorSelector();
                 _currentPage = IsValidPage(_state.LastPage) ? _state.LastPage : "Music";
             }
@@ -167,6 +173,7 @@ public partial class MainWindow : Window
 
             SetWindowPosition();
             var windowHandle = new WindowInteropHelper(this).Handle;
+            RunStartupStep("Theme", ApplyThemeFromState);
             RunStartupStep("WinGlass", ApplyGlassStyle);
             _windowSource = HwndSource.FromHwnd(windowHandle);
             _windowSource?.AddHook(WindowMessageHook);
@@ -1724,6 +1731,76 @@ public partial class MainWindow : Window
         }
     }
 
+    private void ApplyThemeFromState()
+    {
+        if (ThemeManager.TryApply(_state, out var warning))
+        {
+            if (!string.IsNullOrWhiteSpace(warning))
+                ShowStartupWarningOnce(warning);
+            return;
+        }
+
+        if (!string.IsNullOrWhiteSpace(warning))
+            ShowStartupWarningOnce(warning);
+    }
+
+    private void Theme_Changed(object sender, SelectionChangedEventArgs e)
+    {
+        if (!IsLoaded || _loadingState)
+            return;
+
+        var selected = ThemeCombo.SelectedValue?.ToString();
+        if (!ThemeCatalog.IsKnown(selected))
+            return;
+
+        _state.ThemeName = selected!;
+        if (!ThemeManager.TryApply(_state, out var warning))
+        {
+            if (!string.IsNullOrWhiteSpace(warning))
+                Notify("Không đổi được giao diện", warning);
+            return;
+        }
+
+        if (!string.IsNullOrWhiteSpace(warning))
+            Notify("Giao diện Windows", warning);
+        SaveState();
+    }
+
+    private void SurfaceOpacity_Changed(object sender, RoutedPropertyChangedEventArgs<double> e)
+    {
+        if (SurfaceOpacityValue is not null)
+            SurfaceOpacityValue.Text = $"{(int)Math.Round(e.NewValue)}%";
+    }
+
+    private void ApplyAppearance_Click(object sender, RoutedEventArgs e)
+    {
+        var requestedAccent = AccentHexInput.Text.Trim();
+        if (!string.IsNullOrEmpty(requestedAccent))
+        {
+            if (!ThemeColorUtility.TryParseHex(requestedAccent, out var parsed))
+            {
+                MessageBox.Show("Mã màu phải có dạng #RRGGBB, ví dụ #8B7CFF.", "Màu nhấn không hợp lệ",
+                    MessageBoxButton.OK, MessageBoxImage.Warning);
+                AccentHexInput.Focus();
+                return;
+            }
+
+            requestedAccent = parsed.ToHex();
+        }
+
+        _state.AccentColorOverride = requestedAccent;
+        _state.SurfaceOpacityPercent = (int)Math.Round(SurfaceOpacitySlider.Value);
+        if (!ThemeManager.TryApply(_state, out var warning))
+        {
+            Notify("Không áp dụng được tùy chỉnh", warning ?? "Giao diện hiện tại được giữ nguyên.");
+            return;
+        }
+
+        AccentHexInput.Text = _state.AccentColorOverride;
+        SaveState();
+        Notify("Đã cập nhật giao diện", "Màu nhấn và độ trong suốt đã được lưu.");
+    }
+
     private void GlassStyle_Changed(object sender, SelectionChangedEventArgs e)
     {
         if (!IsLoaded || _loadingState) return;
@@ -1742,16 +1819,9 @@ public partial class MainWindow : Window
         var handle = new WindowInteropHelper(this).Handle;
         var nativeBackdropApplied = GlassBackdropService.TryApply(handle, style);
 
-        // Keep native DWM material visible while retaining a stable smoked-black fallback.
-        var alpha = style switch
-        {
-            "Acrylic" when nativeBackdropApplied => (byte)0x28,
-            "Mica" when nativeBackdropApplied => (byte)0x35,
-            "Acrylic" => (byte)0xCC,
-            "Mica" => (byte)0xD6,
-            _ => (byte)0xE8
-        };
-        Shell.Background = new SolidColorBrush(Color.FromArgb(alpha, 8, 8, 10));
+        // Keep the shell bound to the semantic theme token so live theme and opacity
+        // changes apply immediately while DWM remains a backdrop-only enhancement.
+        Shell.SetResourceReference(Border.BackgroundProperty, "PanelBrush");
 
         GlassStatusText.Text = style switch
         {
