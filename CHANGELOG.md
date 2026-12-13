@@ -5,9 +5,12 @@
 - A system-tray fallback icon and Show / Hide / Settings / Open log folder / Quit commands.
 - Adaptive compact and expanded sizing based on monitor work area and effective DPI.
 - Small / Medium / Large interface size settings, persisted with a schema-safe migration.
-- Core unit tests for display sizing and work-area clamping.
+- Core unit tests for display sizing, work-area clamping, HEX parsing, WCAG palette contrast and theme preference JSON migration.
 - Six switchable semantic themes with live brush replacement, Windows accent fallback, validated custom accent color and surface opacity settings.
 - WCAG color-contrast/hex parsing helpers and tests; subtle accent gradients on progress and primary actions.
+- Fluid compact/expanded morph, page/card/status transitions and transform-only button interactions; motion stops under reduced-motion policy or while hidden.
+- Persisted Pin open and Reduce motion settings; popup/modal-aware hover collapse and collapsed-pill drag expansion directly to File Shelf.
+- Theme preference JSON defaults/migration/round-trip tests and guarded Media Session UI handlers.
 
 ### Fixed
 - Deferred LocalAppData directory creation until persistence is used so storage access issues do not prevent WPF window construction.
