@@ -1404,6 +1404,14 @@ public partial class MainWindow : Window
     {
         _draggingFileOver = e.Data.GetDataPresent(DataFormats.FileDrop);
         e.Effects = _draggingFileOver ? DragDropEffects.Copy : DragDropEffects.None;
+
+        if (_draggingFileOver && !_expanded)
+        {
+            _expandTimer.Stop();
+            _collapseTimer.Stop();
+            SetExpanded(true);
+        }
+
         e.Handled = true;
     }
 
@@ -1420,7 +1428,12 @@ public partial class MainWindow : Window
     private void Window_Drop(object sender, WpfDragEventArgs e)
     {
         _draggingFileOver = false;
-        if (e.Data.GetData(DataFormats.FileDrop) is string[] files) AddShelfFiles(files);
+        if (e.Data.GetData(DataFormats.FileDrop) is string[] files && files.Length > 0)
+        {
+            AddShelfFiles(files);
+            if (!_expanded) SetExpanded(true);
+            SelectPage("Shelf");
+        }
     }
 
     private bool ShouldDeferCollapse()
