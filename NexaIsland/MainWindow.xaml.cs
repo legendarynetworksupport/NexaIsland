@@ -226,7 +226,7 @@ public partial class MainWindow : Window
         if (StartHidden)
         {
             _hiddenByUser = true;
-            _notificationTimer.Stop();
+            ResetCompactStatus();
             _motion.StopTransientAnimations();
             SetWindowPosition();
             Hide();
@@ -375,6 +375,7 @@ public partial class MainWindow : Window
         Height = target.Height;
         Left = target.Left;
         Top = target.Top;
+        Shell.CornerRadius = _expanded ? new CornerRadius(24) : new CornerRadius(33);
     }
 
     private void SetExpanded(bool expanded)
@@ -441,8 +442,7 @@ public partial class MainWindow : Window
         }
         _hiddenByUser = true;
         _fullscreenTimer.Stop();
-        _notificationTimer.Stop();
-        _notificationActive = false;
+        ResetCompactStatus();
         _motion.StopTransientAnimations();
         Hide();
         UpdatePageTimers();
@@ -642,9 +642,14 @@ public partial class MainWindow : Window
         WindowState = WindowState.Normal;
         Topmost = true;
         if (_state.PinOpen)
-            SetWindowPosition();
+        {
+            if (_expanded) SetWindowPosition();
+            else SetExpanded(true);
+        }
         else
+        {
             SetExpanded(false);
+        }
         Activate();
         if (_state.HideInFullscreen) _fullscreenTimer.Start();
         UpdatePageTimers();
@@ -655,8 +660,7 @@ public partial class MainWindow : Window
         if (!_reallyExit && _tray is not null)
         {
             e.Cancel = true;
-            _notificationTimer.Stop();
-            _notificationActive = false;
+            ResetCompactStatus();
             _motion.StopTransientAnimations();
             Hide();
             return;
@@ -773,6 +777,15 @@ public partial class MainWindow : Window
         UpdateReminderTimer();
     }
 
+
+    private void ResetCompactStatus()
+    {
+        _notificationTimer.Stop();
+        _notificationActive = false;
+        CompactStatus.Text = _media.Current.IsPlaying
+            ? $"♫ {Shorten(_media.Current.Title, 30)}"
+            : "Sẵn sàng · gọn nhẹ";
+    }
 
     private void Notify(string title, string message)
     {
@@ -1801,8 +1814,7 @@ public partial class MainWindow : Window
         if (fullscreen && IsVisible)
         {
             _hiddenByFullscreen = true;
-            _notificationTimer.Stop();
-            _notificationActive = false;
+            ResetCompactStatus();
             _motion.StopTransientAnimations();
             Hide();
             UpdatePageTimers();
