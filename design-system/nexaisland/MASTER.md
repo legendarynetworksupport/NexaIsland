@@ -82,3 +82,8 @@ The CI build proves XAML compilation, formatting, smoke startup and packaging. I
 - Optional accent override accepts `#RRGGBB`; invalid values are rejected before persistence. Surface opacity is adjustable from 60% to 100%.
 - Accent gradients are restrained and limited to progress, selected navigation and primary actions. Large panel surfaces stay flat/glassy.
 - Windows accent mode reads the accent and app light/dark preference safely; unsupported/high-contrast/failed reads fall back to Midnight.
+
+
+## Windows High Contrast
+
+Windows High Contrast takes precedence over every Nexa theme, custom accent and surface-opacity choice. Nexa maps shell, surfaces, text, borders, focus and primary actions to the active Windows system colors. The user's saved palette and custom appearance settings remain stored and are restored automatically when High Contrast is turned off. Status meaning must remain readable without relying on hue alone.
