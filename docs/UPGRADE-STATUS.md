@@ -20,7 +20,7 @@ This file distinguishes source changes from runtime verification. The 0.10.2 inc
 | B14 | Improved in source; Windows QA pending | Battery/network/Caps Lock status remains; the default render endpoint now supports direct Core Audio volume read/write and mute through a slider and 5% step buttons. Endpoint state refreshes only while the System page is visible; event-driven power/network updates and hands-on audio-device QA remain. |
 | B15 | Partially implemented | Schema marker, normalization, atomic replacement and `.bak` recovery; settings/data separation, debounce and migrations beyond schema 1 are missing. |
 | B16 | Partially implemented | LRC parser and fullscreen policy moved to Core; `MainWindow.xaml.cs` remains a large monolith and there is no full ViewModel/module architecture. |
-| B17 | Improved in source; Windows QA pending | Added a monochrome island/sun brand mark, wordmark, multi-resolution ICO, smoked-black translucent theme, fine white borders, outline navigation icons, selected-page styling and visible focus/pressed/disabled states. Complete vi/en localization, user-selectable theme/opacity settings, high-contrast review and hands-on accessibility QA remain. |
+| B17 | Improved in source; Windows QA pending | Added the island/sun brand mark and six switchable semantic themes (Midnight, Aurora, Sunset, Mono, Light, Windows accent), live DynamicResource brushes, custom HEX accent, 60–100% surface opacity, accent gradients, 13 px body controls and 19 px page titles. Windows accent/high-contrast fallback and live theme contrast still need real-device QA. |
 | B18 | Improved in source; CI and publisher setup pending | Added NuGet audit warnings-as-errors, CodeQL C# analysis, weekly Dependabot updates, SHA-pinned Actions, tag-to-main release provenance guard, SHA256 manifests and GitHub attestations for tag releases. Local settings and lyrics responses have size/depth limits; File Shelf confirms a wider set of executable/script types. PR Dependency Review is pending until GitHub Dependency Graph is enabled in repository settings. Optional Authenticode SHA-256/RFC3161 signing is wired for trusted builds but requires the repository owner to configure a trusted CA PFX and password as protected Actions secrets. Chrome/Safe Browsing, Defender and SmartScreen reputation still require real-file review; signing is not a malware-clean guarantee. |
 | B18 | Partially implemented | Timed pill status and tray balloon fallback; notification queue, quiet hours and Windows toast backend are missing. |
 | B19 | Build/package CI verified; release validation remains | 0.9.1 separates portable ZIP and installer into independent Actions artifacts, each with its own SHA256 file. The release job reconstructs the standalone EXE from the verified ZIP and regenerates a combined manifest. Coverage reporting, signing and full tag-release QA remain. |
@@ -76,7 +76,16 @@ Continue with the original prompt's phases: finish extracting StateStore DTO val
 ## 0.11.0 — Startup and sizing improvements
 
 - Startup now uses a safe-mode boundary and initializes the tray before optional integrations. The tray exposes Show, Hide, Settings, log-folder and Quit actions with an embedded-icon fallback.
-- The UI-size choice (Small/Medium/Large) is persisted using schema 3. Missing or invalid values migrate to Medium without changing existing user data.
+- The UI-size choice (Small/Medium/Large) is persisted using schema 4. Missing or invalid values migrate to Medium without changing existing user data.
 - Compact and expanded dimensions are calculated in Core from the selected monitor's work area in DIPs, bounded to 90% of the available area. One root LayoutTransform scales the whole surface consistently.
 - Native positioning uses physical virtual-desktop coordinates. The previous calculation divided the monitor's global screen origin by the monitor DPI, which was incorrect for non-primary monitors.
 - Automated Core sizing tests were added. Actual 100–200% DPI and mixed-monitor behavior remains pending on Windows.
+
+
+## 0.11.0 — theme system
+
+- The WPF color tokens were extracted into `Themes/Theme.<Name>.xaml`; shared non-color corner tokens live in `Themes/Tokens.xaml`.
+- Theme-aware brush consumers use `DynamicResource`, including generated Lyrics, Tasks and File Shelf elements. Theme selection replaces the active merged dictionary at runtime.
+- Themes: Midnight (default), Aurora, Sunset, Mono, Light and Windows accent. Windows accent attempts to read the user's accent and app light/dark setting; unavailable/high-contrast registry data falls back to Midnight.
+- Accent override accepts validated `#RRGGBB`; surface opacity is clamped to 60–100%. These settings are persisted in schema 4 with safe defaults for older settings files.
+- Core tests cover HEX parsing, WCAG contrast calculations and theme-name migration. Palette rendering, real Windows accent registry values and contrast at all control states need manual Windows review.
