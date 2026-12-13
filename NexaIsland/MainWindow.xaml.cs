@@ -93,7 +93,14 @@ public partial class MainWindow : Window
         _collapseTimer.Tick += (_, _) =>
         {
             _collapseTimer.Stop();
-            if (!ShouldDeferCollapse()) SetExpanded(false);
+            if (ShouldDeferCollapse())
+            {
+                // Retry only while an active popup, capture or drag is preventing collapse.
+                if (!_state.PinOpen && !_draggingFileOver && !IsMouseOver)
+                    _collapseTimer.Start();
+                return;
+            }
+            SetExpanded(false);
         };
         _mediaProgressTimer = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromSeconds(1) };
         _mediaProgressTimer.Tick += (_, _) => UpdateMediaProgress();
@@ -400,7 +407,7 @@ public partial class MainWindow : Window
     private void Window_MouseLeave(object sender, WpfMouseEventArgs e)
     {
         _expandTimer.Stop();
-        if (_state.PinOpen || _draggingFileOver || HasOpenPopup()) return;
+        if (_state.PinOpen || _draggingFileOver) return;
         _collapseTimer.Stop();
         _collapseTimer.Start();
     }
@@ -1765,6 +1772,7 @@ public partial class MainWindow : Window
             // A custom accent must not override the system accent in WindowsAccent mode.
             _state.AccentHex = string.Empty;
             AccentHexBox.Clear();
+            AccentPresetCombo.SelectedIndex = -1;
         }
         ApplyThemePreferences();
         SaveState();
@@ -1803,6 +1811,7 @@ public partial class MainWindow : Window
     {
         _state.AccentHex = string.Empty;
         AccentHexBox.Clear();
+        AccentPresetCombo.SelectedIndex = -1;
         ApplyThemePreferences();
         SaveState();
     }
