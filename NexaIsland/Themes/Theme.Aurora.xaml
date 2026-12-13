@@ -1,19 +1,19 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <SolidColorBrush x:Key="AccentBrush" Color="#FF0891B2"/>
-    <SolidColorBrush x:Key="AccentHoverBrush" Color="#FF0E7490"/>
+    <SolidColorBrush x:Key="AccentHoverBrush" Color="#FF30A3BE"/>
     <LinearGradientBrush x:Key="AccentGradientBrush" StartPoint="0,0" EndPoint="1,1">
         <GradientStop Color="#FF0891B2" Offset="0"/>
-        <GradientStop Color="#FF0E7490" Offset="1"/>
+        <GradientStop Color="#FF30A3BE" Offset="1"/>
     </LinearGradientBrush>
     <LinearGradientBrush x:Key="AccentHoverGradientBrush" StartPoint="0,0" EndPoint="1,1">
-        <GradientStop Color="#FF0E7490" Offset="0"/>
+        <GradientStop Color="#FF30A3BE" Offset="0"/>
         <GradientStop Color="#FF0891B2" Offset="1"/>
     </LinearGradientBrush>
     <LinearGradientBrush x:Key="NavigationSelectedGradientBrush" StartPoint="0,0" EndPoint="1,0">
         <GradientStop Color="#440891B2" Offset="0"/>
-        <GradientStop Color="#1F0E7490" Offset="1"/>
+        <GradientStop Color="#1F30A3BE" Offset="1"/>
     </LinearGradientBrush>
-    <SolidColorBrush x:Key="OnAccentBrush" Color="#FFFFFFFF"/>
+    <SolidColorBrush x:Key="OnAccentBrush" Color="#FF000000"/>
     <SolidColorBrush x:Key="SageBrush" Color="#FF5EEAD4"/>
     <SolidColorBrush x:Key="FocusBrush" Color="#FF67E8F9"/>
     <SolidColorBrush x:Key="SuccessBrush" Color="#FF34D399"/>
@@ -38,5 +38,5 @@
     <SolidColorBrush x:Key="MutedBrush" Color="#FF9FC8C8"/>
     <SolidColorBrush x:Key="DisabledTextBrush" Color="#FF6D999D"/>
     <SolidColorBrush x:Key="{x:Static SystemColors.HighlightBrushKey}" Color="#FF0891B2"/>
-    <SolidColorBrush x:Key="{x:Static SystemColors.HighlightTextBrushKey}" Color="#FFFFFFFF"/>
+    <SolidColorBrush x:Key="{x:Static SystemColors.HighlightTextBrushKey}" Color="#FF000000"/>
 </ResourceDictionary>

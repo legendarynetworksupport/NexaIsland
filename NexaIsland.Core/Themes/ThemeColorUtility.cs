@@ -44,7 +44,7 @@ public static class ThemeColorUtility
 
     public static RgbColor GetContrastingText(RgbColor background)
     {
-        var black = new RgbColor(16, 18, 24);
+        var black = new RgbColor(0, 0, 0);
         var white = new RgbColor(255, 255, 255);
         return ContrastRatio(background, black) >= ContrastRatio(background, white) ? black : white;
     }
@@ -57,7 +57,7 @@ public static class ThemeColorUtility
     public static RgbColor GetGradientCompanion(RgbColor accent)
     {
         var foreground = GetContrastingText(accent);
-        var target = foreground.R < 128 ? (byte)255 : (byte)0;
+        var target = foreground.R < 128 ? (byte)0 : (byte)255;
         const double blend = 0.16;
 
         return new RgbColor(
