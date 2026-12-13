@@ -764,6 +764,17 @@ public partial class MainWindow : Window
             element.RenderTransform = Transform.Identity;
         }
 
+        foreach (var button in FindVisualButtons(this))
+        {
+            if (button.RenderTransform is not ScaleTransform buttonScale)
+                continue;
+
+            buttonScale.BeginAnimation(ScaleTransform.ScaleXProperty, null);
+            buttonScale.BeginAnimation(ScaleTransform.ScaleYProperty, null);
+            buttonScale.ScaleX = 1;
+            buttonScale.ScaleY = 1;
+        }
+
         if (BrandMark.RenderTransform is ScaleTransform scale)
         {
             scale.ScaleX = 1;
@@ -778,6 +789,23 @@ public partial class MainWindow : Window
         Height = GetWindowTargetSize(_expanded).Height;
         if (IsLoaded)
             CenterWindowOnSelectedMonitor();
+    }
+
+    private static IEnumerable<Button> FindVisualButtons(DependencyObject parent)
+    {
+        if (parent is not Visual)
+            yield break;
+
+        var count = VisualTreeHelper.GetChildrenCount(parent);
+        for (var index = 0; index < count; index++)
+        {
+            var child = VisualTreeHelper.GetChild(parent, index);
+            if (child is Button button)
+                yield return button;
+
+            foreach (var nested in FindVisualButtons(child))
+                yield return nested;
+        }
     }
 
     private void UpdateMusicPulse()
