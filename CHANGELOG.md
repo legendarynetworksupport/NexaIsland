@@ -6,6 +6,8 @@
 - Adaptive compact and expanded sizing based on monitor work area and effective DPI.
 - Small / Medium / Large interface size settings, persisted with a schema-safe migration.
 - Core unit tests for display sizing and work-area clamping.
+- Six switchable semantic themes with live brush replacement, Windows accent fallback, validated custom accent color and surface opacity settings.
+- WCAG color-contrast/hex parsing helpers and tests; subtle accent gradients on progress and primary actions.
 
 ### Fixed
 - Deferred LocalAppData directory creation until persistence is used so storage access issues do not prevent WPF window construction.
