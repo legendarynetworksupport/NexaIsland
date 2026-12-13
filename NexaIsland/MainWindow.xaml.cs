@@ -7,6 +7,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Controls.Primitives;
 using System.Windows.Interop;
 using System.Windows.Threading;
 using Microsoft.Win32;
@@ -18,6 +19,7 @@ using NexaIsland.Core.Focus;
 using NexaIsland.Core.Tasks;
 using NexaIsland.Core.Security;
 using NexaIsland.Core.Shell;
+using NexaIsland.Core.Themes;
 using NexaIsland.Services;
 using WinForms = System.Windows.Forms;
 using DrawingIcon = System.Drawing.Icon;
@@ -74,8 +76,9 @@ public partial class MainWindow : Window
     private CancellationTokenSource? _lyricsCancellation;
     private string _requestedLyricsTrack = "";
     private HwndSource? _windowSource;
-    private static readonly SolidColorBrush LyricNormalBrush = CreateFrozenBrush(220, 229, 243);
-    private static readonly SolidColorBrush LyricCurrentBrush = CreateFrozenBrush(151, 180, 255);
+    private Brush LyricNormalBrush => (Brush)FindResource("SecondaryTextBrush");
+    private Brush LyricCurrentBrush => (Brush)FindResource("AccentBrush");
+    private bool _draggingFileOver;
     private IslandWindowSizes _windowSizes = IslandSizingPolicy.Calculate(1366, 728);
 
     public bool StartHidden { get; set; }
@@ -86,7 +89,11 @@ public partial class MainWindow : Window
         _expandTimer = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromMilliseconds(120) };
         _expandTimer.Tick += (_, _) => { _expandTimer.Stop(); SetExpanded(true); };
         _collapseTimer = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromMilliseconds(450) };
-        _collapseTimer.Tick += (_, _) => { _collapseTimer.Stop(); if (!IsMouseOver) SetExpanded(false); };
+        _collapseTimer.Tick += (_, _) =>
+        {
+            _collapseTimer.Stop();
+            if (!ShouldDeferCollapse()) SetExpanded(false);
+        };
         _mediaProgressTimer = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromSeconds(1) };
         _mediaProgressTimer.Tick += (_, _) => UpdateMediaProgress();
         _notificationTimer = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromSeconds(4) };
@@ -146,6 +153,13 @@ public partial class MainWindow : Window
             GlassStyleCombo.SelectedValue = IsValidGlassStyle(_state.GlassStyle) ? _state.GlassStyle : "Acrylic";
             _state.GlassStyle = GlassStyleCombo.SelectedValue?.ToString() ?? "Acrylic";
             UiSizeCombo.SelectedValue = _state.UiSize;
+            ThemeCombo.SelectedValue = _state.ThemeName;
+            AccentHexBox.Text = _state.AccentHex;
+            SurfaceOpacitySlider.Value = _state.SurfaceOpacityPercent;
+            OpacityValueLabel.Text = $"{_state.SurfaceOpacityPercent}%";
+            ReducedMotionCheck.IsChecked = _state.ReducedMotion;
+            PinOpenCheck.IsChecked = _state.PinOpen;
+            ThemeService.Apply(Application.Current, _state.ThemeName, _state.AccentHex, _state.SurfaceOpacityPercent);
             PopulateMonitorSelector();
             FocusMinutesInput.Text = _state.FocusMinutes.ToString();
             BreakMinutesInput.Text = _state.BreakMinutes.ToString();
@@ -329,6 +343,7 @@ public partial class MainWindow : Window
 
     private void SetExpanded(bool expanded)
     {
+        if (!expanded && _state.PinOpen) return;
         _collapseTimer.Stop();
         if (_expanded == expanded)
         {
@@ -355,6 +370,7 @@ public partial class MainWindow : Window
     private void Window_MouseLeave(object sender, WpfMouseEventArgs e)
     {
         _expandTimer.Stop();
+        if (_state.PinOpen || _draggingFileOver || HasOpenPopup()) return;
         _collapseTimer.Stop();
         _collapseTimer.Start();
     }
@@ -1048,13 +1064,6 @@ public partial class MainWindow : Window
     private static int ParseMinutes(string value, int fallback)
         => int.TryParse(value, out var n) ? Math.Clamp(n, 1, 180) : fallback;
 
-    private static SolidColorBrush CreateFrozenBrush(byte red, byte green, byte blue)
-    {
-        var brush = new SolidColorBrush(Color.FromRgb(red, green, blue));
-        brush.Freeze();
-        return brush;
-    }
-
     // Water tracking and local persistence rules live in NexaIsland.Core.
     private void AddWater_Click(object sender, RoutedEventArgs e)
     {
@@ -1363,13 +1372,51 @@ public partial class MainWindow : Window
 
     private void Window_DragOver(object sender, WpfDragEventArgs e)
     {
-        e.Effects = e.Data.GetDataPresent(DataFormats.FileDrop) ? DragDropEffects.Copy : DragDropEffects.None;
+        _draggingFileOver = e.Data.GetDataPresent(DataFormats.FileDrop);
+        e.Effects = _draggingFileOver ? DragDropEffects.Copy : DragDropEffects.None;
         e.Handled = true;
+    }
+
+    private void Window_DragLeave(object sender, WpfDragEventArgs e)
+    {
+        _draggingFileOver = false;
+        if (!_state.PinOpen && _expanded && !IsMouseOver)
+        {
+            _collapseTimer.Stop();
+            _collapseTimer.Start();
+        }
     }
 
     private void Window_Drop(object sender, WpfDragEventArgs e)
     {
+        _draggingFileOver = false;
         if (e.Data.GetData(DataFormats.FileDrop) is string[] files) AddShelfFiles(files);
+    }
+
+    private bool ShouldDeferCollapse()
+        => _state.PinOpen || IsMouseOver || _draggingFileOver || Mouse.Captured is not null || HasOpenPopup();
+
+    private bool HasOpenPopup()
+    {
+        foreach (var element in EnumerateVisualChildren(this))
+        {
+            if (element is ComboBox combo && combo.IsDropDownOpen) return true;
+            if (element is DatePicker datePicker && datePicker.IsDropDownOpen) return true;
+            if (element is Popup popup && popup.IsOpen) return true;
+        }
+        return false;
+    }
+
+    private static IEnumerable<DependencyObject> EnumerateVisualChildren(DependencyObject root)
+    {
+        var count = VisualTreeHelper.GetChildrenCount(root);
+        for (var index = 0; index < count; index++)
+        {
+            var child = VisualTreeHelper.GetChild(root, index);
+            yield return child;
+            foreach (var nested in EnumerateVisualChildren(child))
+                yield return nested;
+        }
     }
 
     private void AddShelfFiles(IEnumerable<string> files)
@@ -1662,6 +1709,98 @@ public partial class MainWindow : Window
         SaveState();
     }
 
+    private void Theme_Changed(object sender, SelectionChangedEventArgs e)
+    {
+        if (!IsLoaded || _loadingState) return;
+        var selected = ThemeCombo.SelectedValue?.ToString();
+        if (selected is not ("Midnight" or "Aurora" or "Sunset" or "Mono" or "Light" or "WindowsAccent"))
+            return;
+
+        _state.ThemeName = selected;
+        ApplyThemePreferences();
+        SaveState();
+    }
+
+    private void AccentPreset_Changed(object sender, SelectionChangedEventArgs e)
+    {
+        if (!IsLoaded || _loadingState) return;
+        if (!ThemeColorUtility.TryParseHex(AccentPresetCombo.SelectedValue?.ToString(), out var accent))
+            return;
+
+        _state.AccentHex = accent.ToHex();
+        AccentHexBox.Text = _state.AccentHex;
+        ApplyThemePreferences();
+        SaveState();
+    }
+
+    private void AccentHexApply_Click(object sender, RoutedEventArgs e)
+    {
+        if (!ThemeColorUtility.TryParseHex(AccentHexBox.Text, out var accent))
+        {
+            MessageBox.Show(
+                "Mã màu không hợp lệ. Hãy nhập theo dạng #RRGGBB, ví dụ #6D28D9.",
+                "Màu nhấn", MessageBoxButton.OK, MessageBoxImage.Information);
+            AccentHexBox.Focus();
+            return;
+        }
+
+        _state.AccentHex = accent.ToHex();
+        AccentHexBox.Text = _state.AccentHex;
+        ApplyThemePreferences();
+        SaveState();
+    }
+
+    private void SurfaceOpacity_Changed(object sender, RoutedPropertyChangedEventArgs<double> e)
+    {
+        if (!IsLoaded || _loadingState) return;
+        _state.SurfaceOpacityPercent = Math.Clamp((int)Math.Round(SurfaceOpacitySlider.Value), 60, 100);
+        OpacityValueLabel.Text = $"{_state.SurfaceOpacityPercent}%";
+        ApplyThemePreferences();
+    }
+
+    private void SurfaceOpacity_MouseUp(object sender, MouseButtonEventArgs e) => SaveState();
+    private void SurfaceOpacity_KeyUp(object sender, KeyEventArgs e) => SaveState();
+
+    private void ReducedMotion_Changed(object sender, RoutedEventArgs e)
+    {
+        if (!IsLoaded || _loadingState) return;
+        _state.ReducedMotion = ReducedMotionCheck.IsChecked == true;
+        SaveState();
+    }
+
+    private void PinOpen_Changed(object sender, RoutedEventArgs e)
+    {
+        if (!IsLoaded || _loadingState) return;
+        _state.PinOpen = PinOpenCheck.IsChecked == true;
+        if (_state.PinOpen)
+        {
+            _expandTimer.Stop();
+            _collapseTimer.Stop();
+            SetExpanded(true);
+        }
+        else if (_expanded && !IsMouseOver)
+        {
+            _collapseTimer.Stop();
+            _collapseTimer.Start();
+        }
+        SaveState();
+    }
+
+    private void ApplyThemePreferences()
+    {
+        try
+        {
+            ThemeService.Apply(Application.Current, _state.ThemeName, _state.AccentHex, _state.SurfaceOpacityPercent);
+            UpdateNavigationState();
+            ApplyGlassStyle();
+        }
+        catch (Exception ex)
+        {
+            CrashLogger.Write("Theme", ex, "Could not apply the selected theme; the default theme remains active.");
+            Notify("Không áp dụng được giao diện", "Nexa đã giữ bảng màu an toàn. Hãy kiểm tra nhật ký để biết thêm chi tiết.");
+        }
+    }
+
     private void GlassStyle_Changed(object sender, SelectionChangedEventArgs e)
     {
         if (!IsLoaded || _loadingState) return;
@@ -1689,7 +1828,9 @@ public partial class MainWindow : Window
             "Mica" => (byte)0xD6,
             _ => (byte)0xE8
         };
-        Shell.Background = new SolidColorBrush(Color.FromArgb(alpha, 8, 8, 10));
+        var baseBrush = (SolidColorBrush)FindResource("WindowBaseBrush");
+        Shell.Background = new SolidColorBrush(Color.FromArgb(
+            alpha, baseBrush.Color.R, baseBrush.Color.G, baseBrush.Color.B));
 
         GlassStatusText.Text = style switch
         {
