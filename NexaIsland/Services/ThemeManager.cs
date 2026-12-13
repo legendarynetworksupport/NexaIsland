@@ -64,7 +64,7 @@ internal static class ThemeManager
                 dictionary["AccentHoverBrush"] is SolidColorBrush hoverForGradient)
             {
                 var primaryGradient = new LinearGradientBrush(
-                    accentForGradient.Color, hoverForGradient.Color, new Point(0, 0), new Point(1, 0));
+                    accentForGradient.Color, hoverForGradient.Color, new System.Windows.Point(0, 0), new System.Windows.Point(1, 0));
                 primaryGradient.Freeze();
                 dictionary["AccentGradientBrush"] = primaryGradient;
                 dictionary["PrimaryActionBrush"] = primaryGradient;
@@ -72,9 +72,9 @@ internal static class ThemeManager
                 var accent = accentForGradient.Color;
                 var hover = hoverForGradient.Color;
                 var navigationGradient = new LinearGradientBrush(
-                    Color.FromArgb(0x36, accent.R, accent.G, accent.B),
-                    Color.FromArgb(0x20, hover.R, hover.G, hover.B),
-                    new Point(0, 0), new Point(1, 0));
+                    System.Windows.Media.Color.FromArgb(0x36, accent.R, accent.G, accent.B),
+                    System.Windows.Media.Color.FromArgb(0x20, hover.R, hover.G, hover.B),
+                    new System.Windows.Point(0, 0), new System.Windows.Point(1, 0));
                 navigationGradient.Freeze();
                 dictionary["NavigationSelectedBrush"] = navigationGradient;
             }
@@ -88,10 +88,10 @@ internal static class ThemeManager
 
                 var color = brush.Color;
                 var alpha = (byte)Math.Clamp(Math.Round(color.A * opacity / 100d), 0, 255);
-                dictionary[key] = new SolidColorBrush(Color.FromArgb(alpha, color.R, color.G, color.B));
+                dictionary[key] = new SolidColorBrush(System.Windows.Media.Color.FromArgb(alpha, color.R, color.G, color.B));
             }
 
-            var merged = Application.Current.Resources.MergedDictionaries;
+            var merged = System.Windows.Application.Current.Resources.MergedDictionaries;
             for (var index = merged.Count - 1; index >= 0; index--)
             {
                 var source = merged[index].Source?.OriginalString ?? string.Empty;
@@ -101,9 +101,9 @@ internal static class ThemeManager
             merged.Add(dictionary);
 
             if (dictionary["AccentBrush"] is SolidColorBrush accentBrush)
-                Application.Current.Resources[SystemColors.HighlightBrushKey] = accentBrush;
+                System.Windows.Application.Current.Resources[System.Windows.SystemColors.HighlightBrushKey] = accentBrush;
             if (dictionary["OnAccentBrush"] is SolidColorBrush onAccentBrush)
-                Application.Current.Resources[SystemColors.HighlightTextBrushKey] = onAccentBrush;
+                System.Windows.Application.Current.Resources[System.Windows.SystemColors.HighlightTextBrushKey] = onAccentBrush;
 
             return true;
         }
@@ -117,7 +117,7 @@ internal static class ThemeManager
 
     private static void SetBrush(ResourceDictionary dictionary, string key, RgbColor color)
     {
-        dictionary[key] = new SolidColorBrush(Color.FromRgb(color.Red, color.Green, color.Blue));
+        dictionary[key] = new SolidColorBrush(System.Windows.Media.Color.FromRgb(color.Red, color.Green, color.Blue));
     }
 
     private static bool TryReadWindowsAccent(out string accentHex, out bool useLightTheme)
