@@ -31,6 +31,7 @@ This file distinguishes source changes from runtime verification. The 0.11.0 dev
 - Parsed all 7 project/XAML/manifest/props XML files successfully.
 - Parsed the 3 GitHub YAML files successfully.
 - Checked all 67 event-handler references in MainWindow.xaml; no missing handler names were found.
+- Startup source audit documented the schema-1 fullscreen default migration and the post-ContentRendered visibility recovery path; see docs/DECISIONS.md.
 - Checked every project-reference path; all referenced project files exist.
 - Checked 84 StaticResource references in App.xaml/MainWindow.xaml; all referenced keys exist. All 19 dynamic theme brush keys used by the UI exist in each of the five shipped palette dictionaries (31 keys per dictionary).
 - Core test coverage has expanded since the 0.4.0 baseline; the 0.9.0 pull-request run is the verification source for the current count.

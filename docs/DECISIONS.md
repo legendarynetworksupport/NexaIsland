@@ -182,3 +182,11 @@ The supplied upgrade specification's Phases 1–9 are not complete. Highest prio
 - Native file/folder/confirmation dialogs use a modal-depth guard so hover collapse cannot hide the island behind a modal owner. The guard is released in finally and normal collapse resumes afterward.
 - SystemEvents.PowerModeChanged now stops transient clocks on suspend and recalculates placement, reminders, Focus deadline and media snapshot after resume. The selected monitor is resolved again against current display topology.
 - Verification boundary: source and CI validate compilation, Core tests, process smoke and packaging. Actual window resize smoothness, hit-testing during morph, dialog/modal behavior, PowerModeChanged delivery, visual reduced-motion behavior and GPU-specific performance still require the manual Windows checklist.
+
+
+## 2026-12-13 — Startup visibility audit and 0.11.0 release defaults
+
+- The original owner-reported startup failure was not reproduced on the author's physical machine, so a single machine-specific root cause cannot be asserted. Source review did find a concrete legacy-settings regression risk: schema-1 settings could carry the old implicit HideInFullscreen=true value. StateStore now migrates schema versions below 2 to HideInFullscreen=false, preserving visibility on first upgrade unless fullscreen hiding is explicitly enabled.
+- Normal interactive launch now re-shows and repositions the window after WPF ContentRendered via ShowFromActivation. The --startup path intentionally remains hidden and does not steal focus. Optional-service failures are logged/isolated and the tray is initialized before optional startup work.
+- Verification path: the Windows Actions workflow asserts a visible window appears within 15 seconds, remains visible through a second launch and activates the existing single instance. This is process/window-visibility smoke testing, not proof of rendered pixels, tray usability or behavior on the owner's specific device.
+- Version 0.11.0 is now the default for the WPF project, visible version label, AppVersion fallback, manual build script and Inno Setup fallback so locally built artifacts do not silently retain 0.10.2 metadata.

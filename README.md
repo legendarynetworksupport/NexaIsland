@@ -72,7 +72,7 @@ Set-ExecutionPolicy -Scope Process Bypass
 
 EXE: `NexaIsland/publish/NexaIsland.exe`.
 
-Hệ thống nhận diện: xem `NexaIsland/Assets/nexa-logo.svg`, `NexaIsland/Assets/nexa-mark.svg` và `docs/brand-guidelines.md`. Design tokens nằm trong `App.xaml` và `design-system/nexaisland/MASTER.md`.
+Hệ thống nhận diện: xem `NexaIsland/Assets/nexa-logo.svg`, `NexaIsland/Assets/nexa-mark.svg` và `docs/brand-guidelines.md`. Design tokens nằm trong `NexaIsland/Themes/Tokens.xaml` và các dictionary `NexaIsland/Themes/Theme.*.xaml`; `App.xaml` nạp các dictionary này.
 
 Chạy unit test Core:
 

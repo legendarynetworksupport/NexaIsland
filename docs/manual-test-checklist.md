@@ -31,6 +31,7 @@ Run this checklist on Windows 10 build 19041+ and Windows 11. Record OS build, d
 - [ ] Expand/collapse repeatedly and reverse direction mid-morph; verify correct compact/expanded bounds, corner radius and top-center anchor without a stuck or invisible hit-test area.
 - [ ] Switch between all eight pages; verify subtle page fade/translate and first-card stagger with no more than about 200 ms total choreography.
 - [ ] Switch navigation items quickly; verify the selected indicator follows the current item and never remains between rows.
+- [ ] Check ordinary hit targets are at least 36 px high and primary actions at least 40 px; verify labels are not clipped at 100–200% DPI.
 - [ ] Hover and press primary/ordinary buttons; verify scale feedback uses RenderTransform and does not move neighbouring controls or alter layout bounds.
 - [ ] Play media on the Music page; verify the mark pulse only runs during active playback on that visible page, then stops on pause, track stop, page change, collapse, hide and Reduced Motion.
 - [ ] Trigger timer/water/status notifications while expanded and collapsed; verify entry/exit motion only occurs on the visible expanded surface and collapsed status text updates instantly.

@@ -35,9 +35,10 @@ Other palettes live in sibling dictionaries: Aurora, Sunset, Mono, Light and Win
 ## Typography and scale
 
 - Segoe UI, Windows-native; no downloaded font.
-- Page title 18 px Semibold; body/control 12–13 px; metadata 12 px.
+- Page title 18 px Semibold; body/control 13 px; metadata at least 12 px.
 - Spacing unit 4 px; common steps 8 / 12 / 16 / 24 / 32.
 - Control radius 10 px; card radius 14 px; outer island radius 22 px.
+- Ordinary hit targets are at least 36 px high; primary actions are at least 40 px high.
 - Icon sizes 17 px in navigation; one outline family at 1.6 px stroke.
 
 ## WPF implementation contracts

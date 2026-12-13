@@ -13,6 +13,7 @@ All notable changes to this project are documented here.
 ### Compatibility and performance
 - Theme preferences continue to use settings schema 3 with safe defaults for older JSON. No runtime NuGet package or decorative DispatcherTimer was added.
 - Direct Window-bounds morphing was selected to keep the actual hit-test region aligned with the visible island; GPU/display-specific resize smoothness remains a manual Windows QA item.
+- Aligned the installer and manual build-script fallback versions to 0.11.0; raised shared control fonts, compact metadata floors and primary hit targets.
 
 ### Security
 - Added NuGet auditing across dependency scopes and fails restores/builds for advisories NU1901–NU1904.

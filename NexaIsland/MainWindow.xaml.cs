@@ -1467,7 +1467,7 @@ public partial class MainWindow : Window
                         _ => string.Empty
                     }),
                     Foreground = new SolidColorBrush(Color.FromRgb(145, 162, 190)),
-                    FontSize = 10,
+                    FontSize = 12,
                     VerticalAlignment = VerticalAlignment.Center,
                     Margin = new Thickness(8, 0, 0, 0)
                 };

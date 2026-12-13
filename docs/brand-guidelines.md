@@ -59,7 +59,7 @@ Custom accent accepts `#RRGGBB`; invalid input is rejected and reset restores th
 - Use a 4/8 px rhythm: 4, 8, 12, 16, 24 and 32.
 - Keep the Dynamic Island silhouette and its compact/expanded behavior.
 - Use 10 px control corners, 14 px cards and a 22 px outer shell.
-- Buttons have a minimum 34 px height, stable bounds and visible hover, pressed, disabled and keyboard-focus states.
+- Ordinary controls have a minimum 36 px hit target; primary actions are at least 40 px high. Hover/pressed effects keep stable layout bounds and keyboard focus remains visible.
 - Navigation uses one outline-vector family, 17 px icons and text labels. The selected destination changes both surface and foreground.
 - Inputs retain visible labels, clear focus borders and readable selection colors.
 - Keep long lists inside scrollable regions; do not clip labels to force density.
