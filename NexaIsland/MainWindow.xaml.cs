@@ -7,6 +7,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Media.Animation;
 using System.Windows.Controls.Primitives;
 using System.Windows.Interop;
 using System.Windows.Threading;
@@ -204,6 +205,7 @@ public partial class MainWindow : Window
             Notify("Một số tính năng chưa sẵn sàng", "Nexa vẫn hoạt động; hãy mở lại trang tương ứng sau khi kiểm tra thiết bị.");
         }
 
+        if (_state.PinOpen) SetExpanded(true);
         if (_state.HideInFullscreen && !StartHidden) _fullscreenTimer.Start();
         if (StartHidden)
         {
@@ -352,8 +354,36 @@ public partial class MainWindow : Window
         }
         _expanded = expanded;
         SetWindowPosition();
-        ExpandedArea.Visibility = expanded ? Visibility.Visible : Visibility.Collapsed;
-        if (expanded) SelectPage(_currentPage);
+        if (expanded)
+        {
+            ExpandedArea.Visibility = Visibility.Visible;
+            if (_state.ReducedMotion || !SystemParameters.ClientAreaAnimation)
+            {
+                ExpandedArea.BeginAnimation(UIElement.OpacityProperty, null);
+                ExpandedArea.Opacity = 1;
+            }
+            else
+            {
+                ExpandedArea.Opacity = 0;
+                var fadeIn = new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(150))
+                {
+                    EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseOut }
+                };
+                fadeIn.Completed += (_, _) =>
+                {
+                    ExpandedArea.BeginAnimation(UIElement.OpacityProperty, null);
+                    ExpandedArea.Opacity = 1;
+                };
+                ExpandedArea.BeginAnimation(UIElement.OpacityProperty, fadeIn, HandoffBehavior.SnapshotAndReplace);
+            }
+            SelectPage(_currentPage);
+        }
+        else
+        {
+            ExpandedArea.BeginAnimation(UIElement.OpacityProperty, null);
+            ExpandedArea.Opacity = 1;
+            ExpandedArea.Visibility = Visibility.Collapsed;
+        }
         UpdatePageTimers();
     }
 
@@ -1746,6 +1776,14 @@ public partial class MainWindow : Window
 
         _state.AccentHex = accent.ToHex();
         AccentHexBox.Text = _state.AccentHex;
+        ApplyThemePreferences();
+        SaveState();
+    }
+
+    private void AccentHexReset_Click(object sender, RoutedEventArgs e)
+    {
+        _state.AccentHex = string.Empty;
+        AccentHexBox.Clear();
         ApplyThemePreferences();
         SaveState();
     }

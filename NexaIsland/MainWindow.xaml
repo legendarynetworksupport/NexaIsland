@@ -450,6 +450,7 @@
                                     </ComboBox>
                                     <TextBox x:Name="AccentHexBox" Width="92" MaxLength="7" Text="" Margin="5,0" />
                                     <Button Content="Áp dụng" Click="AccentHexApply_Click" />
+                                    <Button Content="Mặc định" Click="AccentHexReset_Click" />
                                 </StackPanel>
                                 <TextBlock Text="Nhập mã HEX dạng #RRGGBB; để trống để dùng màu chủ đề." Style="{StaticResource MutedText}" TextWrapping="Wrap" Margin="2,4,2,0" />
                                 <TextBlock Text="Độ trong suốt bề mặt" Style="{StaticResource MutedText}" Margin="0,11,0,3" />
