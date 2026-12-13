@@ -182,7 +182,7 @@ These changes are source-level mitigations, not proof of the reported machine's 
 
 - Keep semantic resource key names stable and move color values into one ResourceDictionary per theme. XAML consumers use `DynamicResource`; runtime switching replaces only the active theme dictionary, leaving layout, geometry and control templates intact.
 - Keep shared corner-radius tokens separate from color dictionaries. No third-party theming package is needed.
-- Midnight is the default. Aurora, Sunset, Mono and Light are explicit palettes; Windows accent mode reads the app light/dark preference and DWM accent safely, and falls back to Midnight when the platform value is unavailable or high contrast is active.
+- Midnight is the default. Aurora, Sunset, Mono and Light are explicit palettes; Windows accent mode reads the app light/dark preference and DWM accent safely, and falls back to Midnight when the platform value is unavailable. Windows High Contrast overrides all Nexa palettes with system window/text/control/highlight colors and restores the saved palette when disabled.
 - User accent overrides accept only six-digit RGB `#RRGGBB`; the on-accent text color is selected using relative luminance. Surface opacity is a bounded percentage that scales alpha rather than changing layout.
 - Apply accent gradients only to progress, navigation selection and primary actions. Large glass surfaces remain flat to avoid unnecessary rendering cost.
 
