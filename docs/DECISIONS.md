@@ -198,3 +198,10 @@ The supplied upgrade specification's Phases 1–9 are not complete. Highest prio
 - The persisted JSON shape remains flat/top-level; no nested ThemePreferences node was added. Legacy files missing these fields receive Midnight, an empty accent and 88% opacity from property initializers before normalization.
 - Core tests cover legacy JSON defaults, top-level JSON serialization/deserialization, invalid theme/HEX fallback and 60–100% opacity clamping.
 - The Settings page keeps common controls visible and moves monitor selection plus WinGlass to a collapsed “Nâng cao” expander. File Shelf's file picker is the primary action; folder selection remains secondary. Existing control names and event handlers remain unchanged.
+
+
+## 2026-12-13 — Responsive sizing fallback
+
+- IslandSizingPolicy already calculates compact/expanded sizes from monitor work-area DIPs, returns one UiScale for Small/Medium/Large and clamps visible bounds to 90% of the work area. MainWindow converts the selected monitor's physical WinForms rectangle to WPF DIPs and applies the scale through the shell root LayoutTransform.
+- Fixed the monitor/DPI failure fallback so it also parses and applies the saved UiSize rather than silently resetting the root scale to Medium. The fallback uses WPF primary-screen DIPs and recenters the scaled window.
+- Core tests cover 1366×728 laptop, 1920×1040 Full HD, 3840×2100 4K, user scale and 90% constraints. Physical DPI transitions, monitor unplug/replug and actual page clipping remain manual Windows QA.

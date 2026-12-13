@@ -15,7 +15,15 @@ NexaIsland.Core.Tests
   └── tests NexaIsland.Core on Windows and Linux
 ```
 
-`NexaIsland.Core` contains the LRC parser and lyric-line model, UTC-based Focus session clock/state and bounded completed-session statistics, quick task-entry parser, recurring-task scheduler and Task/Water domain models/services. The WPF project retains view composition and Windows integrations; StateStore remains the JSON file boundary while Core owns Task/Water normalization and collection rules. The existing `MainWindow.xaml.cs` remains the primary composition/UI class; a full View/ViewModel/module split is not yet complete.
+`NexaIsland.Core` contains the LRC parser and lyric-line model, UTC-based Focus session clock/state and bounded completed-session statistics, quick task-entry parser, recurring-task scheduler, Task/Water domain models/services, responsive IslandSizingPolicy, and JSON-compatible ThemePreferences/color contrast logic. The WPF project retains view composition and Windows integrations; StateStore remains the JSON file boundary while Core owns Task/Water normalization, collection rules, responsive sizing calculations and theme preference normalization. The existing MainWindow.xaml.cs remains the primary composition/UI class; a full View/ViewModel/module split is not yet complete.
+
+## Responsive shell sizing
+
+IslandSizingPolicy calculates compact/expanded sizes in DIPs from the selected monitor work area. MainWindow.CalculateWindowTarget converts WinForms physical-pixel bounds to DIPs with the target monitor DPI, applies the Small/Medium/Large UiScale to the shell root, clamps the visible window inside the work area and re-resolves the selected monitor on display changes. The Core policy keeps rendered bounds within 90% of the work area; tests cover laptop, Full HD, 4K, user scales and constrained work areas. Actual mixed-DPI, unplug/replug and clipping behavior still require Windows desktop QA.
+
+## Theme and motion
+
+ThemePreferences keeps existing flat settings JSON field names (ThemeName, AccentHex, SurfaceOpacityPercent) and provides pure Core defaults/normalization. ThemeService swaps dynamic resource dictionaries at runtime. IslandMotionService owns short WPF morph/page/card/navigation/status/progress transitions; the main window stops content animation clocks on collapse and transient clocks on hide/suspend/shutdown. Neither theme changes nor decorative motion introduce a polling timer.
 
 ## Persistence
 

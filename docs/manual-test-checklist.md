@@ -39,7 +39,7 @@ Run this checklist on Windows 10 build 19041+ and Windows 11. Record OS build, d
 - [ ] Hide or collapse during every animation type, then restore from tray; verify no stale opacity, transform, clipped page or partial Window bounds remain.
 - [ ] Drag one or more files onto the compact pill; verify it expands while dragging, then adds the paths and selects File Shelf. Drag out without dropping; verify the island can collapse normally.
 - [ ] Verify the island stays within the target work area on a small laptop panel, 1366×768, 1920×1080, 4K and mixed-DPI arrangements; try Small/Medium/Large and inspect for clipped controls.
-- [ ] DPI 100%, 150% and 200%.
+- [ ] DPI 100%, 125%, 150% and 200%; at each scale test Small/Medium/Large on 1366×768, 1920×1080 and 3840×2160 work areas.
 - [ ] One monitor and two monitors with different DPI; select each target monitor in Settings, disconnect/reconnect a display, and verify fallback/reselection.
 - [ ] Fullscreen game/video hides island; desktop, Explorer and taskbar do not count as fullscreen.
 - [ ] Verify the island does not unexpectedly steal focus from the active application.

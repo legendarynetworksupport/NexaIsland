@@ -401,13 +401,22 @@ public partial class MainWindow : Window
             CrashLogger.Write("WindowPosition", ex, "Falling back to primary-monitor WPF metrics.");
             var width = Math.Max(1, SystemParameters.PrimaryScreenWidth);
             var height = Math.Max(1, SystemParameters.PrimaryScreenHeight);
-            _windowSizes = IslandSizingPolicy.Calculate(width, height);
-            Shell.LayoutTransform = Transform.Identity;
+            var uiSize = Enum.TryParse<IslandUiSize>(_state.UiSize, true, out var parsed) &&
+                         Enum.IsDefined(parsed)
+                ? parsed
+                : IslandUiSize.Medium;
+            _windowSizes = IslandSizingPolicy.Calculate(width, height, uiSize);
+            var scale = _windowSizes.UiScale;
+            Shell.LayoutTransform = scale == 1
+                ? Transform.Identity
+                : new ScaleTransform(scale, scale);
             var size = expanded ? _windowSizes.Expanded : _windowSizes.Compact;
+            var scaledWidth = size.Width * scale;
+            var scaledHeight = size.Height * scale;
             return new IslandWindowTarget(
-                size.Width,
-                size.Height,
-                Math.Max(0, (width - size.Width) / 2),
+                scaledWidth,
+                scaledHeight,
+                Math.Max(0, (width - scaledWidth) / 2),
                 0);
         }
     }
