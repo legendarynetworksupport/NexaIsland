@@ -127,6 +127,7 @@ public partial class MainWindow : Window
         SystemEvents.SessionEnding += SystemEvents_SessionEnding;
         SystemEvents.DisplaySettingsChanged += SystemEvents_DisplaySettingsChanged;
         SystemEvents.UserPreferenceChanged += SystemEvents_UserPreferenceChanged;
+        SystemEvents.PowerModeChanged += SystemEvents_PowerModeChanged;
         SystemParameters.StaticPropertyChanged += SystemParameters_StaticPropertyChanged;
     }
 
@@ -1017,6 +1018,7 @@ public partial class MainWindow : Window
         SystemEvents.SessionEnding -= SystemEvents_SessionEnding;
         SystemEvents.DisplaySettingsChanged -= SystemEvents_DisplaySettingsChanged;
         SystemEvents.UserPreferenceChanged -= SystemEvents_UserPreferenceChanged;
+        SystemEvents.PowerModeChanged -= SystemEvents_PowerModeChanged;
         SystemParameters.StaticPropertyChanged -= SystemParameters_StaticPropertyChanged;
         _windowSource?.RemoveHook(WindowMessageHook);
         _windowSource = null;
@@ -1047,6 +1049,26 @@ public partial class MainWindow : Window
         {
             RunStartupStep("WindowsTheme", ApplyThemeFromState);
             UpdateNavigationState();
+        }), DispatcherPriority.Background);
+    }
+
+    private void SystemEvents_PowerModeChanged(object? sender, PowerModeChangedEventArgs e)
+    {
+        if (e.Mode != PowerModes.Resume || Dispatcher.HasShutdownStarted)
+            return;
+
+        Dispatcher.BeginInvoke(new Action(() =>
+        {
+            RunStartupStep("ResumePosition", SetWindowPosition);
+            RunStartupStep("ResumeSystem", UpdateSystemInfo);
+            RunStartupStep("ResumeReminders", UpdateReminderTimer);
+            RunStartupStep("ResumeFocus", RestoreFocusSession);
+            RunStartupStep("ResumeMedia", () => _ = _media.RefreshAsync());
+
+            if (_state.HideInFullscreen && !_hiddenByUser)
+                _fullscreenTimer.Start();
+
+            UpdatePageTimers();
         }), DispatcherPriority.Background);
     }
 
