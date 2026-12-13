@@ -52,19 +52,19 @@ internal static class ThemeService
 
     private static void ApplyAccent(ResourceDictionary theme, RgbColor accent)
     {
-        var color = Color.FromRgb(accent.R, accent.G, accent.B);
-        var hover = Color.FromRgb(
+        var color = System.Windows.Media.Color.FromRgb(accent.R, accent.G, accent.B);
+        var hover = System.Windows.Media.Color.FromRgb(
             (byte)Math.Min(255, accent.R + 24),
             (byte)Math.Min(255, accent.G + 24),
             (byte)Math.Min(255, accent.B + 24));
         var text = ThemeColorUtility.GetContrastingText(accent);
-        var textColor = Color.FromRgb(text.R, text.G, text.B);
+        var textColor = System.Windows.Media.Color.FromRgb(text.R, text.G, text.B);
         theme["AccentBrush"] = new SolidColorBrush(color);
         theme["AccentHoverBrush"] = new SolidColorBrush(hover);
         theme["OnAccentBrush"] = new SolidColorBrush(textColor);
         theme["FocusBrush"] = new SolidColorBrush(color);
-        theme[SystemColors.HighlightBrushKey] = new SolidColorBrush(color);
-        theme[SystemColors.HighlightTextBrushKey] = new SolidColorBrush(textColor);
+        theme[System.Windows.SystemColors.HighlightBrushKey] = new SolidColorBrush(color);
+        theme[System.Windows.SystemColors.HighlightTextBrushKey] = new SolidColorBrush(textColor);
     }
 
     private static bool ReadWindowsLightMode()

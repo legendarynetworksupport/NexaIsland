@@ -76,8 +76,8 @@ public partial class MainWindow : Window
     private CancellationTokenSource? _lyricsCancellation;
     private string _requestedLyricsTrack = "";
     private HwndSource? _windowSource;
-    private System.Windows.Media.Brush LyricNormalBrush => (Brush)FindResource("SecondaryTextBrush");
-    private System.Windows.Media.Brush LyricCurrentBrush => (Brush)FindResource("AccentBrush");
+    private System.Windows.Media.Brush LyricNormalBrush => (System.Windows.Media.Brush)FindResource("SecondaryTextBrush");
+    private System.Windows.Media.Brush LyricCurrentBrush => (System.Windows.Media.Brush)FindResource("AccentBrush");
     private bool _draggingFileOver;
     private IslandWindowSizes _windowSizes = IslandSizingPolicy.Calculate(1366, 728);
 
@@ -159,7 +159,7 @@ public partial class MainWindow : Window
             OpacityValueLabel.Text = $"{_state.SurfaceOpacityPercent}%";
             ReducedMotionCheck.IsChecked = _state.ReducedMotion;
             PinOpenCheck.IsChecked = _state.PinOpen;
-            ThemeService.Apply(Application.Current, _state.ThemeName, _state.AccentHex, _state.SurfaceOpacityPercent);
+            ThemeService.Apply(System.Windows.Application.Current, _state.ThemeName, _state.AccentHex, _state.SurfaceOpacityPercent);
             PopulateMonitorSelector();
             FocusMinutesInput.Text = _state.FocusMinutes.ToString();
             BreakMinutesInput.Text = _state.BreakMinutes.ToString();
@@ -1398,9 +1398,9 @@ public partial class MainWindow : Window
 
     private bool HasOpenPopup()
     {
-        foreach (var element in EnumerateVisualChildren(this))
+        foreach (var element in EnumerateVisualChildren(Shell))
         {
-            if (element is ComboBox combo && combo.IsDropDownOpen) return true;
+            if (element is System.Windows.Controls.ComboBox combo && combo.IsDropDownOpen) return true;
             if (element is DatePicker datePicker && datePicker.IsDropDownOpen) return true;
             if (element is Popup popup && popup.IsOpen) return true;
         }
@@ -1790,7 +1790,7 @@ public partial class MainWindow : Window
     {
         try
         {
-            ThemeService.Apply(Application.Current, _state.ThemeName, _state.AccentHex, _state.SurfaceOpacityPercent);
+            ThemeService.Apply(System.Windows.Application.Current, _state.ThemeName, _state.AccentHex, _state.SurfaceOpacityPercent);
             UpdateNavigationState();
             ApplyGlassStyle();
         }
