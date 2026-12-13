@@ -6,7 +6,7 @@ This file distinguishes source changes from runtime verification. The 0.10.2 inc
 |---|---|---|
 | B01 | Implemented in source; Windows QA pending | Named mutex + activation event; verify two launches and tray count on Windows. |
 | B02 | Partially implemented | Per-monitor foreground detection, correct QUNS values and tested Core policy; Windows fullscreen/game QA remains. |
-| B03 | Improved; desktop QA pending | Per-Monitor V2, DPI/display response, selectable and persisted target monitor, and DPI lookup for monitor bounds; mixed-DPI placement still needs hands-on validation. |
+| B03 | Improved; desktop QA pending | Per-Monitor V2, DPI/display response, selectable and persisted target monitor, Core sizing policy, 90% work-area clamp, and physical-pixel placement on the selected monitor; mixed-DPI and unplugged-display behavior still need hands-on validation. |
 | B04 | Partially implemented | Session-ending save path and cleanup; real sign-out/shutdown QA remains. |
 | B05 | Partially implemented | Rotating logs and dispatcher/AppDomain/task exception handlers; review all failure paths on Windows. |
 | B06 | Improved; manual Windows QA pending | Position extrapolation, active-page progress, mouse seek and Music-page Space/Media Play-Pause, Media Previous/Next and Ctrl+Left/Right five-second seek shortcuts are implemented in source. Verify player support and keyboard-focus behavior on Windows. |
@@ -71,3 +71,12 @@ Continue with the original prompt's phases: finish extracting StateStore DTO val
 - The application bounds local settings and third-party lyrics response size/depth, limits lyrics candidates, and asks before opening a broader set of executable/script/shortcut extensions.
 - SHA-256 verification instructions and GitHub artifact-attestation verification are documented for tagged GitHub Releases.
 - Authenticode signing is optional and only becomes active when a trusted code-signing certificate is supplied through protected GitHub Actions secrets. There is no private key in source control. Until then, files remain unsigned.
+
+
+## 0.11.0 — Startup and sizing improvements
+
+- Startup now uses a safe-mode boundary and initializes the tray before optional integrations. The tray exposes Show, Hide, Settings, log-folder and Quit actions with an embedded-icon fallback.
+- The UI-size choice (Small/Medium/Large) is persisted using schema 3. Missing or invalid values migrate to Medium without changing existing user data.
+- Compact and expanded dimensions are calculated in Core from the selected monitor's work area in DIPs, bounded to 90% of the available area. One root LayoutTransform scales the whole surface consistently.
+- Native positioning uses physical virtual-desktop coordinates. The previous calculation divided the monitor's global screen origin by the monitor DPI, which was incorrect for non-primary monitors.
+- Automated Core sizing tests were added. Actual 100–200% DPI and mixed-monitor behavior remains pending on Windows.
