@@ -1083,12 +1083,14 @@ public partial class MainWindow : Window
 
     private void SystemEvents_UserPreferenceChanged(object? sender, UserPreferenceChangedEventArgs e)
     {
-        if (_state.ThemeName != "WindowsAccent" || Dispatcher.HasShutdownStarted)
+        if (Dispatcher.HasShutdownStarted)
             return;
 
+        // Includes Accessibility/Color changes: High Contrast must override every palette,
+        // and the user's saved palette must be restored when High Contrast is turned off.
         Dispatcher.BeginInvoke(new Action(() =>
         {
-            RunStartupStep("WindowsTheme", ApplyThemeFromState);
+            RunStartupStep("WindowsAppearance", ApplyThemeFromState);
             UpdateNavigationState();
         }), DispatcherPriority.Background);
     }
@@ -1115,11 +1117,18 @@ public partial class MainWindow : Window
 
     private void SystemParameters_StaticPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName != nameof(SystemParameters.ClientAreaAnimation) || Dispatcher.HasShutdownStarted)
+        if (e.PropertyName is not (nameof(SystemParameters.ClientAreaAnimation) or nameof(SystemParameters.HighContrast)) ||
+            Dispatcher.HasShutdownStarted)
             return;
 
         Dispatcher.BeginInvoke(new Action(() =>
         {
+            if (e.PropertyName == nameof(SystemParameters.HighContrast))
+            {
+                RunStartupStep("HighContrastTheme", ApplyThemeFromState);
+                UpdateNavigationState();
+            }
+
             if (!SystemParameters.ClientAreaAnimation)
                 StopTransientAnimations();
             else
