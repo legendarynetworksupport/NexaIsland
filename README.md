@@ -39,9 +39,9 @@ gh attestation verify .\NexaIsland.exe -R legendarynetworksupport/NexaIsland
 
 ## Tính năng hiện tại
 
-- Pill nổi trên desktop, mở rộng/thu gọn bằng hover-intent, giữ trang vừa mở gần nhất.
-- Nhận diện Nexa Island mới: logo hòn đảo nổi đơn sắc, Windows ICO đa kích thước, biểu tượng vector và giao diện kính khói đen/trắng trong suốt.
-- Giao diện WPF dùng token đen kính/trắng, typography Segoe UI, phân cấp navigation rõ và trạng thái chọn; nút có hover/pressed/disabled và viền focus bàn phím rõ ràng.
+- Pill nổi trên desktop, morph mở/thu gọn, chuyển trang và micro-interaction; hỗ trợ ghim mở, hover-intent và giảm chuyển động.
+- Nhận diện Nexa Island: logo hòn đảo nổi, Windows ICO đa kích thước, biểu tượng vector và bề mặt kính thích ứng theo theme.
+- Giao diện WPF có sáu theme Midnight, Aurora, Sunset, Mono, Light và Windows accent; màu nhấn HEX tùy chỉnh, độ trong suốt 60–100%, gradient tiết chế, typography Segoe UI và trạng thái focus rõ ràng.
 - Chống chạy nhiều instance; lần chạy tiếp theo kích hoạt cửa sổ đang mở.
 - Phát hiện fullscreen theo Windows notification-state và fallback kích thước cửa sổ; logic quyết định có unit test.
 - Tùy chọn chạy cùng Windows bằng tham số `--startup`, ẩn trước khi khởi tạo media và không chủ động chiếm focus khi khởi động.
@@ -51,8 +51,8 @@ gh attestation verify .\NexaIsland.exe -R legendarynetworksupport/NexaIsland
 - Water có hoàn tác lần ghi gần nhất và tổng hợp 7 ngày.
 - Tasks có lọc trạng thái, sửa công việc và nhập nhanh `#today`, `#tomorrow`, `#yyyy-MM-dd`, `@HH:mm`.
 - File Shelf ghim file/thư mục; kiểm tra và mở đường dẫn chạy ngoài UI thread để tránh treo khi UNC chậm.
-- Settings có chọn màn hình hiển thị, kích thước giao diện Nhỏ/Vừa/Lớn; cửa sổ tự tính kích thước theo vùng làm việc và DPI màn hình đích.
-- Safe-start giữ giao diện compact và khay hệ thống hoạt động khi tích hợp media hoặc một số tính năng tùy chọn gặp lỗi; tray có lệnh Mở/Ẩn/Cài đặt/Mở nhật ký/Thoát.
+- Settings có chọn màn hình, kích thước Nhỏ/Vừa/Lớn, theme, màu nhấn và độ trong suốt; cửa sổ tự tính kích thước theo work area và DPI màn hình đích.
+- Safe-start giữ giao diện compact và tray hoạt động khi tích hợp tùy chọn gặp lỗi; tray có Mở/Ẩn/Cài đặt/Mở nhật ký/Thoát. Windows High Contrast luôn ưu tiên màu hệ thống và khôi phục theme đã lưu khi tắt.
 - Trang Hệ thống điều khiển âm lượng thiết bị đầu ra mặc định qua Core Audio: thanh trượt, tăng/giảm 5% và bật/tắt tiếng.
 - Media refresh burst được gộp; position-only event không buộc WPF layout lại; lyric cache được giới hạn 64 mục.
 - Cấu hình cục bộ; ghi JSON nguyên tử, giữ `.bak`, thử khôi phục khi file chính hỏng.
@@ -71,7 +71,7 @@ Set-ExecutionPolicy -Scope Process Bypass
 
 EXE: `NexaIsland/publish/NexaIsland.exe`.
 
-Hệ thống nhận diện: xem `NexaIsland/Assets/nexa-logo.svg`, `NexaIsland/Assets/nexa-mark.svg` và `docs/brand-guidelines.md`. Design tokens nằm trong `App.xaml` và `design-system/nexaisland/MASTER.md`.
+Hệ thống nhận diện: xem `NexaIsland/Assets/nexa-logo.svg`, `NexaIsland/Assets/nexa-mark.svg` và `docs/brand-guidelines.md`. Design tokens nằm trong `NexaIsland/Themes/Tokens.xaml`, `NexaIsland/Themes/Theme.*.xaml`, `App.xaml` và `design-system/nexaisland/MASTER.md`.
 
 Chạy unit test Core:
 
