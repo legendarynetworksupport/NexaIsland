@@ -17,7 +17,7 @@ Run this checklist on Windows 10 build 19041+ and Windows 11. Record OS build, d
 - [ ] Launch with `--startup`; verify it starts hidden and does not steal focus.
 - [ ] Use tray menu to show the existing instance.
 - [ ] Close with the title-bar hide button; verify the process remains in the tray and the fullscreen detection timer stops until the window is restored.
-- [ ] Open the File picker, Folder picker, executable confirmation and invalid-HEX message box while the island is expanded; verify it never collapses behind the modal dialog and normal hover collapse resumes after each dialog closes.
+- [ ] Open the File picker, Folder picker, executable confirmation, invalid-HEX message box and tray log-folder error dialog while the island is expanded; verify it never collapses behind the modal dialog and normal hover collapse resumes after each dialog closes.
 - [ ] While media and a Focus session are active, suspend and resume Windows; verify Focus catches up from its UTC deadline, media metadata refreshes, monitor position recalculates and no animation remains stuck.
 - [ ] Choose Exit from tray; verify the process exits and tray icon disappears.
 - [ ] Sign out/shut down with the app running; verify the OS session is not blocked and settings persist.

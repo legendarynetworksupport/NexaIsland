@@ -661,7 +661,7 @@ public partial class MainWindow : Window
         SelectPage("Settings");
     }
 
-    private static void OpenLogFolderFromTray()
+    private void OpenLogFolderFromTray()
     {
         try
         {
@@ -673,9 +673,10 @@ public partial class MainWindow : Window
         catch (Exception ex)
         {
             CrashLogger.Write("Tray", ex, "Could not open the log folder.");
-            MessageBox.Show(
+            ShowModalDialog(() => MessageBox.Show(
+                this,
                 $"Không mở được thư mục log. Nhật ký gần nhất: {CrashLogger.CurrentLogPath}",
-                "Nexa Island", MessageBoxButton.OK, MessageBoxImage.Warning);
+                "Nexa Island", MessageBoxButton.OK, MessageBoxImage.Warning));
         }
     }
 
