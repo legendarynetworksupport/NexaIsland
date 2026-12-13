@@ -11,7 +11,7 @@ namespace NexaIsland.Services;
 
 public sealed class StateStore
 {
-    private const int CurrentSchemaVersion = 4;
+    private const int CurrentSchemaVersion = 5;
     private const int MaximumSettingsFileBytes = 2 * 1024 * 1024;
     private const int MaximumWaterEntries = 10_000;
     private readonly string _directory = Path.Combine(
