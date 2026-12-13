@@ -174,3 +174,18 @@ The supplied upgrade specification's Phases 1–9 are not complete. Highest prio
 ### Verification boundary
 
 These changes are source-level mitigations, not proof of the reported machine's original failure. CI must validate compilation and startup smoke tests. Confirm on Windows 10/11 that the tray stays present, the safe-start warning is readable, the Settings/log actions open, and the island remains visible after simulated media/audio/storage failures.
+
+
+## 2026-12-13 — Runtime theme dictionaries and adaptive appearance (0.11.0 work)
+
+### Decision
+
+- Keep semantic resource key names stable and move color values into one ResourceDictionary per theme. XAML consumers use `DynamicResource`; runtime switching replaces only the active theme dictionary, leaving layout, geometry and control templates intact.
+- Keep shared corner-radius tokens separate from color dictionaries. No third-party theming package is needed.
+- Midnight is the default. Aurora, Sunset, Mono and Light are explicit palettes; Windows accent mode reads the app light/dark preference and DWM accent safely, and falls back to Midnight when the platform value is unavailable or high contrast is active.
+- User accent overrides accept only six-digit RGB `#RRGGBB`; the on-accent text color is selected using relative luminance. Surface opacity is a bounded percentage that scales alpha rather than changing layout.
+- Apply accent gradients only to progress, navigation selection and primary actions. Large glass surfaces remain flat to avoid unnecessary rendering cost.
+
+### Verification boundary
+
+Core tests cover parsing, contrast ratios and known theme names. Resource lookup, live brush invalidation, Windows registry color byte order, screen-reader appearance and all hover/pressed/disabled theme combinations need Windows UI QA.
