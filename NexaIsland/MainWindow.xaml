@@ -12,12 +12,12 @@
         PreviewKeyDown="Window_PreviewKeyDown">
     <Window.Resources>
         <Style TargetType="TextBlock" x:Key="MutedText">
-            <Setter Property="Foreground" Value="{StaticResource MutedTextBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource MutedTextBrush}" />
             <Setter Property="FontSize" Value="12" />
             <Setter Property="FontFamily" Value="Segoe UI" />
         </Style>
         <Style TargetType="TextBlock" x:Key="SectionTitle">
-            <Setter Property="Foreground" Value="{StaticResource PrimaryTextBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}" />
             <Setter Property="FontSize" Value="18" />
             <Setter Property="FontWeight" Value="SemiBold" />
             <Setter Property="FontFamily" Value="Segoe UI" />
@@ -37,12 +37,12 @@
         <Style TargetType="ListBox">
             <Setter Property="Background" Value="Transparent" />
             <Setter Property="BorderThickness" Value="0" />
-            <Setter Property="Foreground" Value="{StaticResource PrimaryTextBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}" />
             <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled" />
         </Style>
     </Window.Resources>
 
-    <Border x:Name="Shell" Background="{StaticResource PanelBrush}" BorderBrush="{StaticResource SurfaceBorderBrush}" BorderThickness="1"
+    <Border x:Name="Shell" Background="{DynamicResource PanelBrush}" BorderBrush="{DynamicResource SurfaceBorderBrush}" BorderThickness="1"
             CornerRadius="24" Padding="14" SnapsToDevicePixels="True">
         <Grid>
             <Grid.RowDefinitions>
@@ -61,7 +61,7 @@
                        Stretch="Uniform" VerticalAlignment="Center"
                        AutomationProperties.Name="Nexa Island logo" />
                 <StackPanel Grid.Column="1" Margin="10,0,8,0" VerticalAlignment="Center">
-                    <TextBlock Text="NEXA ISLAND" Foreground="{StaticResource PrimaryTextBrush}" FontSize="12" FontWeight="Bold" />
+                    <TextBlock Text="NEXA ISLAND" Foreground="{DynamicResource PrimaryTextBrush}" FontSize="12" FontWeight="Bold" />
                     <TextBlock x:Name="CompactStatus" Text="Sẵn sàng · gọn nhẹ" Style="{StaticResource MutedText}" />
                 </StackPanel>
                 <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
@@ -69,13 +69,13 @@
                             ToolTip="Mở hoặc thu gọn bảng điều khiển"
                             AutomationProperties.Name="Mở hoặc thu gọn bảng điều khiển">
                         <Path Data="M 4,9 L 4,4 L 9,4 M 15,4 L 20,4 L 20,9 M 20,15 L 20,20 L 15,20 M 9,20 L 4,20 L 4,15"
-                              Stroke="{StaticResource MutedTextBrush}" StrokeThickness="1.7"
+                              Stroke="{DynamicResource MutedTextBrush}" StrokeThickness="1.7"
                               StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
                     </Button>
                     <Button Width="34" Height="32" Padding="0" Click="Hide_Click"
                             ToolTip="Ẩn xuống khay hệ thống" AutomationProperties.Name="Ẩn xuống khay hệ thống">
                         <Path Data="M 7,7 L 17,17 M 17,7 L 7,17"
-                              Stroke="{StaticResource MutedTextBrush}" StrokeThickness="1.8"
+                              Stroke="{DynamicResource MutedTextBrush}" StrokeThickness="1.8"
                               StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
                     </Button>
                 </StackPanel>
@@ -87,8 +87,8 @@
                     <ColumnDefinition Width="142" />
                     <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
-                <Border Grid.Column="0" Background="{StaticResource SurfaceSubtleBrush}"
-                        BorderBrush="{StaticResource SurfaceBorderBrush}" BorderThickness="1"
+                <Border Grid.Column="0" Background="{DynamicResource SurfaceSubtleBrush}"
+                        BorderBrush="{DynamicResource SurfaceBorderBrush}" BorderThickness="1"
                         CornerRadius="15" Padding="8" Margin="0,0,12,0">
                     <StackPanel>
                         <StackPanel x:Name="NavItems">
@@ -168,17 +168,17 @@
                         <TextBlock x:Name="VersionLabel" Text="NEXA  ·  0.10.1" Style="{StaticResource MutedText}" Margin="8,14,0,0" />
                     </StackPanel>
                 </Border>
-                <Border Grid.Column="1" Background="{StaticResource SurfaceInsetBrush}"
-                        BorderBrush="{StaticResource SurfaceBorderBrush}" BorderThickness="1"
+                <Border Grid.Column="1" Background="{DynamicResource SurfaceInsetBrush}"
+                        BorderBrush="{DynamicResource SurfaceBorderBrush}" BorderThickness="1"
                         CornerRadius="15" Padding="16">
                     <Grid>
                         <!-- Music -->
                         <Grid x:Name="PageMusic">
                             <StackPanel>
                                 <TextBlock Text="Đang phát" Style="{StaticResource SectionTitle}" />
-                                <Border Background="{StaticResource CardBrush}" CornerRadius="14" Padding="14">
+                                <Border Background="{DynamicResource CardBrush}" CornerRadius="14" Padding="14">
                                     <StackPanel>
-                                        <TextBlock x:Name="TrackTitle" Text="Chưa có nội dung đang phát" Foreground="{StaticResource PrimaryTextBrush}" FontSize="17" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                                        <TextBlock x:Name="TrackTitle" Text="Chưa có nội dung đang phát" Foreground="{DynamicResource PrimaryTextBrush}" FontSize="17" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
                                         <TextBlock x:Name="TrackArtist" Text="Mở Spotify, trình duyệt hoặc trình phát nhạc" Style="{StaticResource MutedText}" Margin="0,5,0,10" />
                                         <TextBlock x:Name="PlaybackSource" Text="Windows Media Session" Style="{StaticResource MutedText}" />
                                         <Slider x:Name="SeekSlider" Minimum="0" Maximum="100" Value="0" Margin="0,8,0,2"
@@ -216,11 +216,11 @@
                             <ScrollViewer VerticalScrollBarVisibility="Auto">
                                 <StackPanel>
                                     <TextBlock Text="Tập trung" Style="{StaticResource SectionTitle}" />
-                                    <Border Background="{StaticResource CardBrush}" CornerRadius="14" Padding="16">
+                                    <Border Background="{DynamicResource CardBrush}" CornerRadius="14" Padding="16">
                                         <StackPanel HorizontalAlignment="Center">
                                             <TextBlock x:Name="FocusStatus" Text="Phiên làm việc" Style="{StaticResource MutedText}" />
                                             <TextBlock x:Name="FocusCompletedCount" Text="Đã hoàn thành: 0 phiên" Style="{StaticResource MutedText}" />
-                                            <TextBlock x:Name="FocusCountdown" Text="25:00" Foreground="{StaticResource PrimaryTextBrush}" FontSize="42" FontWeight="Light" Margin="0,8,0,12" />
+                                            <TextBlock x:Name="FocusCountdown" Text="25:00" Foreground="{DynamicResource PrimaryTextBrush}" FontSize="42" FontWeight="Light" Margin="0,8,0,12" />
                                             <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
                                                 <Button x:Name="FocusStartButton" Content="Bắt đầu" Width="82" Click="FocusStart_Click" />
                                                 <Button Content="Tạm dừng" Width="82" Click="FocusPause_Click" />
@@ -235,9 +235,9 @@
                                         <TextBox x:Name="BreakMinutesInput" Width="60" Text="5" />
                                         <TextBlock Text="phút nghỉ" Style="{StaticResource MutedText}" VerticalAlignment="Center" Margin="8,0" />
                                     </StackPanel>
-                                    <Border Background="{StaticResource SurfaceSubtleBrush}" CornerRadius="12" Padding="12" Margin="0,14,0,0">
+                                    <Border Background="{DynamicResource SurfaceSubtleBrush}" CornerRadius="12" Padding="12" Margin="0,14,0,0">
                                         <StackPanel>
-                                            <TextBlock Text="Thống kê Focus" Foreground="{StaticResource PrimaryTextBrush}" FontWeight="SemiBold" />
+                                            <TextBlock Text="Thống kê Focus" Foreground="{DynamicResource PrimaryTextBrush}" FontWeight="SemiBold" />
                                             <TextBlock x:Name="FocusTodaySummary" Text="Hôm nay: 0 phiên · 0 phút" Style="{StaticResource MutedText}" Margin="0,5,0,0" />
                                             <TextBlock x:Name="FocusWeekSummary" Text="7 ngày: 0 phiên · 0 phút" Style="{StaticResource MutedText}" Margin="0,2,0,8" />
                                             <ItemsControl x:Name="FocusHistoryList">
@@ -269,9 +269,9 @@
                             <ScrollViewer VerticalScrollBarVisibility="Auto">
                                 <StackPanel>
                                     <TextBlock Text="Theo dõi nước uống" Style="{StaticResource SectionTitle}" />
-                                    <Border Background="{StaticResource CardBrush}" CornerRadius="14" Padding="14">
+                                    <Border Background="{DynamicResource CardBrush}" CornerRadius="14" Padding="14">
                                         <StackPanel>
-                                            <TextBlock x:Name="WaterAmount" Text="0 ml" FontSize="28" Foreground="{StaticResource PrimaryTextBrush}" FontWeight="SemiBold" />
+                                            <TextBlock x:Name="WaterAmount" Text="0 ml" FontSize="28" Foreground="{DynamicResource PrimaryTextBrush}" FontWeight="SemiBold" />
                                             <TextBlock x:Name="WaterProgressText" Text="Mục tiêu hôm nay: 2.000 ml" Style="{StaticResource MutedText}" Margin="0,4,0,8" />
                                             <ProgressBar x:Name="WaterProgress" Minimum="0" Maximum="100" Height="7" />
                                             <WrapPanel HorizontalAlignment="Center" Margin="0,12,0,0">
@@ -282,7 +282,7 @@
                                             </WrapPanel>
                                             <Button x:Name="UndoWaterButton" Content="Hoàn tác lần ghi gần nhất" HorizontalAlignment="Left" Click="UndoLastWater_Click" IsEnabled="False" Margin="3,7,3,0" />
                                             <TextBlock Text="7 ngày gần đây" Style="{StaticResource MutedText}" Margin="3,10,3,3" />
-                                            <TextBlock x:Name="WaterHistoryText" Text="Chưa có dữ liệu" Foreground="{StaticResource SecondaryTextBrush}" FontSize="11" TextWrapping="Wrap" Margin="3,0,3,0" />
+                                            <TextBlock x:Name="WaterHistoryText" Text="Chưa có dữ liệu" Foreground="{DynamicResource SecondaryTextBrush}" FontSize="11" TextWrapping="Wrap" Margin="3,0,3,0" />
                                         </StackPanel>
                                     </Border>
                                     <TextBlock Text="Mục tiêu hằng ngày (ml)" Style="{StaticResource MutedText}" Margin="0,13,0,5" />
@@ -375,17 +375,17 @@
                         <Grid x:Name="PageSystem" Visibility="Collapsed">
                             <StackPanel>
                                 <TextBlock Text="Trạng thái hệ thống" Style="{StaticResource SectionTitle}" />
-                                <Border Background="{StaticResource CardBrush}" CornerRadius="14" Padding="14">
+                                <Border Background="{DynamicResource CardBrush}" CornerRadius="14" Padding="14">
                                     <StackPanel>
-                                        <DockPanel Margin="0,4"><TextBlock Text="Pin" Style="{StaticResource MutedText}"/><TextBlock x:Name="BatteryValue" Text="Đang kiểm tra..." Foreground="{StaticResource PrimaryTextBrush}" DockPanel.Dock="Right"/></DockPanel>
-                                        <DockPanel Margin="0,4"><TextBlock Text="Mạng" Style="{StaticResource MutedText}"/><TextBlock x:Name="NetworkValue" Text="Đang kiểm tra..." Foreground="{StaticResource PrimaryTextBrush}" DockPanel.Dock="Right"/></DockPanel>
-                                        <DockPanel Margin="0,4"><TextBlock Text="Caps Lock" Style="{StaticResource MutedText}"/><TextBlock x:Name="CapsValue" Text="—" Foreground="{StaticResource PrimaryTextBrush}" DockPanel.Dock="Right"/></DockPanel>
-                                        <DockPanel Margin="0,4"><TextBlock Text="Bàn phím của cửa sổ trước" Style="{StaticResource MutedText}"/><TextBlock x:Name="KeyboardValue" Text="—" Foreground="{StaticResource PrimaryTextBrush}" DockPanel.Dock="Right"/></DockPanel>
+                                        <DockPanel Margin="0,4"><TextBlock Text="Pin" Style="{StaticResource MutedText}"/><TextBlock x:Name="BatteryValue" Text="Đang kiểm tra..." Foreground="{DynamicResource PrimaryTextBrush}" DockPanel.Dock="Right"/></DockPanel>
+                                        <DockPanel Margin="0,4"><TextBlock Text="Mạng" Style="{StaticResource MutedText}"/><TextBlock x:Name="NetworkValue" Text="Đang kiểm tra..." Foreground="{DynamicResource PrimaryTextBrush}" DockPanel.Dock="Right"/></DockPanel>
+                                        <DockPanel Margin="0,4"><TextBlock Text="Caps Lock" Style="{StaticResource MutedText}"/><TextBlock x:Name="CapsValue" Text="—" Foreground="{DynamicResource PrimaryTextBrush}" DockPanel.Dock="Right"/></DockPanel>
+                                        <DockPanel Margin="0,4"><TextBlock Text="Bàn phím của cửa sổ trước" Style="{StaticResource MutedText}"/><TextBlock x:Name="KeyboardValue" Text="—" Foreground="{DynamicResource PrimaryTextBrush}" DockPanel.Dock="Right"/></DockPanel>
                                     </StackPanel>
                                 </Border>
                                 <DockPanel Margin="2,12,2,0">
                                     <TextBlock Text="Âm lượng đầu ra mặc định" Style="{StaticResource MutedText}" />
-                                    <TextBlock x:Name="AudioOutputValue" Text="Đang kiểm tra..." Foreground="{StaticResource PrimaryTextBrush}" DockPanel.Dock="Right" />
+                                    <TextBlock x:Name="AudioOutputValue" Text="Đang kiểm tra..." Foreground="{DynamicResource PrimaryTextBrush}" DockPanel.Dock="Right" />
                                 </DockPanel>
                                 <Slider x:Name="VolumeSlider" Minimum="0" Maximum="100" Value="50"
                                         SmallChange="1" LargeChange="5" TickFrequency="5"
@@ -414,29 +414,29 @@
                                 <CheckBox x:Name="FullscreenCheck" Content="Tự ẩn khi ứng dụng chạy toàn màn hình" Checked="Fullscreen_Changed" Unchecked="Fullscreen_Changed" />
                                 <TextBlock Text="Màn hình hiển thị" Style="{StaticResource MutedText}" Margin="0,14,0,5" />
                                 <ComboBox x:Name="MonitorCombo" Width="290" HorizontalAlignment="Left"
-                                          SelectionChanged="Monitor_Changed" Background="{StaticResource InputBrush}" Foreground="{StaticResource PrimaryTextBrush}" />
+                                          SelectionChanged="Monitor_Changed" Background="{DynamicResource InputBrush}" Foreground="{DynamicResource PrimaryTextBrush}" />
                                 <TextBlock Text="Kích thước giao diện" Style="{StaticResource MutedText}" Margin="0,14,0,5" />
                                 <ComboBox x:Name="UiSizeCombo" Width="210" HorizontalAlignment="Left"
                                           SelectedValuePath="Tag" SelectionChanged="UiSize_Changed"
-                                          Background="{StaticResource InputBrush}" Foreground="{StaticResource PrimaryTextBrush}">
+                                          Background="{DynamicResource InputBrush}" Foreground="{DynamicResource PrimaryTextBrush}">
                                     <ComboBoxItem Content="Nhỏ" Tag="Small" />
                                     <ComboBoxItem Content="Vừa · mặc định" Tag="Medium" />
                                     <ComboBoxItem Content="Lớn" Tag="Large" />
                                 </ComboBox>
                                 <TextBlock Text="Kích thước tự điều chỉnh theo vùng làm việc và tỷ lệ DPI của màn hình đã chọn." Style="{StaticResource MutedText}" TextWrapping="Wrap" Margin="0,5,0,0" />
                                 <TextBlock Text="Giao diện" Style="{StaticResource MutedText}" Margin="0,14,0,5" />
-                                <TextBlock Text="WinGlass · hiệu ứng kính" Foreground="{StaticResource PrimaryTextBrush}" Margin="0,0,0,5" />
+                                <TextBlock Text="WinGlass · hiệu ứng kính" Foreground="{DynamicResource PrimaryTextBrush}" Margin="0,0,0,5" />
                                 <ComboBox x:Name="GlassStyleCombo" Width="230" HorizontalAlignment="Left"
                                           ToolTip="Acrylic/Mica dùng DWM trên Windows 11 22H2+; hệ thống không hỗ trợ thì Nexa dùng nền tối thay thế."
                                           SelectedValuePath="Tag" SelectionChanged="GlassStyle_Changed"
-                                          Background="{StaticResource InputBrush}" Foreground="{StaticResource PrimaryTextBrush}">
+                                          Background="{DynamicResource InputBrush}" Foreground="{DynamicResource PrimaryTextBrush}">
                                     <ComboBoxItem Content="Acrylic · kính mờ" Tag="Acrylic" />
                                     <ComboBoxItem Content="Mica · theo màu hình nền" Tag="Mica" />
                                     <ComboBoxItem Content="Tắt hiệu ứng kính" Tag="None" />
                                 </ComboBox>
                                 <TextBlock x:Name="GlassStatusText" Text="Hiệu ứng kính đang được khởi tạo."
                                            Style="{StaticResource MutedText}" TextWrapping="Wrap" Margin="0,5,0,8" />
-                                <TextBlock Text="Đen kính trong suốt · trắng tinh giản · viền sáng mảnh." Foreground="{StaticResource PrimaryTextBrush}" TextWrapping="Wrap" />
+                                <TextBlock Text="Đen kính trong suốt · trắng tinh giản · viền sáng mảnh." Foreground="{DynamicResource PrimaryTextBrush}" TextWrapping="Wrap" />
                                 <TextBlock Text="Dữ liệu và thiết lập được lưu tại %LOCALAPPDATA%\NexaIsland. Không có đăng nhập, quảng cáo hoặc phân tích sử dụng." Style="{StaticResource MutedText}" TextWrapping="Wrap" Margin="0,18,0,0" />
                                 <Button Content="Mở thư mục dữ liệu" HorizontalAlignment="Left" Click="OpenDataFolder_Click" Margin="0,12,0,0" />
                                 <Button Content="Thoát Nexa Island" HorizontalAlignment="Left" Click="Quit_Click" />
