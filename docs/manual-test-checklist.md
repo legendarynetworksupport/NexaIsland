@@ -16,7 +16,9 @@ Run this checklist on Windows 10 build 19041+ and Windows 11. Record OS build, d
 - [ ] Verify the new Nexa island/sun ICO appears correctly in the executable, taskbar, installer wizard and system tray at common icon sizes.
 - [ ] Launch with `--startup`; verify it starts hidden and does not steal focus.
 - [ ] Use tray menu to show the existing instance.
-- [ ] Close with the title-bar hide button; verify the process remains in the tray.
+- [ ] Close with the title-bar hide button; verify the process remains in the tray and the fullscreen detection timer stops until the window is restored.
+- [ ] Open the File picker, Folder picker, executable confirmation and invalid-HEX message box while the island is expanded; verify it never collapses behind the modal dialog and normal hover collapse resumes after each dialog closes.
+- [ ] While media and a Focus session are active, suspend and resume Windows; verify Focus catches up from its UTC deadline, media metadata refreshes, monitor position recalculates and no animation remains stuck.
 - [ ] Choose Exit from tray; verify the process exits and tray icon disappears.
 - [ ] Sign out/shut down with the app running; verify the OS session is not blocked and settings persist.
 
@@ -25,7 +27,14 @@ Run this checklist on Windows 10 build 19041+ and Windows 11. Record OS build, d
 - [ ] Hover-intent and collapse delay: expanded view stays open while a ComboBox dropdown, DatePicker calendar or Popup is open; moving the pointer into that popup must not collapse the island.
 - [ ] Enable Pin Open, move the pointer away and verify the island stays expanded; restart Nexa and verify it opens expanded again.
 - [ ] Disable Pin Open and verify normal hover collapse returns.
-- [ ] Enable Reduced Motion and verify the expand fade is skipped; disable it and verify the short fade returns only when Windows animations are enabled.
+- [ ] Enable Reduced Motion and verify the window morph, page/card entrance, navigation indicator, status motion, logo pulse and progress easing are all bypassed; disable it and verify motion returns only when Windows animations are enabled.
+- [ ] Expand/collapse repeatedly and reverse direction mid-morph; verify correct compact/expanded bounds, corner radius and top-center anchor without a stuck or invisible hit-test area.
+- [ ] Switch between all eight pages; verify subtle page fade/translate and first-card stagger with no more than about 200 ms total choreography.
+- [ ] Switch navigation items quickly; verify the selected indicator follows the current item and never remains between rows.
+- [ ] Hover and press primary/ordinary buttons; verify scale feedback uses RenderTransform and does not move neighbouring controls or alter layout bounds.
+- [ ] Play media on the Music page; verify the mark pulse only runs during active playback on that visible page, then stops on pause, track stop, page change, collapse, hide and Reduced Motion.
+- [ ] Trigger timer/water/status notifications while expanded and collapsed; verify entry/exit motion only occurs on the visible expanded surface and collapsed status text updates instantly.
+- [ ] Hide or collapse during every animation type, then restore from tray; verify no stale opacity, transform, clipped page or partial Window bounds remain.
 - [ ] Drag one or more files onto the compact pill; verify it expands while dragging, then adds the paths and selects File Shelf. Drag out without dropping; verify the island can collapse normally.
 - [ ] Verify the island stays within the target work area on a small laptop panel, 1366×768, 1920×1080, 4K and mixed-DPI arrangements; try Small/Medium/Large and inspect for clipped controls.
 - [ ] DPI 100%, 150% and 200%.
@@ -99,6 +108,8 @@ Run this checklist on Windows 10 build 19041+ and Windows 11. Record OS build, d
 - [ ] Use “Mặc định” to clear a custom accent and restore the selected theme's default accent.
 - [ ] Move surface opacity from 60% to 100%; verify the label updates, the value is clamped and text remains readable.
 - [ ] Verify accent foreground chooses readable dark/light text for dark and light custom accents; color must not be the only status indicator.
+- [ ] Exercise custom accents with dark, light and neutral inputs including #777777; confirm body text meets WCAG AA contrast at the primary action and both gradient stops.
+- [ ] Confirm the motion service adds no animation timer; leave Nexa compact and idle for 10 minutes and compare CPU/working-set samples with the pre-motion baseline.
 - [ ] Navigate Settings entirely by keyboard; confirm labels, focus order, focus outline, disabled states and the opacity slider's accessible name.
 - [ ] Verify Reduced Motion disables the expand fade and Pin Open remains predictable across restart and tray activation.
 

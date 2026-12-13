@@ -1,6 +1,6 @@
 # Nexa Island — Brand Guidelines
 
-Version: 0.10.2 development  
+Version: 0.11.0 development
 Status: source-of-truth for the current app identity
 
 ## Brand idea
@@ -67,7 +67,10 @@ Custom accent accepts `#RRGGBB`; invalid input is rejected and reset restores th
 ## Motion and feedback
 
 - Preserve hover-intent and collapse delays; do not collapse while a popup, captured input or file drag is active. Pin Open disables automatic collapse.
-- Use a short 150 ms expand fade only when Reduced Motion is off and Windows animations are enabled. No idle pulsing or always-running animation.
+- Morph Window bounds/corner radius in 280 ms open / 220 ms close, reveal content after the opening morph is mostly complete, and stagger the first cards within 200 ms total.
+- Use RenderTransform for hover/press scale and a sliding selected-navigation indicator. Do not change layout bounds for micro-interactions.
+- A subtle mark pulse is allowed only during active playback on the visible Music page; short status-pill motion is allowed only on the expanded visible surface.
+- Reduced Motion and Windows Animation effects must bypass all movement. Stop content animations on collapse and transient animations on hide, fullscreen, suspend and shutdown. No decorative timers or idle animations.
 - Show clear confirmation for saved changes and actionable fallback text when a Windows capability is unavailable.
 
 ## Logo and icon use

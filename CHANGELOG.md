@@ -2,7 +2,17 @@
 
 All notable changes to this project are documented here.
 
-## [0.10.2] - Unreleased
+## [0.11.0] - Unreleased
+
+### Added
+- Added live Midnight, Aurora, Sunset, Mono, Light and WindowsAccent theme dictionaries, custom HEX accents, contrast-aware accent foreground/gradient companion and persisted 60–100% surface opacity.
+- Added an event-driven WPF motion service for Window morphing, page/card choreography, navigation indicator, status-pill motion, active-playback mark pulse and eased progress/seek controls.
+- Added full Reduced Motion handling alongside the Windows Animation effects preference; content clocks stop on collapse and transient clocks stop on hide, fullscreen hide, suspend and shutdown.
+- Added native modal-dialog collapse guards and suspend/resume refresh for window placement, reminders, Focus and media state.
+
+### Compatibility and performance
+- Theme preferences continue to use settings schema 3 with safe defaults for older JSON. No runtime NuGet package or decorative DispatcherTimer was added.
+- Direct Window-bounds morphing was selected to keep the actual hit-test region aligned with the visible island; GPU/display-specific resize smoothness remains a manual Windows QA item.
 
 ### Security
 - Added NuGet auditing across dependency scopes and fails restores/builds for advisories NU1901–NU1904.

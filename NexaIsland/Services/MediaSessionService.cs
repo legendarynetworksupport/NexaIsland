@@ -93,6 +93,13 @@ public sealed class MediaSessionService : IDisposable
         catch (Exception ex) { CrashLogger.Write("Media", ex, "Media change event refresh failed."); }
     }
 
+    public Task RefreshAfterResumeAsync()
+    {
+        if (_disposed || !_started)
+            return Task.CompletedTask;
+        return RefreshSafelyAsync();
+    }
+
     public async Task RefreshAsync()
     {
         if (_disposed) return;

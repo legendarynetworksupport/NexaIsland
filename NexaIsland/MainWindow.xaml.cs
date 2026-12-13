@@ -81,6 +81,7 @@ public partial class MainWindow : Window
     private System.Windows.Media.Brush LyricNormalBrush => (System.Windows.Media.Brush)FindResource("SecondaryTextBrush");
     private System.Windows.Media.Brush LyricCurrentBrush => (System.Windows.Media.Brush)FindResource("AccentBrush");
     private bool _draggingFileOver;
+    private int _modalDialogDepth;
     private IslandWindowSizes _windowSizes = IslandSizingPolicy.Calculate(1366, 728);
 
     public bool StartHidden { get; set; }
@@ -137,6 +138,7 @@ public partial class MainWindow : Window
         _media.Changed += Media_Changed;
         SystemEvents.SessionEnding += SystemEvents_SessionEnding;
         SystemEvents.DisplaySettingsChanged += SystemEvents_DisplaySettingsChanged;
+        SystemEvents.PowerModeChanged += SystemEvents_PowerModeChanged;
     }
 
     private async void Window_Loaded(object sender, RoutedEventArgs e)
@@ -255,6 +257,49 @@ public partial class MainWindow : Window
         if (message == WmDpiChanged)
             Dispatcher.BeginInvoke(new Action(SetWindowPosition), DispatcherPriority.Loaded);
         return IntPtr.Zero;
+    }
+
+    private void SystemEvents_PowerModeChanged(object? sender, PowerModeChangedEventArgs e)
+    {
+        if (Dispatcher.HasShutdownStarted)
+            return;
+
+        var mode = e.Mode;
+        Dispatcher.BeginInvoke(new Action(() => HandlePowerModeChanged(mode)), DispatcherPriority.Loaded);
+    }
+
+    private async void HandlePowerModeChanged(PowerModes mode)
+    {
+        try
+        {
+            if (_cleanedUp)
+                return;
+
+            if (mode == PowerModes.Suspend)
+            {
+                _motion.StopTransientAnimations(_expanded);
+                return;
+            }
+
+            if (mode != PowerModes.Resume)
+                return;
+
+            _motion.StopTransientAnimations(_expanded);
+            SetWindowPosition();
+            UpdateReminderTimer();
+            UpdatePageTimers();
+            await _media.RefreshAfterResumeAsync();
+
+            if (_expanded && IsVisible && _currentPage == "System")
+                UpdateSystemInfo();
+
+            if (_state.FocusSession.EndsAtUtc.HasValue)
+                FocusTimer_Tick(this, EventArgs.Empty);
+        }
+        catch (Exception ex)
+        {
+            CrashLogger.Write("PowerMode", ex, "Could not refresh Nexa after suspend/resume.");
+        }
     }
 
     private void SystemEvents_DisplaySettingsChanged(object? sender, EventArgs e)
@@ -397,8 +442,9 @@ public partial class MainWindow : Window
         }
         else
         {
-            _motion.SetMusicPulse(false, reducedMotion: true);
-            _motion.CancelPageTransitions();
+            // Stop every content-level animation; the compact/expanded morph itself
+            // remains active until the window reaches its target size.
+            _motion.StopContentAnimations();
             _motion.MorphWindow(target, expanded: false, _state.ReducedMotion, UpdatePageTimers);
         }
 
@@ -674,6 +720,7 @@ public partial class MainWindow : Window
         if (!_reallyExit && _tray is not null)
         {
             e.Cancel = true;
+            _fullscreenTimer.Stop();
             ResetCompactStatus();
             _motion.StopTransientAnimations(_expanded);
             Hide();
@@ -687,6 +734,7 @@ public partial class MainWindow : Window
         SaveState();
         SystemEvents.SessionEnding -= SystemEvents_SessionEnding;
         SystemEvents.DisplaySettingsChanged -= SystemEvents_DisplaySettingsChanged;
+        SystemEvents.PowerModeChanged -= SystemEvents_PowerModeChanged;
         _windowSource?.RemoveHook(WindowMessageHook);
         _windowSource = null;
         _expandTimer.Stop(); _collapseTimer.Stop(); _focusTimer.Stop(); _reminderTimer.Stop();
@@ -1491,7 +1539,8 @@ public partial class MainWindow : Window
     private void AddFiles_Click(object sender, RoutedEventArgs e)
     {
         var dialog = new OpenFileDialog { Multiselect = true, Title = "Chọn file để ghim vào File Shelf" };
-        if (dialog.ShowDialog() == true) AddShelfFiles(dialog.FileNames);
+        if (ShowModalDialog(() => dialog.ShowDialog(this)) == true)
+            AddShelfFiles(dialog.FileNames);
     }
 
     private void Window_DragOver(object sender, WpfDragEventArgs e)
@@ -1531,7 +1580,28 @@ public partial class MainWindow : Window
     }
 
     private bool ShouldDeferCollapse()
-        => _state.PinOpen || IsMouseOver || _draggingFileOver || Mouse.Captured is not null || HasOpenPopup();
+        => _state.PinOpen || _modalDialogDepth > 0 || IsMouseOver || _draggingFileOver ||
+           Mouse.Captured is not null || HasOpenPopup();
+
+    private T ShowModalDialog<T>(Func<T> showDialog)
+    {
+        ArgumentNullException.ThrowIfNull(showDialog);
+        _modalDialogDepth++;
+        _collapseTimer.Stop();
+        try
+        {
+            return showDialog();
+        }
+        finally
+        {
+            _modalDialogDepth = Math.Max(0, _modalDialogDepth - 1);
+            if (_modalDialogDepth == 0 && _expanded && !_state.PinOpen && !IsMouseOver)
+            {
+                _collapseTimer.Stop();
+                _collapseTimer.Start();
+            }
+        }
+    }
 
     private bool HasOpenPopup()
     {
@@ -1579,7 +1649,7 @@ public partial class MainWindow : Window
             UseDescriptionForTitle = true,
             ShowNewFolderButton = false
         };
-        if (dialog.ShowDialog() == WinForms.DialogResult.OK)
+        if (ShowModalDialog(() => dialog.ShowDialog()) == WinForms.DialogResult.OK)
             AddShelfFiles([dialog.SelectedPath]);
     }
 
@@ -1623,9 +1693,10 @@ public partial class MainWindow : Window
 
         if (FileExecutionPolicy.RequiresConfirmation(path))
         {
-            var answer = MessageBox.Show(
+            var answer = ShowModalDialog(() => MessageBox.Show(
+                this,
                 $"Bạn sắp mở một tệp có thể thực thi:\n\n{path}\n\nChỉ tiếp tục nếu bạn tin tưởng tệp này.",
-                "Xác nhận mở tệp", MessageBoxButton.YesNo, MessageBoxImage.Warning);
+                "Xác nhận mở tệp", MessageBoxButton.YesNo, MessageBoxImage.Warning));
             if (answer != MessageBoxResult.Yes) return;
         }
 
@@ -1897,9 +1968,10 @@ public partial class MainWindow : Window
     {
         if (!ThemeColorUtility.TryParseHex(AccentHexBox.Text, out var accent))
         {
-            MessageBox.Show(
+            ShowModalDialog(() => MessageBox.Show(
+                this,
                 "Mã màu không hợp lệ. Hãy nhập theo dạng #RRGGBB, ví dụ #6D28D9.",
-                "Màu nhấn", MessageBoxButton.OK, MessageBoxImage.Information);
+                "Màu nhấn", MessageBoxButton.OK, MessageBoxImage.Information));
             AccentHexBox.Focus();
             return;
         }

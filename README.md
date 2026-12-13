@@ -2,7 +2,7 @@
 
 <p align="center"><img src="NexaIsland/Assets/nexa-logo.svg" alt="Nexa Island" width="420" /></p>
 
-Dynamic Island gọn nhẹ cho Windows 10 (build 19041 trở lên) và Windows 11, viết bằng WPF/.NET 10. Bản source này là **nhánh phát triển 0.10.2**, chưa được chứng nhận là bản 1.0 hoàn thiện; các hạng mục QA trên Windows thật vẫn cần thực hiện.
+Dynamic Island gọn nhẹ cho Windows 10 (build 19041 trở lên) và Windows 11, viết bằng WPF/.NET 10. Bản source này là **nhánh phát triển 0.11.0**, chưa được chứng nhận là bản 1.0 hoàn thiện; các hạng mục QA trên Windows thật vẫn cần thực hiện.
 
 ## Tải bản chạy thử
 
@@ -40,8 +40,10 @@ gh attestation verify .\NexaIsland.exe -R legendarynetworksupport/NexaIsland
 ## Tính năng hiện tại
 
 - Pill nổi trên desktop, mở rộng/thu gọn bằng hover-intent, giữ trang vừa mở gần nhất.
-- Nhận diện Nexa Island mới: logo hòn đảo nổi đơn sắc, Windows ICO đa kích thước, biểu tượng vector và giao diện kính khói đen/trắng trong suốt.
-- Giao diện WPF dùng token đen kính/trắng, typography Segoe UI, phân cấp navigation rõ và trạng thái chọn; nút có hover/pressed/disabled và viền focus bàn phím rõ ràng.
+- Nhận diện Nexa Island mới: logo hòn đảo nổi đơn sắc, Windows ICO đa kích thước, biểu tượng vector và hệ giao diện kính thích ứng.
+- Năm palette Midnight, Aurora, Sunset, Mono và Light; WindowsAccent có thể đọc màu nhấn/chế độ sáng tối của Windows. Hỗ trợ accent HEX, độ mờ 60–100% và màu chữ accent theo tương phản.
+- Giao diện WPF dùng DynamicResource, typography Segoe UI, trạng thái chọn, hover/pressed/disabled và viền focus bàn phím rõ ràng.
+- Motion service điều khiển morph mở/thu gọn, chuyển trang/card, nav indicator, status pill, progress/seek easing và pulse logo chỉ khi đang phát nhạc; Reduced Motion tôn trọng cả thiết lập Windows.
 - Chống chạy nhiều instance; lần chạy tiếp theo kích hoạt cửa sổ đang mở.
 - Phát hiện fullscreen theo Windows notification-state và fallback kích thước cửa sổ; logic quyết định có unit test.
 - Tùy chọn chạy cùng Windows bằng tham số `--startup`, ẩn trước khi khởi tạo media và không chủ động chiếm focus khi khởi động.
@@ -93,6 +95,6 @@ Cấu hình, công việc, bản ghi nước và danh sách đường dẫn File
 
 ## Giới hạn và QA còn lại
 
-Đây chưa phải bản 1.0. Các hạng mục còn lại gồm: tách module/ViewModel và domain services khỏi MainWindow, tách settings/data và migration đầy đủ, UI vi/en và theme tuỳ chọn đầy đủ, shell icon và UNC cancellation cho File Shelf, Windows toast/quiet hours, recurrence và thống kê Focus/Water, coverage reporting, ký mã, QA DPI nhiều màn hình và kiểm tra cài/nâng cấp/gỡ trên Windows 10/11 thật. Xem `docs/UPGRADE-STATUS.md`, `docs/DECISIONS.md`, `docs/performance.md` và `docs/manual-test-checklist.md`.
+Đây chưa phải bản 1.0. Các hạng mục còn lại gồm: tách module/ViewModel khỏi MainWindow, tách settings/data và thêm migration tests, shell icon và UNC cancellation cho File Shelf, Windows toast/quiet hours, thống kê Focus/Water trực quan hơn, coverage reporting, ký mã, QA DPI/screen-reader/sleep-resume và kiểm tra cài/nâng cấp/gỡ trên Windows 10/11 thật. Xem `docs/UPGRADE-STATUS.md`, `docs/DECISIONS.md`, `docs/performance.md` và `docs/manual-test-checklist.md`.
 
 CI chạy Core tests, Windows self-contained publish, format verification, startup/single-instance smoke test, Inno Setup, ZIP/checksum và upload hai artifact độc lập để người dùng chỉ tải định dạng mình cần. Các bước này không thay thế QA tương tác, đo CPU/RAM hoặc kiểm tra DWM trên Windows thật; xem tab Actions và `docs/manual-test-checklist.md`.

@@ -173,7 +173,7 @@
                             <Border.RenderTransform><TranslateTransform Y="0"/></Border.RenderTransform>
                         </Border>
                         </Grid>
-                        <TextBlock x:Name="VersionLabel" Text="NEXA  ·  0.10.1" Style="{StaticResource MutedText}" Margin="8,14,0,0" />
+                        <TextBlock x:Name="VersionLabel" Text="NEXA  ·  0.11.0" Style="{StaticResource MutedText}" Margin="8,14,0,0" />
                     </StackPanel>
                 </Border>
                 <Border Grid.Column="1" Background="{DynamicResource SurfaceInsetBrush}"

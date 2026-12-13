@@ -1,6 +1,6 @@
 # Nexa Island — Master Design System
 
-> WPF / .NET 10 desktop utility · Development version 0.10.2  
+> WPF / .NET 10 desktop utility · Development version 0.11.0
 > Style source: UI/UX Pro Max design-intelligence workflow, WPF stack guidance and UX rules, adapted to a fixed-size Windows Dynamic Island surface.
 
 ## Product and visual direction
@@ -65,8 +65,12 @@ Other palettes live in sibling dictionaries: Aurora, Sunset, Mono, Light and Win
 - Midnight is the default; Aurora, Sunset, Mono, Light and WindowsAccent are explicit alternatives.
 - Custom accent accepts six-digit RGB HEX. Reset restores the selected palette default; accent foreground uses relative-luminance contrast.
 - Surface opacity is bounded to 60–100%. Check readability at both ends of the range.
-- Expand uses a short 150 ms fade-in. Pin Open bypasses automatic collapse; popup, captured-input and file-drag states defer collapse.
-- Reduced Motion disables the fade-in; Windows client-area-animation preference is also respected. Do not add idle loops or high-frequency polling.
+- Expand/collapse morphs WPF window bounds and shell radius (280 ms open / 220 ms close), then reveals expanded content at roughly 60% of the opening morph.
+- Page transitions use fade + 8–9 px translate; the first few cards stagger in 20–40 ms steps with a maximum total entrance of about 200 ms.
+- The selected navigation indicator slides between rows; button hover/press uses RenderTransform only; Music mark pulse is permitted only during active playback on the visible Music page.
+- Status-pill motion is short and only used on the expanded visible surface. Collapsed notifications update text instantly.
+- Pin Open bypasses automatic collapse; popup, modal-dialog, captured-input and file-drag states defer collapse.
+- Reduced Motion and Windows client-area-animation preference bypass movement. Stop content clocks on collapse and transient clocks on hide/fullscreen/suspend/shutdown; no decorative DispatcherTimer or idle loop.
 
 ## Anti-patterns
 

@@ -383,7 +383,8 @@ internal sealed class IslandMotionService
     {
         var generation = ++_statusVersion;
         ResetStatusAnimation();
-        if (reducedMotion || !SystemParameters.ClientAreaAnimation || !_window.IsVisible)
+        if (reducedMotion || !SystemParameters.ClientAreaAnimation || !_window.IsVisible ||
+            _expandedArea.Visibility != Visibility.Visible)
             return;
 
         var group = CreateStatusTransform();
@@ -413,7 +414,8 @@ internal sealed class IslandMotionService
     {
         ArgumentNullException.ThrowIfNull(completed);
         var generation = ++_statusVersion;
-        if (reducedMotion || !SystemParameters.ClientAreaAnimation || !_window.IsVisible)
+        if (reducedMotion || !SystemParameters.ClientAreaAnimation || !_window.IsVisible ||
+            _expandedArea.Visibility != Visibility.Visible)
         {
             ResetStatusAnimation();
             completed();
@@ -439,6 +441,23 @@ internal sealed class IslandMotionService
             completed();
         };
         _statusText.BeginAnimation(UIElement.OpacityProperty, fade, HandoffBehavior.SnapshotAndReplace);
+    }
+
+    public void StopContentAnimations()
+    {
+        CancelPageTransitions();
+        CancelRangeAnimations();
+        SetMusicPulse(false, reducedMotion: true);
+
+        _navigationVersion++;
+        if (_navigationIndicator.RenderTransform is TranslateTransform navigationOffset)
+        {
+            var y = navigationOffset.Y;
+            navigationOffset.BeginAnimation(TranslateTransform.YProperty, null);
+            navigationOffset.Y = y;
+        }
+
+        StopStatusNotification();
     }
 
     public void StopTransientAnimations(bool expanded)

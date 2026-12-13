@@ -1,37 +1,38 @@
 # Upgrade status against the supplied 1.0 specification
 
-This file distinguishes source changes from runtime verification. The 0.10.2 increment adds security hardening and release provenance on top of the 0.10.1 monochrome identity/UI and 0.10.0 Core Audio controls; it is still an intermediate step toward 1.0.
+This file distinguishes source changes from runtime verification. The 0.11.0 development increment adds runtime themes, motion/lifecycle handling and further startup resilience on top of the 0.10.2 security hardening; it is still an intermediate step toward 1.0.
 
 | Item | Status | What is present / what remains |
 |---|---|---|
 | B01 | Improved in source; Windows QA pending | Named mutex + activation event; tray is created before optional initialization and exposes Show/Hide, Settings, log folder and Quit. Verify tray rendering and two launches on Windows. |
-| B02 | Partially implemented | Per-monitor foreground detection, correct QUNS values and tested Core policy; Windows fullscreen/game QA remains. |
+| B02 | Improved in source; Windows QA pending | Per-monitor foreground detection, documented QUNS values and a tested Core policy are wired into fullscreen checking. Verify fullscreen games/video, taskbar/Explorer exclusions and sleep/resume behavior on Windows. |
 | B03 | Improved; desktop QA pending | Per-Monitor V2, DPI/display response, selectable and persisted target monitor, and DPI lookup for monitor bounds; mixed-DPI placement still needs hands-on validation. |
-| B04 | Partially implemented | Session-ending save path and cleanup; real sign-out/shutdown QA remains. |
+| B04 | Improved in source; Windows QA pending | Session-ending save/cleanup and suspend/resume recovery are wired. Real sign-out, shutdown, fast-user-switch and sleep/resume QA remain. |
 | B05 | Improved in source; Windows QA pending | Startup and optional Media Session failures are logged and isolated; the tray is initialized early and CrashLogger falls back to %TEMP% if LocalAppData is unavailable. Review failure dialogs and log recovery on Windows. |
 | B06 | Improved; manual Windows QA pending | Position extrapolation, active-page progress, mouse seek and Music-page Space/Media Play-Pause, Media Previous/Next and Ctrl+Left/Right five-second seek shortcuts are implemented in source. Verify player support and keyboard-focus behavior on Windows. |
 | B07 | Improved; manual Windows QA pending | Direct lookup and 404 search fallback accept synced LRC or plain lyrics; Core normalizes common video-platform title/artist suffixes and parses plain text; UI only runs timed highlighting for synced lyrics. Optional auto-fetch and manual source/track-switch QA remain. |
-| B08 | Improved in source; Windows QA pending | Hover-intent delays, last-page retention, Pin Open persisted across restarts, popup/input-capture-aware collapse and a 150 ms expand fade respecting Reduced Motion are implemented. A fully interpolated pill-size morph and interactive visual QA remain. |
-| B09 | Improved in source; Windows QA pending | File drag-over expands the collapsed island; dropping accepted paths adds them to File Shelf and selects the Shelf page. Verify drag enter/leave and real File Shelf additions on Windows. |
+| B08 | Implemented in source; Windows QA pending | Window bounds and corner radius morph with 280 ms expand / 220 ms collapse easing; expanded content reveal follows the morph, page/card choreography, sliding navigation indicator, Reduced Motion and Windows animation preference are wired. Modal, popup, input-capture and drag states defer collapse. GPU smoothness and hit testing still require visual QA. |
+| B09 | Improved in source; Windows QA pending | Drag-over expands the compact island and successful drop pins paths and selects File Shelf. Native picker dialogs are protected by a modal-depth collapse guard. Verify file/folder drop, drag cancellation and actual modal behavior on Windows. |
 | B10 | Improved; manual Windows QA pending | UTC Focus deadlines, pause/resume and restart recovery remain; completed sessions now enter a local history with 365-day/1,000-record bounds and today/seven-local-day summaries. Existing lifetime counts remain; daily history starts with completions after 0.9.0. More detailed trends and sounds remain. |
 | B11 | Core and UI improved; Windows QA pending | Water operations remain in tested Core services. The UI now supports a saved personal-bottle amount, editable reminder window, 30/45/60/90/120-minute intervals, overnight windows and goal-aware scheduling. A graphical history chart and manual Windows notification QA remain. |
-| B12 | Core services and tests added; UI CI pending | Task models and collection rules now live in Core; add/complete/delete/edit, due-time entry, All/Open/Done filtering, quick date/time tokens and daily/weekly/monthly recurrence use the same tested Core operations. |
+| B12 | Core tested; Windows interaction QA pending | Add/complete/delete/edit, due-time entry, All/Open/Done filtering, quick date/time tokens and daily/weekly/monthly recurrence use tested Core operations. Windows build compiles the UI; visual focus, editing and reminders still need manual interaction QA. |
 | B13 | Improved | File and folder paths are supported; executable/script confirmation remains; path checks and shell launching run away from the WPF dispatcher to avoid UI freezes on slow UNC targets. Shell icons and cancellable UNC resolution remain. |
-| B14 | Improved in source; Windows QA pending | Battery/network/Caps Lock status remains; the default render endpoint now supports direct Core Audio volume read/write and mute through a slider and 5% step buttons. Endpoint state refreshes only while the System page is visible; event-driven power/network updates and hands-on audio-device QA remain. |
-| B15 | Improved in source; Windows QA pending | Schema 3 adds theme, custom accent, surface opacity, Reduced Motion and Pin Open preferences with allow-list/range normalization; asynchronous load, atomic replacement and .bak recovery remain. Settings/data separation, debounce and migrations beyond schema 3 remain. |
+| B14 | Improved in source; Windows QA pending | Battery/network/Caps Lock status and default render endpoint volume/mute controls are implemented. Endpoint state refreshes while System is visible; PowerModeChanged refreshes the system snapshot on resume. Device changes and no-endpoint behavior still need hardware QA. |
+| B15 | Implemented in source; migration QA pending | Schema 3 adds theme, custom accent, opacity, Reduced Motion and Pin Open with allow-list/range normalization. Settings load is performed off the dispatcher; invalid primary JSON tries the .bak copy, preserves corrupt input and normal saves use flushed temporary files plus atomic replacement. Settings/data separation, debounce and migration-specific Core tests remain. |
 | B16 | Partially implemented | LRC parser and fullscreen policy moved to Core; `MainWindow.xaml.cs` remains a large monolith and there is no full ViewModel/module architecture. |
-| B17 | Improved in source; Windows QA pending | Added Midnight (default), Aurora, Sunset, Mono, Light and WindowsAccent runtime palettes, custom six-digit HEX accent, accent foreground contrast calculation, 60–100% surface opacity, visible focus/pressed/disabled states, Reduced Motion and Pin Open settings. Complete vi/en localization, high-contrast review, screen-reader checks and hands-on visual QA remain. |
-| B18 | Improved in source; CI and publisher setup pending | Added NuGet audit warnings-as-errors, CodeQL C# analysis, weekly Dependabot updates, SHA-pinned Actions, tag-to-main release provenance guard, SHA256 manifests and GitHub attestations for tag releases. Local settings and lyrics responses have size/depth limits; File Shelf confirms a wider set of executable/script types. PR Dependency Review is pending until GitHub Dependency Graph is enabled in repository settings. Optional Authenticode SHA-256/RFC3161 signing is wired for trusted builds but requires the repository owner to configure a trusted CA PFX and password as protected Actions secrets. Chrome/Safe Browsing, Defender and SmartScreen reputation still require real-file review; signing is not a malware-clean guarantee. |
-| B18 | Partially implemented | Timed pill status and tray balloon fallback; notification queue, quiet hours and Windows toast backend are missing. |
+| B17 | Implemented in source; accessibility QA pending | Midnight/Aurora/Sunset/Mono/Light/WindowsAccent palettes, six-digit HEX accent, contrast-aware text/gradient companion, 60–100% opacity and dynamic resources are implemented. Complete the Vietnamese terminology sweep, high-contrast/screen-reader checks and manual visual review on each theme. |
+| B18a | Improved in source; CI and publisher setup pending | Added NuGet audit warnings-as-errors, CodeQL C# analysis, Dependabot, immutable Actions refs, tag provenance checks, SHA-256 manifests and optional Authenticode signing. Dependency Review still awaits repository Dependency Graph; signing needs a trusted publisher certificate and external reputation/file scans remain. |
+| B18b | Partially implemented | Timed status pill and tray balloon fallback are present; notification queue, quiet hours and native Windows toast backend remain. |
 | B19 | Build/package CI verified; release validation remains | 0.9.1 separates portable ZIP and installer into independent Actions artifacts, each with its own SHA256 file. The release job reconstructs the standalone EXE from the verified ZIP and regenerates a combined manifest. Coverage reporting, signing and full tag-release QA remain. |
-| B20 | Partially implemented | Startup checkbox re-entry guard, `--startup`, DPI/display handling and `ShowInTaskbar=False`; explicit extended styles and focus-stealing QA remain. |
+| B20 | Improved in source; Windows QA pending | Startup checkbox synchronization, --startup, DPI/display handling and ShowInTaskbar=False are implemented. Explicit extended styles, tray/taskbar visibility and focus-stealing behavior need Windows QA. |
 
 ## Verification performed
 
 - Parsed all 7 project/XAML/manifest/props XML files successfully.
 - Parsed the 3 GitHub YAML files successfully.
-- Checked all 31 event-handler references in `MainWindow.xaml`; no missing handler names were found.
+- Checked all 67 event-handler references in MainWindow.xaml; no missing handler names were found.
 - Checked every project-reference path; all referenced project files exist.
+- Checked 84 StaticResource references in App.xaml/MainWindow.xaml; all referenced keys exist. All 19 dynamic theme brush keys used by the UI exist in each of the five shipped palette dictionaries (31 keys per dictionary).
 - Core test coverage has expanded since the 0.4.0 baseline; the 0.9.0 pull-request run is the verification source for the current count.
 - Verified the QUNS enum values against the Microsoft Win32 reference: `QUNS_BUSY=2`, D3D fullscreen `=3`, presentation mode `=4`, accepts notifications `=5`.
 - The same GitHub Actions run passed .NET 10 Windows self-contained publish, selected `dotnet format` checks, startup/single-instance process smoke test, Inno Setup compilation, ZIP/checksum assembly and artifact upload.
@@ -61,13 +62,22 @@ This file distinguishes source changes from runtime verification. The 0.10.2 inc
 
 ## Next work required before 1.0
 
-Continue with the remaining 1.0 work: extract StateStore DTO validation/migrations into Core tests; implement a fully interpolated pill-size morph; complete File Shelf shell icons and cancellable UNC resolution; finish vi/en localization, global hotkeys and Windows toast notifications; expand Focus trends and Water analytics; add coverage reporting; record CPU/RAM baselines; and validate install/upgrade/uninstall, screen-reader use and mixed-DPI behavior on Windows 10/11. Theme selection and basic motion preferences now exist in source, but still need manual visual QA. Do not tag this package as `v1.0.0`.
+Continue with the remaining 1.0 work: extract StateStore DTO validation/migration cases into Core tests; complete File Shelf shell icons and cancellable UNC resolution; finish the Vietnamese terminology/accessibility sweep, global hotkeys and Windows toast notifications; expand Focus trends and add graphical Water analytics; add coverage reporting; record CPU/RAM baselines; and validate install/upgrade/uninstall, screen-reader use, sleep/resume and mixed-DPI behavior on Windows 10/11. The theme system and motion service exist in source but still need hands-on visual QA. Do not tag this package as v1.0.0.
 
 
-## 0.10.2 security hardening (verification pending)
+## 0.10.2 security hardening
 
 - NuGet restore/build fails on known package advisories NU1901–NU1904. CodeQL C# analysis, NuGet auditing and scheduled Dependabot are configured. Pull-request Dependency Review awaits the repository Dependency Graph setting.
 - GitHub Actions references are pinned to immutable SHAs, job permissions are scoped, and only tags reachable from `main` can reach the release/provenance path.
 - The application bounds local settings and third-party lyrics response size/depth, limits lyrics candidates, and asks before opening a broader set of executable/script/shortcut extensions.
 - SHA-256 verification instructions and GitHub artifact-attestation verification are documented for tagged GitHub Releases.
 - Authenticode signing is optional and only becomes active when a trusted code-signing certificate is supplied through protected GitHub Actions secrets. There is no private key in source control. Until then, files remain unsigned.
+
+
+## 0.11.0 theme, motion and lifecycle work
+
+- Runtime palettes and custom accent/opacity preferences use dynamic WPF resources and settings schema 3. Core tests cover HEX parsing, relative luminance, accent contrast and gradient companion behavior.
+- IslandMotionService owns event-triggered morph, page/card, navigation, status, logo and progress animations. Collapse stops content clocks while allowing the window morph to reach its compact target; Reduced Motion and Windows animation preference bypass movement.
+- Native file/folder/confirmation dialogs use a modal-depth guard so hover collapse cannot hide the surface behind a modal window. Fullscreen polling is stopped when the user closes the island to tray.
+- SystemEvents.PowerModeChanged stops transient animation on suspend and refreshes placement, reminder scheduling, Focus and media state on resume.
+- CI verifies Core tests, Windows self-contained publish, format check, launch/single-instance smoke test, installer build, portable ZIP/checksum and artifact upload for the validated branch revision. It does not prove interactive visual rendering, GPU morph smoothness, sleep/resume delivery, real audio devices or install/uninstall on a physical Windows device.
