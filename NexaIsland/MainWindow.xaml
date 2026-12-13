@@ -191,7 +191,7 @@
                                         </DockPanel>
                                         <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,10,0,0">
                                             <Button Content="|◀" Width="52" Click="Previous_Click" ToolTip="Bài trước" AutomationProperties.Name="Bài trước" />
-                                            <Button x:Name="PlayPauseButton" Content="▶ / Ⅱ" Width="74" Click="PlayPause_Click" ToolTip="Phát hoặc tạm dừng" AutomationProperties.Name="Phát hoặc tạm dừng" />
+                                            <Button x:Name="PlayPauseButton" Style="{StaticResource PrimaryButton}" Content="▶ / Ⅱ" Width="74" Click="PlayPause_Click" ToolTip="Phát hoặc tạm dừng" AutomationProperties.Name="Phát hoặc tạm dừng" />
                                             <Button Content="▶|" Width="52" Click="Next_Click" ToolTip="Bài tiếp theo" AutomationProperties.Name="Bài tiếp theo" />
                                         </StackPanel>
                                     </StackPanel>
@@ -208,7 +208,7 @@
                                 <TextBlock x:Name="LyricsStatus" Text="Tìm lời đồng bộ hoặc lời văn bản cho bài đang phát." Style="{StaticResource MutedText}" />
                             </StackPanel>
                             <ListBox x:Name="LyricsList" Grid.Row="1" Margin="0,8,0,8" />
-                            <Button Grid.Row="2" Content="Tìm lời bài hát" HorizontalAlignment="Left" Click="LoadLyrics_Click" />
+                            <Button Grid.Row="2" Content="Tìm lời bài hát" Style="{StaticResource PrimaryButton}" HorizontalAlignment="Left" Click="LoadLyrics_Click" />
                         </Grid>
 
                         <!-- Focus -->
@@ -222,7 +222,7 @@
                                             <TextBlock x:Name="FocusCompletedCount" Text="Đã hoàn thành: 0 phiên" Style="{StaticResource MutedText}" />
                                             <TextBlock x:Name="FocusCountdown" Text="25:00" Foreground="{DynamicResource PrimaryTextBrush}" FontSize="42" FontWeight="Light" Margin="0,8,0,12" />
                                             <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
-                                                <Button x:Name="FocusStartButton" Content="Bắt đầu" Width="82" Click="FocusStart_Click" />
+                                                <Button x:Name="FocusStartButton" Style="{StaticResource PrimaryButton}" Content="Bắt đầu" Width="82" Click="FocusStart_Click" />
                                                 <Button Content="Tạm dừng" Width="82" Click="FocusPause_Click" />
                                                 <Button Content="Đặt lại" Width="74" Click="FocusReset_Click" />
                                             </StackPanel>
@@ -278,7 +278,7 @@
                                                 <Button Content="+150 ml" Tag="150" Click="AddWater_Click" />
                                                 <Button Content="+250 ml" Tag="250" Click="AddWater_Click" />
                                                 <Button Content="+500 ml" Tag="500" Click="AddWater_Click" />
-                                                <Button x:Name="AddMyBottleButton" Content="+250 ml · bình của tôi" Click="AddWaterBottle_Click" />
+                                                <Button x:Name="AddMyBottleButton" Style="{StaticResource PrimaryButton}" Content="+250 ml · bình của tôi" Click="AddWaterBottle_Click" />
                                             </WrapPanel>
                                             <Button x:Name="UndoWaterButton" Content="Hoàn tác lần ghi gần nhất" HorizontalAlignment="Left" Click="UndoLastWater_Click" IsEnabled="False" Margin="3,7,3,0" />
                                             <TextBlock Text="7 ngày gần đây" Style="{StaticResource MutedText}" Margin="3,10,3,3" />
@@ -324,7 +324,7 @@
                             <StackPanel>
                                 <TextBlock Text="Công việc" Style="{StaticResource SectionTitle}" />
                                 <DockPanel>
-                                    <Button x:Name="TaskSaveButton" Content="Thêm" DockPanel.Dock="Right" Click="AddTask_Click" />
+                                    <Button x:Name="TaskSaveButton" Style="{StaticResource PrimaryButton}" Content="Thêm" DockPanel.Dock="Right" Click="AddTask_Click" />
                                     <TextBox x:Name="TaskInput" Text="" ToolTip="Nhập công việc..." />
                                 </DockPanel>
                                 <StackPanel Orientation="Horizontal" Margin="0,7,0,0">
