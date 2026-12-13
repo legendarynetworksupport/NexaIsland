@@ -1,0 +1,136 @@
+using System.Windows;
+using System.Windows.Media;
+using Microsoft.Win32;
+using NexaIsland.Core.Theming;
+using NexaIsland.Models;
+
+namespace NexaIsland.Services;
+
+internal static class ThemeManager
+{
+    private static readonly string[] OpacityBrushKeys =
+    [
+        "PanelBrush", "SurfaceBrush", "SurfaceRaisedBrush", "SurfaceHoverBrush",
+        "SurfacePressedBrush", "SurfaceSubtleBrush", "SurfaceInsetBrush",
+        "SurfaceBorderBrush", "InputBrush", "CardBrush",
+        "NavigationSelectedBrush", "NavigationSelectedBorderBrush"
+    ];
+
+    public static bool TryApply(IslandState state, out string? warning)
+    {
+        warning = null;
+        try
+        {
+            var selectedTheme = ThemeCatalog.Normalize(state.ThemeName);
+            var dictionaryTheme = selectedTheme;
+            string? windowsAccent = null;
+
+            if (selectedTheme == "WindowsAccent")
+            {
+                if (TryReadWindowsAccent(out var accent, out var useLightTheme))
+                {
+                    windowsAccent = accent;
+                    dictionaryTheme = useLightTheme ? "Light" : "WindowsAccent";
+                }
+                else
+                {
+                    dictionaryTheme = "Midnight";
+                    warning = "Không đọc được màu nhấn Windows; đã dùng giao diện Midnight.";
+                }
+            }
+
+            var dictionary = new ResourceDictionary
+            {
+                Source = new Uri($"/NexaIsland;component/Themes/Theme.{dictionaryTheme}.xaml", UriKind.Relative)
+            };
+
+            var requestedAccent = string.IsNullOrWhiteSpace(state.AccentColorOverride)
+                ? windowsAccent
+                : state.AccentColorOverride;
+            if (ThemeColorUtility.TryParseHex(requestedAccent, out var accentColor))
+            {
+                SetBrush(dictionary, "AccentBrush", accentColor);
+                SetBrush(dictionary, "AccentHoverBrush", ThemeColorUtility.Lighten(accentColor));
+                SetBrush(dictionary, "OnAccentBrush", ThemeColorUtility.GetBestContrastingText(accentColor));
+                SetBrush(dictionary, "FocusBrush", accentColor);
+            }
+            else if (!string.IsNullOrWhiteSpace(state.AccentColorOverride))
+            {
+                state.AccentColorOverride = string.Empty;
+                warning = "Mã màu nhấn không hợp lệ; đã khôi phục màu mặc định của giao diện.";
+            }
+
+            var opacity = Math.Clamp(state.SurfaceOpacityPercent, 60, 100);
+            state.SurfaceOpacityPercent = opacity;
+            foreach (var key in OpacityBrushKeys)
+            {
+                if (dictionary[key] is not SolidColorBrush brush)
+                    continue;
+
+                var color = brush.Color;
+                var alpha = (byte)Math.Clamp(Math.Round(color.A * opacity / 100d), 0, 255);
+                dictionary[key] = new SolidColorBrush(Color.FromArgb(alpha, color.R, color.G, color.B));
+            }
+
+            var merged = Application.Current.Resources.MergedDictionaries;
+            for (var index = merged.Count - 1; index >= 0; index--)
+            {
+                var source = merged[index].Source?.OriginalString ?? string.Empty;
+                if (source.Contains("/Themes/Theme.", StringComparison.OrdinalIgnoreCase))
+                    merged.RemoveAt(index);
+            }
+            merged.Add(dictionary);
+
+            if (dictionary["AccentBrush"] is SolidColorBrush accentBrush)
+                Application.Current.Resources[SystemColors.HighlightBrushKey] = accentBrush;
+            if (dictionary["OnAccentBrush"] is SolidColorBrush onAccentBrush)
+                Application.Current.Resources[SystemColors.HighlightTextBrushKey] = onAccentBrush;
+
+            return true;
+        }
+        catch (Exception ex)
+        {
+            CrashLogger.Write("Theme", ex, "Could not apply the selected theme.");
+            warning = "Không thể áp dụng giao diện đã chọn. Nexa giữ giao diện hiện tại.";
+            return false;
+        }
+    }
+
+    private static void SetBrush(ResourceDictionary dictionary, string key, RgbColor color)
+    {
+        dictionary[key] = new SolidColorBrush(Color.FromRgb(color.Red, color.Green, color.Blue));
+    }
+
+    private static bool TryReadWindowsAccent(out string accentHex, out bool useLightTheme)
+    {
+        accentHex = string.Empty;
+        useLightTheme = false;
+
+        try
+        {
+            if (SystemParameters.HighContrast)
+                return false;
+
+            using var personalize = Registry.CurrentUser.OpenSubKey(
+                @"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize");
+            useLightTheme = Convert.ToInt32(personalize?.GetValue("AppsUseLightTheme") ?? 0) == 1;
+
+            using var dwm = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\DWM");
+            var raw = dwm?.GetValue("AccentColor") ?? dwm?.GetValue("ColorizationColor");
+            if (raw is null)
+                return false;
+
+            var value = Convert.ToUInt32(raw, System.Globalization.CultureInfo.InvariantCulture);
+            var red = (byte)(value & 0xFF);
+            var green = (byte)((value >> 8) & 0xFF);
+            var blue = (byte)((value >> 16) & 0xFF);
+            accentHex = new RgbColor(red, green, blue).ToHex();
+            return true;
+        }
+        catch (Exception ex)
+        {
+            CrashLogger.Write("Theme", ex, "Could not read the Windows accent color; using Midnight.");
+            return false;
+        }
+    }
+}
