@@ -60,6 +60,25 @@ internal static class ThemeManager
                 warning = "Mã màu nhấn không hợp lệ; đã khôi phục màu mặc định của giao diện.";
             }
 
+            if (dictionary["AccentBrush"] is SolidColorBrush accentForGradient &&
+                dictionary["AccentHoverBrush"] is SolidColorBrush hoverForGradient)
+            {
+                var primaryGradient = new LinearGradientBrush(
+                    accentForGradient.Color, hoverForGradient.Color, new Point(0, 0), new Point(1, 0));
+                primaryGradient.Freeze();
+                dictionary["AccentGradientBrush"] = primaryGradient;
+                dictionary["PrimaryActionBrush"] = primaryGradient;
+
+                var accent = accentForGradient.Color;
+                var hover = hoverForGradient.Color;
+                var navigationGradient = new LinearGradientBrush(
+                    Color.FromArgb(0x36, accent.R, accent.G, accent.B),
+                    Color.FromArgb(0x20, hover.R, hover.G, hover.B),
+                    new Point(0, 0), new Point(1, 0));
+                navigationGradient.Freeze();
+                dictionary["NavigationSelectedBrush"] = navigationGradient;
+            }
+
             var opacity = Math.Clamp(state.SurfaceOpacityPercent, 60, 100);
             state.SurfaceOpacityPercent = opacity;
             foreach (var key in OpacityBrushKeys)
