@@ -21,11 +21,12 @@ internal static class ThemeManager
         warning = null;
         try
         {
+            var highContrast = SystemParameters.HighContrast;
             var selectedTheme = ThemeCatalog.Normalize(state.ThemeName);
             var dictionaryTheme = selectedTheme;
             string? windowsAccent = null;
 
-            if (selectedTheme == "WindowsAccent")
+            if (!highContrast && selectedTheme == "WindowsAccent")
             {
                 if (TryReadWindowsAccent(out var accent, out var useLightTheme))
                 {
@@ -39,56 +40,65 @@ internal static class ThemeManager
                 }
             }
 
-            var dictionary = new ResourceDictionary
-            {
-                Source = new Uri($"/NexaIsland;component/Themes/Theme.{dictionaryTheme}.xaml", UriKind.Relative)
-            };
+            var dictionary = highContrast
+                ? CreateHighContrastDictionary()
+                : new ResourceDictionary
+                {
+                    Source = new Uri($"/NexaIsland;component/Themes/Theme.{dictionaryTheme}.xaml", UriKind.Relative)
+                };
 
-            var requestedAccent = string.IsNullOrWhiteSpace(state.AccentColorOverride)
-                ? windowsAccent
-                : state.AccentColorOverride;
-            if (ThemeColorUtility.TryParseHex(requestedAccent, out var accentColor))
+            // Windows High Contrast has priority over custom themes, accent overrides and
+            // opacity. The user's choices remain saved and are restored when HC is disabled.
+            if (!highContrast)
             {
-                SetBrush(dictionary, "AccentBrush", accentColor);
-                SetBrush(dictionary, "AccentHoverBrush", ThemeColorUtility.Lighten(accentColor));
-                SetBrush(dictionary, "OnAccentBrush", ThemeColorUtility.GetBestContrastingText(accentColor));
-                SetBrush(dictionary, "FocusBrush", accentColor);
-            }
-            else if (!string.IsNullOrWhiteSpace(state.AccentColorOverride))
-            {
-                state.AccentColorOverride = string.Empty;
-                warning = "Mã màu nhấn không hợp lệ; đã khôi phục màu mặc định của giao diện.";
-            }
+                var requestedAccent = string.IsNullOrWhiteSpace(state.AccentColorOverride)
+                    ? windowsAccent
+                    : state.AccentColorOverride;
+                if (ThemeColorUtility.TryParseHex(requestedAccent, out var accentColor))
+                {
+                    SetBrush(dictionary, "AccentBrush", accentColor);
+                    SetBrush(dictionary, "AccentHoverBrush", ThemeColorUtility.Lighten(accentColor));
+                    SetBrush(dictionary, "OnAccentBrush", ThemeColorUtility.GetBestContrastingText(accentColor));
+                    SetBrush(dictionary, "FocusBrush", accentColor);
+                }
+                else if (!string.IsNullOrWhiteSpace(state.AccentColorOverride))
+                {
+                    state.AccentColorOverride = string.Empty;
+                    warning = "Mã màu nhấn không hợp lệ; đã khôi phục màu mặc định của giao diện.";
+                }
 
-            if (dictionary["AccentBrush"] is SolidColorBrush accentForGradient &&
-                dictionary["AccentHoverBrush"] is SolidColorBrush hoverForGradient)
-            {
-                var primaryGradient = new LinearGradientBrush(
-                    accentForGradient.Color, hoverForGradient.Color, new System.Windows.Point(0, 0), new System.Windows.Point(1, 0));
-                primaryGradient.Freeze();
-                dictionary["AccentGradientBrush"] = primaryGradient;
-                dictionary["PrimaryActionBrush"] = primaryGradient;
+                if (dictionary["AccentBrush"] is SolidColorBrush accentForGradient &&
+                    dictionary["AccentHoverBrush"] is SolidColorBrush hoverForGradient)
+                {
+                    var primaryGradient = new LinearGradientBrush(
+                        accentForGradient.Color, hoverForGradient.Color,
+                        new System.Windows.Point(0, 0), new System.Windows.Point(1, 0));
+                    primaryGradient.Freeze();
+                    dictionary["AccentGradientBrush"] = primaryGradient;
+                    dictionary["PrimaryActionBrush"] = primaryGradient;
 
-                var accent = accentForGradient.Color;
-                var hover = hoverForGradient.Color;
-                var navigationGradient = new LinearGradientBrush(
-                    System.Windows.Media.Color.FromArgb(0x36, accent.R, accent.G, accent.B),
-                    System.Windows.Media.Color.FromArgb(0x20, hover.R, hover.G, hover.B),
-                    new System.Windows.Point(0, 0), new System.Windows.Point(1, 0));
-                navigationGradient.Freeze();
-                dictionary["NavigationSelectedBrush"] = navigationGradient;
-            }
+                    var accent = accentForGradient.Color;
+                    var hover = hoverForGradient.Color;
+                    var navigationGradient = new LinearGradientBrush(
+                        System.Windows.Media.Color.FromArgb(0x36, accent.R, accent.G, accent.B),
+                        System.Windows.Media.Color.FromArgb(0x20, hover.R, hover.G, hover.B),
+                        new System.Windows.Point(0, 0), new System.Windows.Point(1, 0));
+                    navigationGradient.Freeze();
+                    dictionary["NavigationSelectedBrush"] = navigationGradient;
+                }
 
-            var opacity = Math.Clamp(state.SurfaceOpacityPercent, 60, 100);
-            state.SurfaceOpacityPercent = opacity;
-            foreach (var key in OpacityBrushKeys)
-            {
-                if (dictionary[key] is not SolidColorBrush brush)
-                    continue;
+                var opacity = Math.Clamp(state.SurfaceOpacityPercent, 60, 100);
+                state.SurfaceOpacityPercent = opacity;
+                foreach (var key in OpacityBrushKeys)
+                {
+                    if (dictionary[key] is not SolidColorBrush brush)
+                        continue;
 
-                var color = brush.Color;
-                var alpha = (byte)Math.Clamp(Math.Round(color.A * opacity / 100d), 0, 255);
-                dictionary[key] = new SolidColorBrush(System.Windows.Media.Color.FromArgb(alpha, color.R, color.G, color.B));
+                    var color = brush.Color;
+                    var alpha = (byte)Math.Clamp(Math.Round(color.A * opacity / 100d), 0, 255);
+                    dictionary[key] = new SolidColorBrush(
+                        System.Windows.Media.Color.FromArgb(alpha, color.R, color.G, color.B));
+                }
             }
 
             var merged = System.Windows.Application.Current.Resources.MergedDictionaries;
@@ -113,6 +123,59 @@ internal static class ThemeManager
             warning = "Không thể áp dụng giao diện đã chọn. Nexa giữ giao diện hiện tại.";
             return false;
         }
+    }
+
+    private static ResourceDictionary CreateHighContrastDictionary()
+    {
+        var window = System.Windows.SystemColors.WindowColor;
+        var windowText = System.Windows.SystemColors.WindowTextColor;
+        var control = System.Windows.SystemColors.ControlColor;
+        var controlText = System.Windows.SystemColors.ControlTextColor;
+        var highlight = System.Windows.SystemColors.HighlightColor;
+        var highlightText = System.Windows.SystemColors.HighlightTextColor;
+        var disabled = System.Windows.SystemColors.GrayTextColor;
+
+        static SolidColorBrush Brush(System.Windows.Media.Color color)
+        {
+            var brush = new SolidColorBrush(color);
+            brush.Freeze();
+            return brush;
+        }
+
+        var dictionary = new ResourceDictionary
+        {
+            ["AccentBrush"] = Brush(highlight),
+            ["AccentHoverBrush"] = Brush(highlight),
+            ["OnAccentBrush"] = Brush(highlightText),
+            ["SageBrush"] = Brush(windowText),
+            ["FocusBrush"] = Brush(highlight),
+            ["SuccessBrush"] = Brush(windowText),
+            ["WarningBrush"] = Brush(windowText),
+            ["DangerBrush"] = Brush(windowText),
+            ["WindowBaseBrush"] = Brush(window),
+            ["PanelBrush"] = Brush(window),
+            ["SurfaceBrush"] = Brush(control),
+            ["SurfaceRaisedBrush"] = Brush(control),
+            ["SurfaceHoverBrush"] = Brush(highlight),
+            ["SurfacePressedBrush"] = Brush(highlight),
+            ["SurfaceSubtleBrush"] = Brush(control),
+            ["SurfaceInsetBrush"] = Brush(window),
+            ["SurfaceBorderBrush"] = Brush(windowText),
+            ["InputBrush"] = Brush(window),
+            ["CardBrush"] = Brush(control),
+            ["NavigationSelectedBrush"] = Brush(highlight),
+            ["NavigationSelectedBorderBrush"] = Brush(windowText),
+            ["PrimaryTextBrush"] = Brush(windowText),
+            ["SecondaryTextBrush"] = Brush(windowText),
+            ["MutedTextBrush"] = Brush(windowText),
+            ["MutedBrush"] = Brush(windowText),
+            ["DisabledTextBrush"] = Brush(disabled),
+            ["AccentGradientBrush"] = Brush(highlight),
+            ["PrimaryActionBrush"] = Brush(highlight)
+        };
+
+        _ = controlText; // Retain the system-defined control text choice for future control-specific tokens.
+        return dictionary;
     }
 
     private static void SetBrush(ResourceDictionary dictionary, string key, RgbColor color)
