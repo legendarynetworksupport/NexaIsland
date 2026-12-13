@@ -91,9 +91,9 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
-        _expandTimer = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromMilliseconds(120) };
+        _expandTimer = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromMilliseconds(180) };
         _expandTimer.Tick += (_, _) => { _expandTimer.Stop(); SetExpanded(true); };
-        _collapseTimer = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromMilliseconds(450) };
+        _collapseTimer = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromMilliseconds(620) };
         _collapseTimer.Tick += (_, _) => { _collapseTimer.Stop(); if (!IsMouseOver) SetExpanded(false); };
         _mediaProgressTimer = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromSeconds(1) };
         _mediaProgressTimer.Tick += (_, _) => UpdateMediaProgress();
@@ -386,8 +386,8 @@ public partial class MainWindow : Window
         Top = fromTop;
 
         _expanded = expanded;
-        Width = expanded ? 960 : 520;
-        Height = expanded ? 520 : 66;
+        Width = expanded ? 1040 : 520;
+        Height = expanded ? 610 : 66;
         SetWindowPosition();
 
         var toWidth = Width;
@@ -407,7 +407,7 @@ public partial class MainWindow : Window
 
             if (animate)
             {
-                var fadeIn = new System.Windows.Media.Animation.DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(250))
+                var fadeIn = new System.Windows.Media.Animation.DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(220))
                 {
                     EasingFunction = new System.Windows.Media.Animation.CubicEase { EasingMode = System.Windows.Media.Animation.EasingMode.EaseOut },
                     FillBehavior = System.Windows.Media.Animation.FillBehavior.Stop
@@ -415,7 +415,7 @@ public partial class MainWindow : Window
                 ExpandedArea.Opacity = 1;
                 ExpandedArea.BeginAnimation(UIElement.OpacityProperty, fadeIn);
 
-                var slideIn = new System.Windows.Media.Animation.DoubleAnimation(12, 0, TimeSpan.FromMilliseconds(300))
+                var slideIn = new System.Windows.Media.Animation.DoubleAnimation(12, 0, TimeSpan.FromMilliseconds(250))
                 {
                     EasingFunction = new System.Windows.Media.Animation.CubicEase { EasingMode = System.Windows.Media.Animation.EasingMode.EaseOut },
                     FillBehavior = System.Windows.Media.Animation.FillBehavior.Stop
@@ -454,7 +454,7 @@ public partial class MainWindow : Window
 
         if (animate)
         {
-            var duration = TimeSpan.FromMilliseconds(320);
+            var duration = TimeSpan.FromMilliseconds(300);
             BeginAnimation(FrameworkElement.WidthProperty,
                 new System.Windows.Media.Animation.DoubleAnimation(fromWidth, toWidth, duration)
                 {
@@ -628,7 +628,7 @@ public partial class MainWindow : Window
         incoming.RenderTransform = slide;
 
         var fadeOut = new System.Windows.Media.Animation.DoubleAnimation(
-            outgoingOpacity, 0, TimeSpan.FromMilliseconds(135))
+            outgoingOpacity, 0, TimeSpan.FromMilliseconds(145))
         {
             EasingFunction = new System.Windows.Media.Animation.QuadraticEase { EasingMode = System.Windows.Media.Animation.EasingMode.EaseIn },
             FillBehavior = System.Windows.Media.Animation.FillBehavior.Stop
@@ -643,7 +643,7 @@ public partial class MainWindow : Window
         };
         outgoing.BeginAnimation(UIElement.OpacityProperty, fadeOut);
 
-        var fadeIn = new System.Windows.Media.Animation.DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(235))
+        var fadeIn = new System.Windows.Media.Animation.DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(215))
         {
             EasingFunction = new System.Windows.Media.Animation.CubicEase { EasingMode = System.Windows.Media.Animation.EasingMode.EaseOut },
             FillBehavior = System.Windows.Media.Animation.FillBehavior.Stop
@@ -656,7 +656,7 @@ public partial class MainWindow : Window
         };
         incoming.BeginAnimation(UIElement.OpacityProperty, fadeIn);
 
-        var slideIn = new System.Windows.Media.Animation.DoubleAnimation(14, 0, TimeSpan.FromMilliseconds(250))
+        var slideIn = new System.Windows.Media.Animation.DoubleAnimation(14, 0, TimeSpan.FromMilliseconds(230))
         {
             EasingFunction = new System.Windows.Media.Animation.CubicEase { EasingMode = System.Windows.Media.Animation.EasingMode.EaseOut },
             FillBehavior = System.Windows.Media.Animation.FillBehavior.Stop
@@ -742,6 +742,7 @@ public partial class MainWindow : Window
             }
             CrashLogger.Write("Tray", ex, "System tray initialization failed; login startup will remain visible.");
         }
+    }
 
     private void ShowFromTray() => ShowFromActivation();
 

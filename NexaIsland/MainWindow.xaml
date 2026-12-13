@@ -19,24 +19,23 @@
         </Style>
         <Style TargetType="TextBlock" x:Key="SectionTitle">
             <Setter Property="Foreground" Value="{StaticResource PrimaryTextBrush}" />
-            <Setter Property="FontSize" Value="18" />
+            <Setter Property="FontSize" Value="20" />
             <Setter Property="FontWeight" Value="SemiBold" />
             <Setter Property="FontFamily" Value="Segoe UI" />
-            <Setter Property="Margin" Value="0,0,0,14" />
+            <Setter Property="Margin" Value="0,0,0,16" />
         </Style>
         <Style TargetType="Button" BasedOn="{StaticResource PillButton}" />
         <Style TargetType="Button" x:Key="NavigationButton" BasedOn="{StaticResource PillButton}">
             <Setter Property="Background" Value="Transparent" />
             <Setter Property="BorderBrush" Value="Transparent" />
             <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="Padding" Value="8" />
-            <Setter Property="Margin" Value="0,3" />
-            <Setter Property="Width" Value="48" />
-            <Setter Property="Height" Value="44" />
-            <Setter Property="MinHeight" Value="44" />
-            <Setter Property="HorizontalContentAlignment" Value="Center" />
+            <Setter Property="Padding" Value="10,7" />
+            <Setter Property="Margin" Value="0,2" />
+            <Setter Property="Height" Value="40" />
+            <Setter Property="MinHeight" Value="40" />
+            <Setter Property="HorizontalContentAlignment" Value="Left" />
             <Setter Property="VerticalContentAlignment" Value="Center" />
-            <Setter Property="HorizontalAlignment" Value="Center" />
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
         </Style>
         <Style TargetType="ListBox">
             <Setter Property="Background" Value="Transparent" />
@@ -44,10 +43,15 @@
             <Setter Property="Foreground" Value="{StaticResource PrimaryTextBrush}" />
             <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled" />
         </Style>
+        <Style TargetType="ScrollViewer">
+            <Setter Property="CanContentScroll" Value="True" />
+            <Setter Property="HorizontalScrollBarVisibility" Value="Disabled" />
+            <Setter Property="VerticalScrollBarVisibility" Value="Auto" />
+        </Style>
     </Window.Resources>
 
-    <Border x:Name="Shell" Background="{StaticResource PanelBrush}" BorderBrush="{StaticResource SurfaceBorderBrush}" BorderThickness="1"
-            CornerRadius="24" Padding="14" SnapsToDevicePixels="True">
+    <Border x:Name="Shell" Background="{StaticResource PanelGlassGradient}" BorderBrush="{StaticResource SurfaceBorderBrush}" BorderThickness="1"
+            CornerRadius="26" Padding="15" SnapsToDevicePixels="True">
         <Grid>
             <Grid.RowDefinitions>
                 <RowDefinition Height="42" />
@@ -108,20 +112,20 @@
             <!-- Expanded workspace -->
             <Grid x:Name="ExpandedArea" Grid.Row="1" Visibility="Collapsed" Margin="0,10,0,0">
                 <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="70" />
+                    <ColumnDefinition Width="154" />
                     <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
                 <Border Grid.Column="0" Background="{StaticResource SurfaceBrush}"
                         BorderBrush="{DynamicResource GlassEdgeBrush}" BorderThickness="1"
-                        CornerRadius="18" Padding="5,9" Margin="0,0,10,0">
+                        CornerRadius="18" Padding="8,10" Margin="0,0,12,0">
                     <Grid>
                         <Grid.RowDefinitions>
                             <RowDefinition Height="Auto" />
                             <RowDefinition Height="*" />
                             <RowDefinition Height="Auto" />
                         </Grid.RowDefinitions>
-                        <Image Grid.Row="0" Source="{StaticResource NexaMarkImage}" Width="38" Height="38"
-                               Stretch="Uniform" HorizontalAlignment="Center" Margin="0,2,0,12"
+                        <Image Grid.Row="0" Source="{StaticResource NexaMarkImage}" Width="44" Height="44"
+                               Stretch="Uniform" HorizontalAlignment="Center" Margin="0,2,0,10"
                                AutomationProperties.Name="Nexa Island brand mark" />
                         <StackPanel x:Name="NavItems" Grid.Row="1" Orientation="Vertical"
                                     VerticalAlignment="Center" HorizontalAlignment="Center"
@@ -132,8 +136,8 @@
                                     <Path Data="{StaticResource IconMusic}" Width="17" Height="17" Stretch="Uniform"
                                           Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
                                           StrokeThickness="1.6" StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
-                                    <TextBlock Text="Nhạc" Margin="10,0,0,0" VerticalAlignment="Center"
-                                               Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"  Visibility="Collapsed"/>
+                                    <TextBlock Text="Nhạc" Margin="11,0,0,0" VerticalAlignment="Center"
+                                               Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" FontSize="12" FontWeight="Medium" Visibility="Visible"/>
                                 </StackPanel>
                             </Button>
                             <Button Style="{StaticResource NavigationButton}" Tag="Lyrics" Click="Nav_Click" ToolTip="Lời bài hát" AutomationProperties.Name="Lời bài hát">
@@ -141,8 +145,8 @@
                                     <Path Data="{StaticResource IconLyrics}" Width="17" Height="17" Stretch="Uniform"
                                           Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
                                           StrokeThickness="1.6" StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
-                                    <TextBlock Text="Lời bài hát" Margin="10,0,0,0" VerticalAlignment="Center"
-                                               Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"  Visibility="Collapsed"/>
+                                    <TextBlock Text="Lời bài hát" Margin="11,0,0,0" VerticalAlignment="Center"
+                                               Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" FontSize="12" FontWeight="Medium" Visibility="Visible"/>
                                 </StackPanel>
                             </Button>
                             <Button Style="{StaticResource NavigationButton}" Tag="Focus" Click="Nav_Click" ToolTip="Tập trung" AutomationProperties.Name="Tập trung">
@@ -150,8 +154,8 @@
                                     <Path Data="{StaticResource IconFocus}" Width="17" Height="17" Stretch="Uniform"
                                           Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
                                           StrokeThickness="1.6" StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
-                                    <TextBlock Text="Tập trung" Margin="10,0,0,0" VerticalAlignment="Center"
-                                               Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"  Visibility="Collapsed"/>
+                                    <TextBlock Text="Tập trung" Margin="11,0,0,0" VerticalAlignment="Center"
+                                               Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" FontSize="12" FontWeight="Medium" Visibility="Visible"/>
                                 </StackPanel>
                             </Button>
                             <Button Style="{StaticResource NavigationButton}" Tag="Water" Click="Nav_Click" ToolTip="Nước" AutomationProperties.Name="Nước">
@@ -159,8 +163,8 @@
                                     <Path Data="{StaticResource IconWater}" Width="17" Height="17" Stretch="Uniform"
                                           Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
                                           StrokeThickness="1.6" StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
-                                    <TextBlock Text="Nước" Margin="10,0,0,0" VerticalAlignment="Center"
-                                               Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"  Visibility="Collapsed"/>
+                                    <TextBlock Text="Nước" Margin="11,0,0,0" VerticalAlignment="Center"
+                                               Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" FontSize="12" FontWeight="Medium" Visibility="Visible"/>
                                 </StackPanel>
                             </Button>
                             <Button Style="{StaticResource NavigationButton}" Tag="Tasks" Click="Nav_Click" ToolTip="Công việc" AutomationProperties.Name="Công việc">
@@ -168,8 +172,8 @@
                                     <Path Data="{StaticResource IconTasks}" Width="17" Height="17" Stretch="Uniform"
                                           Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
                                           StrokeThickness="1.6" StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
-                                    <TextBlock Text="Công việc" Margin="10,0,0,0" VerticalAlignment="Center"
-                                               Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"  Visibility="Collapsed"/>
+                                    <TextBlock Text="Công việc" Margin="11,0,0,0" VerticalAlignment="Center"
+                                               Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" FontSize="12" FontWeight="Medium" Visibility="Visible"/>
                                 </StackPanel>
                             </Button>
                             <Button Style="{StaticResource NavigationButton}" Tag="Shelf" Click="Nav_Click" ToolTip="Kho tệp" AutomationProperties.Name="Kho tệp">
@@ -177,8 +181,8 @@
                                     <Path Data="{StaticResource IconShelf}" Width="17" Height="17" Stretch="Uniform"
                                           Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
                                           StrokeThickness="1.6" StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
-                                    <TextBlock Text="File Shelf" Margin="10,0,0,0" VerticalAlignment="Center"
-                                               Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"  Visibility="Collapsed"/>
+                                    <TextBlock Text="File Shelf" Margin="11,0,0,0" VerticalAlignment="Center"
+                                               Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" FontSize="12" FontWeight="Medium" Visibility="Visible"/>
                                 </StackPanel>
                             </Button>
                             <Button Style="{StaticResource NavigationButton}" Tag="System" Click="Nav_Click" ToolTip="Hệ thống" AutomationProperties.Name="Hệ thống">
@@ -186,8 +190,8 @@
                                     <Path Data="{StaticResource IconSystem}" Width="17" Height="17" Stretch="Uniform"
                                           Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
                                           StrokeThickness="1.6" StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
-                                    <TextBlock Text="Hệ thống" Margin="10,0,0,0" VerticalAlignment="Center"
-                                               Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"  Visibility="Collapsed"/>
+                                    <TextBlock Text="Hệ thống" Margin="11,0,0,0" VerticalAlignment="Center"
+                                               Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" FontSize="12" FontWeight="Medium" Visibility="Visible"/>
                                 </StackPanel>
                             </Button>
                             <Button Style="{StaticResource NavigationButton}" Tag="Settings" Click="Nav_Click" ToolTip="Cài đặt" AutomationProperties.Name="Cài đặt">
@@ -195,8 +199,8 @@
                                     <Path Data="{StaticResource IconSettings}" Width="17" Height="17" Stretch="Uniform"
                                           Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
                                           StrokeThickness="1.6" StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
-                                    <TextBlock Text="Cài đặt" Margin="10,0,0,0" VerticalAlignment="Center"
-                                               Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"  Visibility="Collapsed"/>
+                                    <TextBlock Text="Cài đặt" Margin="11,0,0,0" VerticalAlignment="Center"
+                                               Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" FontSize="12" FontWeight="Medium" Visibility="Visible"/>
                                 </StackPanel>
                             </Button>
                         </StackPanel>
@@ -207,7 +211,7 @@
                 </Border>
                 <Border Grid.Column="1" Background="{StaticResource PanelGlassGradient}"
                         BorderBrush="{DynamicResource GlassEdgeBrush}" BorderThickness="1"
-                        CornerRadius="20" Padding="18" Margin="0,0,0,10">
+                        CornerRadius="20" Padding="20" Margin="0,0,0,10">
                     <Grid>
                         <!-- Music -->
                         <Grid x:Name="PageMusic">
