@@ -21,7 +21,7 @@ internal sealed class IslandMotionService
     private readonly Window _window;
     private readonly Border _shell;
     private readonly FrameworkElement _expandedArea;
-    private readonly Image _brandMark;
+    private readonly System.Windows.Controls.Image _brandMark;
     private readonly TextBlock _statusText;
     private readonly FrameworkElement _navigationHost;
     private readonly Border _navigationIndicator;
@@ -43,7 +43,7 @@ internal sealed class IslandMotionService
         Window window,
         Border shell,
         FrameworkElement expandedArea,
-        Image brandMark,
+        System.Windows.Controls.Image brandMark,
         TextBlock statusText,
         FrameworkElement navigationHost,
         Border navigationIndicator)
@@ -300,7 +300,7 @@ internal sealed class IslandMotionService
         _activePageTransforms.Clear();
     }
 
-    public void MoveNavigationIndicator(Button? selected, bool reducedMotion)
+    public void MoveNavigationIndicator(System.Windows.Controls.Button? selected, bool reducedMotion)
     {
         var generation = ++_navigationVersion;
         if (selected is null)
@@ -465,7 +465,7 @@ internal sealed class IslandMotionService
         _expandedArea.RenderTransform = Transform.Identity;
     }
 
-    public void AnimateProgress(ProgressBar progress, double value, bool reducedMotion)
+    public void AnimateProgress(System.Windows.Controls.ProgressBar progress, double value, bool reducedMotion)
         => AnimateRangeValue(progress, value, reducedMotion);
 
     public void AnimateSlider(Slider slider, double value, bool reducedMotion)
@@ -599,7 +599,7 @@ internal sealed class CornerRadiusAnimation : AnimationTimeline
 
     protected override Freezable CreateInstanceCore() => new CornerRadiusAnimation();
 
-    protected override object GetCurrentValueCore(
+    public override object GetCurrentValue(
         object defaultOriginValue,
         object defaultDestinationValue,
         AnimationClock animationClock)
