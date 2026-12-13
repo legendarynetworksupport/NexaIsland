@@ -36,18 +36,32 @@ internal static class ThemeService
         if (accent is RgbColor custom)
             ApplyAccent(theme, custom);
 
-        var opacity = Math.Clamp(surfaceOpacityPercent, 60, 100) / 100d;
-        foreach (var key in SurfaceBrushKeys)
-        {
-            if (theme[key] is SolidColorBrush brush)
-                theme[key] = new SolidColorBrush(brush.Color) { Opacity = opacity };
-        }
+        SetSurfaceOpacity(theme, surfaceOpacityPercent);
 
         var dictionaries = application.Resources.MergedDictionaries;
         foreach (var previous in dictionaries.Where(item =>
                      item.Source?.OriginalString.Contains("Themes/Theme.", StringComparison.OrdinalIgnoreCase) == true).ToArray())
             dictionaries.Remove(previous);
         dictionaries.Add(theme);
+    }
+
+    public static void ApplySurfaceOpacity(System.Windows.Application application, int surfaceOpacityPercent)
+    {
+        ArgumentNullException.ThrowIfNull(application);
+        var activeTheme = application.Resources.MergedDictionaries.LastOrDefault(item =>
+            item.Source?.OriginalString.Contains("Themes/Theme.", StringComparison.OrdinalIgnoreCase) == true);
+        if (activeTheme is not null)
+            SetSurfaceOpacity(activeTheme, surfaceOpacityPercent);
+    }
+
+    private static void SetSurfaceOpacity(ResourceDictionary theme, int surfaceOpacityPercent)
+    {
+        var opacity = Math.Clamp(surfaceOpacityPercent, 60, 100) / 100d;
+        foreach (var key in SurfaceBrushKeys)
+        {
+            if (theme[key] is SolidColorBrush brush)
+                theme[key] = new SolidColorBrush(brush.Color) { Opacity = opacity };
+        }
     }
 
     private static void ApplyAccent(ResourceDictionary theme, RgbColor accent)
@@ -63,8 +77,8 @@ internal static class ThemeService
         theme["AccentHoverBrush"] = new SolidColorBrush(hover);
         theme["OnAccentBrush"] = new SolidColorBrush(textColor);
         theme["FocusBrush"] = new SolidColorBrush(color);
-        theme["NavigationSelectedBrush"] = new SolidColorBrush(Color.FromArgb(0x3A, accent.R, accent.G, accent.B));
-        theme["NavigationSelectedBorderBrush"] = new SolidColorBrush(Color.FromArgb(0xA6, accent.R, accent.G, accent.B));
+        theme["NavigationSelectedBrush"] = new SolidColorBrush(System.Windows.Media.Color.FromArgb(0x3A, accent.R, accent.G, accent.B));
+        theme["NavigationSelectedBorderBrush"] = new SolidColorBrush(System.Windows.Media.Color.FromArgb(0xA6, accent.R, accent.G, accent.B));
         theme[System.Windows.SystemColors.HighlightBrushKey] = new SolidColorBrush(color);
         theme[System.Windows.SystemColors.HighlightTextBrushKey] = new SolidColorBrush(textColor);
     }

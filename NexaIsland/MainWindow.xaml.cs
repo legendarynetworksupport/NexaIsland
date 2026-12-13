@@ -1821,7 +1821,14 @@ public partial class MainWindow : Window
         if (!IsLoaded || _loadingState) return;
         _state.SurfaceOpacityPercent = Math.Clamp((int)Math.Round(SurfaceOpacitySlider.Value), 60, 100);
         OpacityValueLabel.Text = $"{_state.SurfaceOpacityPercent}%";
-        ApplyThemePreferences();
+        try
+        {
+            ThemeService.ApplySurfaceOpacity(System.Windows.Application.Current, _state.SurfaceOpacityPercent);
+        }
+        catch (Exception ex)
+        {
+            CrashLogger.Write("Theme", ex, "Could not update surface opacity while dragging the slider.");
+        }
     }
 
     private void SurfaceOpacity_MouseUp(object sender, MouseButtonEventArgs e) => SaveState();
