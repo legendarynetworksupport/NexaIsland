@@ -10,7 +10,7 @@ namespace NexaIsland.Services;
 
 public sealed class StateStore
 {
-    private const int CurrentSchemaVersion = 2;
+    private const int CurrentSchemaVersion = 3;
     private const int MaximumSettingsFileBytes = 2 * 1024 * 1024;
     private const int MaximumWaterEntries = 10_000;
     private readonly string _directory = Path.Combine(
@@ -147,6 +147,7 @@ public sealed class StateStore
             ? state.LastPage
             : "Music";
         state.GlassStyle = state.GlassStyle is "Acrylic" or "Mica" or "None" ? state.GlassStyle : "Acrylic";
+        state.UiSize = state.UiSize is "Small" or "Medium" or "Large" ? state.UiSize : "Medium";
         state.FocusSession ??= new FocusSessionState();
         state.FocusHistory = FocusStatisticsService.Normalize(state.FocusHistory, DateTimeOffset.UtcNow);
         state.FocusSession.CompletedFocusSessions = Math.Max(0, state.FocusSession.CompletedFocusSessions);
