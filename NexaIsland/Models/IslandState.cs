@@ -10,6 +10,9 @@ public sealed class IslandState
     public string LastPage { get; set; } = "Music";
     public string GlassStyle { get; set; } = "Acrylic";
     public string UiSize { get; set; } = "Medium";
+    public string ThemeName { get; set; } = "Midnight";
+    public string AccentColorOverride { get; set; } = "";
+    public int SurfaceOpacityPercent { get; set; } = 88;
     public string PreferredMonitorDeviceName { get; set; } = "";
     public FocusSessionState FocusSession { get; set; } = new();
     public List<FocusSessionRecord> FocusHistory { get; set; } = [];
