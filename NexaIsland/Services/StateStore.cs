@@ -4,13 +4,14 @@ using System.Text.Json.Serialization;
 using NexaIsland.Core.Focus;
 using NexaIsland.Core.Tasks;
 using NexaIsland.Core.Water;
+using NexaIsland.Core.Themes;
 using NexaIsland.Models;
 
 namespace NexaIsland.Services;
 
 public sealed class StateStore
 {
-    private const int CurrentSchemaVersion = 2;
+    private const int CurrentSchemaVersion = 3;
     private const int MaximumSettingsFileBytes = 2 * 1024 * 1024;
     private const int MaximumWaterEntries = 10_000;
     private readonly string _directory = Path.Combine(
@@ -161,6 +162,13 @@ public sealed class StateStore
             : "Music";
         state.GlassStyle = state.GlassStyle is "Acrylic" or "Mica" or "None" ? state.GlassStyle : "Acrylic";
         state.UiSize = state.UiSize is "Small" or "Medium" or "Large" ? state.UiSize : "Medium";
+        state.ThemeName = state.ThemeName is "Midnight" or "Aurora" or "Sunset" or "Mono" or "Light" or "WindowsAccent"
+            ? state.ThemeName
+            : "Midnight";
+        state.AccentHex = ThemeColorUtility.TryParseHex(state.AccentHex, out var accent)
+            ? accent.ToHex()
+            : string.Empty;
+        state.SurfaceOpacityPercent = Math.Clamp(state.SurfaceOpacityPercent, 60, 100);
         state.FocusSession ??= new FocusSessionState();
         state.FocusHistory = FocusStatisticsService.Normalize(state.FocusHistory, DateTimeOffset.UtcNow);
         state.FocusSession.CompletedFocusSessions = Math.Max(0, state.FocusSession.CompletedFocusSessions);
