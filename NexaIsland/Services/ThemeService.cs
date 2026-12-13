@@ -11,7 +11,7 @@ internal static class ThemeService
     [
         "PanelBrush", "SurfaceBrush", "SurfaceRaisedBrush", "SurfaceHoverBrush",
         "SurfacePressedBrush", "SurfaceSubtleBrush", "SurfaceInsetBrush",
-        "InputBrush", "CardBrush", "NavigationSelectedBrush"
+        "InputBrush", "CardBrush", "NavigationSelectedBrush", "NavigationSelectedGradientBrush"
     ];
 
     public static void Apply(System.Windows.Application application, string? themeName, string? accentHex, int surfaceOpacityPercent)
@@ -59,22 +59,30 @@ internal static class ThemeService
         var opacity = Math.Clamp(surfaceOpacityPercent, 60, 100) / 100d;
         foreach (var key in SurfaceBrushKeys)
         {
-            if (theme[key] is SolidColorBrush brush)
-                theme[key] = new SolidColorBrush(brush.Color) { Opacity = opacity };
+            if (theme[key] is System.Windows.Media.Brush brush)
+            {
+                var clone = (System.Windows.Media.Brush)brush.CloneCurrentValue();
+                clone.Opacity = opacity;
+                theme[key] = clone;
+            }
         }
     }
 
     private static void ApplyAccent(ResourceDictionary theme, RgbColor accent)
     {
+        var companion = ThemeColorUtility.GetGradientCompanion(accent);
         var color = System.Windows.Media.Color.FromRgb(accent.R, accent.G, accent.B);
-        var hover = System.Windows.Media.Color.FromRgb(
-            (byte)Math.Min(255, accent.R + 24),
-            (byte)Math.Min(255, accent.G + 24),
-            (byte)Math.Min(255, accent.B + 24));
+        var hover = System.Windows.Media.Color.FromRgb(companion.R, companion.G, companion.B);
         var text = ThemeColorUtility.GetContrastingText(accent);
         var textColor = System.Windows.Media.Color.FromRgb(text.R, text.G, text.B);
         theme["AccentBrush"] = new SolidColorBrush(color);
         theme["AccentHoverBrush"] = new SolidColorBrush(hover);
+        theme["AccentGradientBrush"] = new LinearGradientBrush(color, hover, new Point(0, 0), new Point(1, 1));
+        theme["AccentHoverGradientBrush"] = new LinearGradientBrush(hover, color, new Point(0, 0), new Point(1, 1));
+        theme["NavigationSelectedGradientBrush"] = new LinearGradientBrush(
+            System.Windows.Media.Color.FromArgb(0x44, accent.R, accent.G, accent.B),
+            System.Windows.Media.Color.FromArgb(0x1F, companion.R, companion.G, companion.B),
+            new Point(0, 0), new Point(1, 0));
         theme["OnAccentBrush"] = new SolidColorBrush(textColor);
         theme["FocusBrush"] = new SolidColorBrush(color);
         theme["NavigationSelectedBrush"] = new SolidColorBrush(System.Windows.Media.Color.FromArgb(0x3A, accent.R, accent.G, accent.B));

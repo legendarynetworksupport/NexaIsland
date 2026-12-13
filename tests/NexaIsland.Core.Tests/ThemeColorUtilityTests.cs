@@ -41,6 +41,24 @@ public sealed class ThemeColorUtilityTests
         Assert.True(ThemeColorUtility.ContrastRatio(accent, foreground) >= 4.5);
     }
 
+    [Theory]
+    [InlineData(109, 40, 217)]
+    [InlineData(8, 145, 178)]
+    [InlineData(225, 29, 72)]
+    [InlineData(29, 78, 216)]
+    [InlineData(249, 250, 251)]
+    [InlineData(119, 119, 119)]
+    public void AccentGradientCompanionDoesNotReduceForegroundContrast(byte red, byte green, byte blue)
+    {
+        var accent = new RgbColor(red, green, blue);
+        var foreground = ThemeColorUtility.GetContrastingText(accent);
+        var companion = ThemeColorUtility.GetGradientCompanion(accent);
+
+        Assert.True(ThemeColorUtility.ContrastRatio(accent, foreground) >= 4.5);
+        Assert.True(ThemeColorUtility.ContrastRatio(companion, foreground) >=
+                    ThemeColorUtility.ContrastRatio(accent, foreground));
+    }
+
     [Fact]
     public void RelativeLuminanceIsBounded()
     {

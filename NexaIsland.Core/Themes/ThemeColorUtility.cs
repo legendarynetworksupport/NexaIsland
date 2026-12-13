@@ -49,6 +49,26 @@ public static class ThemeColorUtility
         return ContrastRatio(background, black) >= ContrastRatio(background, white) ? black : white;
     }
 
+    /// <summary>
+    /// Produces a subtle companion color for an accent gradient by moving toward
+    /// the already-selected readable foreground. This keeps contrast from dropping
+    /// at the second gradient stop.
+    /// </summary>
+    public static RgbColor GetGradientCompanion(RgbColor accent)
+    {
+        var foreground = GetContrastingText(accent);
+        var target = foreground.R < 128 ? (byte)255 : (byte)0;
+        const double blend = 0.16;
+
+        return new RgbColor(
+            BlendToward(accent.R, target, blend),
+            BlendToward(accent.G, target, blend),
+            BlendToward(accent.B, target, blend));
+    }
+
+    private static byte BlendToward(byte value, byte target, double amount)
+        => (byte)Math.Clamp(Math.Round(value + ((target - value) * amount)), 0, 255);
+
     private static double Linearize(byte component)
     {
         var value = component / 255d;
