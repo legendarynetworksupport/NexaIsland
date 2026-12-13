@@ -126,6 +126,8 @@ public partial class MainWindow : Window
         _media.Changed += Media_Changed;
         SystemEvents.SessionEnding += SystemEvents_SessionEnding;
         SystemEvents.DisplaySettingsChanged += SystemEvents_DisplaySettingsChanged;
+        SystemEvents.UserPreferenceChanged += SystemEvents_UserPreferenceChanged;
+        SystemParameters.StaticPropertyChanged += SystemParameters_StaticPropertyChanged;
     }
 
     private async void Window_Loaded(object sender, RoutedEventArgs e)
@@ -1014,6 +1016,8 @@ public partial class MainWindow : Window
         SaveState();
         SystemEvents.SessionEnding -= SystemEvents_SessionEnding;
         SystemEvents.DisplaySettingsChanged -= SystemEvents_DisplaySettingsChanged;
+        SystemEvents.UserPreferenceChanged -= SystemEvents_UserPreferenceChanged;
+        SystemParameters.StaticPropertyChanged -= SystemParameters_StaticPropertyChanged;
         _windowSource?.RemoveHook(WindowMessageHook);
         _windowSource = null;
         StopTransientAnimations();
@@ -1032,6 +1036,35 @@ public partial class MainWindow : Window
     {
         _reallyExit = true;
         Close();
+    }
+
+    private void SystemEvents_UserPreferenceChanged(object? sender, UserPreferenceChangedEventArgs e)
+    {
+        if (_state.ThemeName != "WindowsAccent" || Dispatcher.HasShutdownStarted)
+            return;
+
+        Dispatcher.BeginInvoke(new Action(() =>
+        {
+            RunStartupStep("WindowsTheme", ApplyThemeFromState);
+            UpdateNavigationState();
+        }), DispatcherPriority.Background);
+    }
+
+    private void SystemParameters_StaticPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName != nameof(SystemParameters.ClientAreaAnimation) || Dispatcher.HasShutdownStarted)
+            return;
+
+        Dispatcher.BeginInvoke(new Action(() =>
+        {
+            if (!SystemParameters.ClientAreaAnimation)
+                StopTransientAnimations();
+            else
+            {
+                UpdatePageTimers();
+                UpdateMusicPulse();
+            }
+        }), DispatcherPriority.Background);
     }
 
     private void SystemEvents_SessionEnding(object? sender, SessionEndingEventArgs e)
