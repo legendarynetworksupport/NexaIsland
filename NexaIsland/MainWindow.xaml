@@ -282,7 +282,8 @@
                                             <TextBlock x:Name="WaterAmount" Text="0 ml" FontSize="28" Foreground="{DynamicResource PrimaryTextBrush}" FontWeight="SemiBold" />
                                             <TextBlock x:Name="WaterProgressText" Text="Mục tiêu hôm nay: 2.000 ml" Style="{StaticResource MutedText}" Margin="0,4,0,8" />
                                             <ProgressBar x:Name="WaterProgress" Minimum="0" Maximum="100" Height="7" />
-                                            <WrapPanel HorizontalAlignment="Center" Margin="0,12,0,0">
+                                            <TextBlock Text="Thêm nhanh" Style="{StaticResource MutedText}" Margin="3,10,3,0" />
+                                            <WrapPanel HorizontalAlignment="Center" Margin="0,4,0,0">
                                                 <Button Content="+150 ml" Tag="150" Click="AddWater_Click" />
                                                 <Button Content="+250 ml" Tag="250" Click="AddWater_Click" />
                                                 <Button Content="+500 ml" Tag="500" Click="AddWater_Click" />
@@ -293,35 +294,39 @@
                                             <TextBlock x:Name="WaterHistoryText" Text="Chưa có dữ liệu" Foreground="{DynamicResource SecondaryTextBrush}" FontSize="12" TextWrapping="Wrap" Margin="3,0,3,0" />
                                         </StackPanel>
                                     </Border>
-                                    <TextBlock Text="Mục tiêu hằng ngày (ml)" Style="{StaticResource MutedText}" Margin="0,13,0,5" />
-                                    <StackPanel Orientation="Horizontal">
-                                        <TextBox x:Name="WaterGoalInput" Width="95" Text="2000" />
-                                        <Button Content="Lưu mục tiêu" Click="SaveWaterGoal_Click" />
-                                    </StackPanel>
-                                    <TextBlock Text="Dung tích bình của tôi (50–2.000 ml)" Style="{StaticResource MutedText}" Margin="0,12,0,5" />
-                                    <StackPanel Orientation="Horizontal">
-                                        <TextBox x:Name="WaterBottleInput" Width="95" Text="250" />
-                                        <Button Content="Lưu dung tích" Click="SaveWaterBottle_Click" />
-                                    </StackPanel>
-                                    <CheckBox x:Name="WaterReminderCheck" Content="Bật nhắc uống nước theo lịch" Checked="WaterReminder_Changed" Unchecked="WaterReminder_Changed" Margin="0,12,0,4" />
-                                    <TextBlock Text="Khung giờ nhắc (HH:mm; hỗ trợ qua nửa đêm)" Style="{StaticResource MutedText}" Margin="2,4,2,5" />
-                                    <StackPanel Orientation="Horizontal">
-                                        <TextBox x:Name="WaterReminderStartInput" Width="76" Text="08:00" />
-                                        <TextBlock Text="đến" Style="{StaticResource MutedText}" VerticalAlignment="Center" Margin="8,0" />
-                                        <TextBox x:Name="WaterReminderEndInput" Width="76" Text="22:00" />
-                                    </StackPanel>
-                                    <TextBlock Text="Chu kỳ nhắc" Style="{StaticResource MutedText}" Margin="2,8,2,5" />
-                                    <StackPanel Orientation="Horizontal">
-                                        <ComboBox x:Name="WaterReminderIntervalCombo" Width="150" SelectedValuePath="Tag">
-                                            <ComboBoxItem Content="Mỗi 30 phút" Tag="30" />
-                                            <ComboBoxItem Content="Mỗi 45 phút" Tag="45" />
-                                            <ComboBoxItem Content="Mỗi 60 phút" Tag="60" />
-                                            <ComboBoxItem Content="Mỗi 90 phút" Tag="90" />
-                                            <ComboBoxItem Content="Mỗi 120 phút" Tag="120" />
-                                        </ComboBox>
-                                        <Button Content="Lưu lịch nhắc" Click="SaveWaterReminderSettings_Click" />
-                                    </StackPanel>
-                                    <TextBlock Text="Nexa tự dừng nhắc khi đạt mục tiêu ngày và tiếp tục tính lại khi sang ngày mới." Style="{StaticResource MutedText}" TextWrapping="Wrap" Margin="2,8,2,4" />
+                                    <Expander Header="Mục tiêu & lịch nhắc" IsExpanded="False">
+                                        <StackPanel Margin="4,8,0,0">
+                                        <TextBlock Text="Mục tiêu hằng ngày (ml)" Style="{StaticResource MutedText}" Margin="0,13,0,5" />
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBox x:Name="WaterGoalInput" Width="95" Text="2000" />
+                                            <Button Content="Lưu mục tiêu" Click="SaveWaterGoal_Click" />
+                                        </StackPanel>
+                                        <TextBlock Text="Dung tích bình của tôi (50–2.000 ml)" Style="{StaticResource MutedText}" Margin="0,12,0,5" />
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBox x:Name="WaterBottleInput" Width="95" Text="250" />
+                                            <Button Content="Lưu dung tích" Click="SaveWaterBottle_Click" />
+                                        </StackPanel>
+                                        <CheckBox x:Name="WaterReminderCheck" Content="Bật nhắc uống nước theo lịch" Checked="WaterReminder_Changed" Unchecked="WaterReminder_Changed" Margin="0,12,0,4" />
+                                        <TextBlock Text="Khung giờ nhắc (HH:mm; hỗ trợ qua nửa đêm)" Style="{StaticResource MutedText}" Margin="2,4,2,5" />
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBox x:Name="WaterReminderStartInput" Width="76" Text="08:00" />
+                                            <TextBlock Text="đến" Style="{StaticResource MutedText}" VerticalAlignment="Center" Margin="8,0" />
+                                            <TextBox x:Name="WaterReminderEndInput" Width="76" Text="22:00" />
+                                        </StackPanel>
+                                        <TextBlock Text="Chu kỳ nhắc" Style="{StaticResource MutedText}" Margin="2,8,2,5" />
+                                        <StackPanel Orientation="Horizontal">
+                                            <ComboBox x:Name="WaterReminderIntervalCombo" Width="150" SelectedValuePath="Tag">
+                                                <ComboBoxItem Content="Mỗi 30 phút" Tag="30" />
+                                                <ComboBoxItem Content="Mỗi 45 phút" Tag="45" />
+                                                <ComboBoxItem Content="Mỗi 60 phút" Tag="60" />
+                                                <ComboBoxItem Content="Mỗi 90 phút" Tag="90" />
+                                                <ComboBoxItem Content="Mỗi 120 phút" Tag="120" />
+                                            </ComboBox>
+                                            <Button Content="Lưu lịch nhắc" Click="SaveWaterReminderSettings_Click" />
+                                        </StackPanel>
+                                        <TextBlock Text="Nexa tự dừng nhắc khi đạt mục tiêu ngày và tiếp tục tính lại khi sang ngày mới." Style="{StaticResource MutedText}" TextWrapping="Wrap" Margin="2,8,2,4" />
+                                        </StackPanel>
+                                    </Expander>
                                 </StackPanel>
                             </ScrollViewer>
                         </Grid>
@@ -490,12 +495,12 @@
                                         </ComboBox>
                                         <TextBlock x:Name="GlassStatusText" Text="Hiệu ứng kính đang được khởi tạo."
                                                    Style="{StaticResource MutedText}" TextWrapping="Wrap" Margin="0,5,0,8" />
+                                        <Button Content="Mở thư mục dữ liệu" HorizontalAlignment="Left" Click="OpenDataFolder_Click" Margin="0,8,0,0" />
+                                        <Button Content="Thoát Nexa Island" HorizontalAlignment="Left" Click="Quit_Click" />
                                     </StackPanel>
                                 </Expander>
                                 <TextBlock Text="Bảng màu và hiệu ứng được áp dụng trực tiếp, không cần khởi động lại." Foreground="{DynamicResource PrimaryTextBrush}" TextWrapping="Wrap" />
                                 <TextBlock Text="Dữ liệu và thiết lập được lưu tại %LOCALAPPDATA%\NexaIsland. Không có đăng nhập, quảng cáo hoặc phân tích sử dụng." Style="{StaticResource MutedText}" TextWrapping="Wrap" Margin="0,18,0,0" />
-                                <Button Content="Mở thư mục dữ liệu" HorizontalAlignment="Left" Click="OpenDataFolder_Click" Margin="0,12,0,0" />
-                                <Button Content="Thoát Nexa Island" HorizontalAlignment="Left" Click="Quit_Click" />
                             </StackPanel>
                             </ScrollViewer>
                         </Grid>

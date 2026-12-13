@@ -46,6 +46,8 @@ Run this checklist on Windows 10 build 19041+ and Windows 11. Record OS build, d
 - [ ] Check Midnight, Aurora, Sunset, Mono, Light and WindowsAccent on Windows 10/11. Confirm the mark remains consistent, controls stay readable and the selected theme updates without restarting.
 - [ ] Verify Monitor and WinGlass options are inside the collapsed “Nâng cao” expander; opening it preserves the selected monitor and glass mode while changing the theme.
 - [ ] Verify File Shelf presents “Chọn file...” as the primary action and “Chọn thư mục...” as the secondary action.
+- [ ] Verify Water keeps quick-add/bottle/undo actions visible while daily goal, bottle size and reminder schedule are collapsed under “Mục tiêu & lịch nhắc”; expand and verify existing values and save handlers remain functional.
+- [ ] Verify Settings keeps common choices visible while data-folder opening and Quit live inside “Nâng cao”; confirm tray Quit remains available.
 - [ ] Navigate every page using Tab, Shift+Tab and Enter; confirm active navigation is visible and the keyboard-focus outline never disappears.
 - [ ] Test hover, pressed and disabled controls; verify labels remain legible and focus order follows the visual navigation order.
 - [ ] Check the monochrome mark, ICO and vector icons at 100%, 150% and 200% display scaling; no blur, clipping or text overlap. Verify Acrylic/Mica transparency on Windows 11 and the readable fallback on Windows 10.

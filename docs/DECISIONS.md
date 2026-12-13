@@ -205,3 +205,9 @@ The supplied upgrade specification's Phases 1–9 are not complete. Highest prio
 - IslandSizingPolicy already calculates compact/expanded sizes from monitor work-area DIPs, returns one UiScale for Small/Medium/Large and clamps visible bounds to 90% of the work area. MainWindow converts the selected monitor's physical WinForms rectangle to WPF DIPs and applies the scale through the shell root LayoutTransform.
 - Fixed the monitor/DPI failure fallback so it also parses and applies the saved UiSize rather than silently resetting the root scale to Medium. The fallback uses WPF primary-screen DIPs and recenters the scaled window.
 - Core tests cover 1366×728 laptop, 1920×1040 Full HD, 3840×2100 4K, user scale and 90% constraints. Physical DPI transitions, monitor unplug/replug and actual page clipping remain manual Windows QA.
+
+
+## 2026-12-13 — Water and Settings visual density
+
+- Water keeps quick intake amounts, the user's bottle as the primary add action, Undo and seven-day summary in the main view. Goal, bottle-size and reminder schedule controls remain in the same page and retain their control names/handlers, but are grouped under a collapsed "Mục tiêu & lịch nhắc" Expander to reduce simultaneous controls.
+- Settings keeps startup, fullscreen, size, theme, accent, surface opacity, Reduced Motion and Pin Open visible. Monitor, WinGlass, open-data-folder and application Quit remain available under "Nâng cao". The tray continues to provide its independent Quit command.
