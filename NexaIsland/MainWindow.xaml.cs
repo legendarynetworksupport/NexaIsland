@@ -7,6 +7,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Media.Animation;
 using System.Windows.Interop;
 using System.Windows.Threading;
 using Microsoft.Win32;
@@ -76,16 +77,23 @@ public partial class MainWindow : Window
     private CancellationTokenSource? _lyricsCancellation;
     private string _requestedLyricsTrack = "";
     private HwndSource? _windowSource;
+    private Storyboard? _morphStoryboard;
+    private Storyboard? _pageStoryboard;
+    private Storyboard? _staggerStoryboard;
+    private Storyboard? _musicPulseStoryboard;
+    private Storyboard? _statusStoryboard;
+    private bool _isMorphing;
 
     public bool StartHidden { get; set; }
 
     public MainWindow()
     {
         InitializeComponent();
+        SizeChanged += MainWindow_SizeChanged;
         _expandTimer = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromMilliseconds(120) };
         _expandTimer.Tick += (_, _) => { _expandTimer.Stop(); SetExpanded(true); };
         _collapseTimer = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromMilliseconds(450) };
-        _collapseTimer.Tick += (_, _) => { _collapseTimer.Stop(); if (!IsMouseOver) SetExpanded(false); };
+        _collapseTimer.Tick += (_, _) => { _collapseTimer.Stop(); if (!IsMouseOver && !_state.PinOpen && !HasOpenFlyout() && !_isFileDragOver) SetExpanded(false); };
         _mediaProgressTimer = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromSeconds(1) };
         _mediaProgressTimer.Tick += (_, _) => UpdateMediaProgress();
         _notificationTimer = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromSeconds(4) };
@@ -94,6 +102,8 @@ public partial class MainWindow : Window
             _notificationTimer.Stop();
             _notificationActive = false;
             CompactStatus.Text = _media.Current.IsPlaying ? $"♫ {Shorten(_media.Current.Title, 30)}" : "Sẵn sàng · gọn nhẹ";
+            CompactStatus.Opacity = 1;
+            CompactStatus.RenderTransform = Transform.Identity;
         };
         _focusTimer = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromSeconds(1) };
         _focusTimer.Tick += FocusTimer_Tick;
@@ -356,38 +366,58 @@ public partial class MainWindow : Window
         SaveState();
     }
 
+    private WinForms.Screen? GetSelectedScreen() =>
+        WinForms.Screen.AllScreens.FirstOrDefault(candidate =>
+            string.Equals(candidate.DeviceName, _state.PreferredMonitorDeviceName, StringComparison.OrdinalIgnoreCase))
+        ?? WinForms.Screen.PrimaryScreen;
+
+    private IslandWindowSize GetWindowTargetSize(bool expanded)
+    {
+        var screen = GetSelectedScreen();
+        if (screen is null)
+            return expanded ? new IslandWindowSize(760, 470) : new IslandWindowSize(460, 66);
+
+        var bounds = screen.WorkingArea;
+        var dpi = WinInterop.GetDpiScaleForBounds(bounds);
+        var uiScale = IslandSizingPolicy.GetUiScale(_state.UiSize);
+        var sizes = IslandSizingPolicy.Calculate(
+            bounds.Width / dpi.X / uiScale,
+            bounds.Height / dpi.Y / uiScale);
+
+        // Apply one transform so type, controls and spacing scale together.
+        Shell.LayoutTransform = Math.Abs(uiScale - 1d) < 0.001
+            ? Transform.Identity
+            : new ScaleTransform(uiScale, uiScale);
+
+        var target = expanded ? sizes.Expanded : sizes.Compact;
+        return new IslandWindowSize(target.Width * uiScale, target.Height * uiScale);
+    }
+
+    private void CenterWindowOnSelectedMonitor()
+    {
+        var screen = GetSelectedScreen();
+        if (screen is null)
+            return;
+
+        var bounds = screen.WorkingArea;
+        var dpi = WinInterop.GetDpiScaleForBounds(bounds);
+        var handle = new WindowInteropHelper(this).Handle;
+        if (WinInterop.TryCenterWindowOnMonitor(handle, bounds, Width, Height, dpi.X, dpi.Y))
+            return;
+
+        Left = Math.Max(0, (SystemParameters.PrimaryScreenWidth - Width) / 2);
+        Top = 0;
+    }
+
     private void SetWindowPosition()
     {
         try
         {
-            var screen = WinForms.Screen.AllScreens.FirstOrDefault(candidate =>
-                string.Equals(candidate.DeviceName, _state.PreferredMonitorDeviceName, StringComparison.OrdinalIgnoreCase))
-                ?? WinForms.Screen.PrimaryScreen;
-            if (screen is null) return;
-
-            var bounds = screen.WorkingArea;
-            var dpi = WinInterop.GetDpiScaleForBounds(bounds);
-            var uiScale = IslandSizingPolicy.GetUiScale(_state.UiSize);
-            var sizes = IslandSizingPolicy.Calculate(
-                bounds.Width / dpi.X / uiScale,
-                bounds.Height / dpi.Y / uiScale);
-            var target = _expanded ? sizes.Expanded : sizes.Compact;
-
-            // Scale the whole visual tree once so text, controls and spacing stay in proportion.
-            Shell.LayoutTransform = Math.Abs(uiScale - 1d) < 0.001
-                ? Transform.Identity
-                : new ScaleTransform(uiScale, uiScale);
-
-            Width = target.Width * uiScale;
-            Height = target.Height * uiScale;
-
-            var handle = new WindowInteropHelper(this).Handle;
-            if (WinInterop.TryPositionWindowOnMonitor(handle, bounds, Width, Height, dpi.X, dpi.Y))
-                return;
-
-            // Best-effort WPF fallback if native physical positioning is unavailable.
-            Left = Math.Max(0, (SystemParameters.PrimaryScreenWidth - Width) / 2);
-            Top = 0;
+            var target = GetWindowTargetSize(_expanded);
+            Width = target.Width;
+            Height = target.Height;
+            if (IsLoaded || IsVisible)
+                CenterWindowOnSelectedMonitor();
         }
         catch (Exception ex)
         {
@@ -397,21 +427,87 @@ public partial class MainWindow : Window
         }
     }
 
+    private void MainWindow_SizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        if (!_isMorphing || !IsLoaded)
+            return;
+
+        try { CenterWindowOnSelectedMonitor(); }
+        catch (Exception ex) { CrashLogger.Write("WindowPosition", ex, "Could not keep the island centered during its transition."); }
+    }
+
+    private bool ShouldAnimateMotion =>
+        !_state.ReduceMotion && SystemParameters.ClientAreaAnimation && IsLoaded && IsVisible;
+
     private void SetExpanded(bool expanded)
     {
         _collapseTimer.Stop();
         if (_expanded == expanded)
         {
             UpdatePageTimers();
+            UpdateMusicPulse();
             return;
         }
+
+        var currentWidth = Width;
+        var currentHeight = Height;
+        _morphStoryboard?.Stop(this);
+        _morphStoryboard = null;
+        Width = currentWidth;
+        Height = currentHeight;
+
+        var target = GetWindowTargetSize(expanded);
         _expanded = expanded;
-        Width = expanded ? 760 : 460;
-        Height = expanded ? 470 : 66;
-        SetWindowPosition();
-        ExpandedArea.Visibility = expanded ? Visibility.Visible : Visibility.Collapsed;
-        if (expanded) SelectPage(_currentPage);
+        if (expanded)
+        {
+            ExpandedArea.Visibility = Visibility.Visible;
+            ExpandedArea.Opacity = ShouldAnimateMotion ? 0 : 1;
+            SelectPage(_currentPage);
+        }
+
+        if (!ShouldAnimateMotion)
+        {
+            Width = target.Width;
+            Height = target.Height;
+            Shell.CornerRadius = expanded ? new CornerRadius(18) : new CornerRadius(24);
+            if (!expanded)
+            {
+                ExpandedArea.Visibility = Visibility.Collapsed;
+                ExpandedArea.Opacity = 1;
+            }
+            SetWindowPosition();
+        }
+        else
+        {
+            _isMorphing = true;
+            var storyboard = IslandMotion.CreateMorph(this, Shell, ExpandedArea, target, expanded);
+            Width = target.Width;
+            Height = target.Height;
+            _morphStoryboard = storyboard;
+            storyboard.Completed += (_, _) =>
+            {
+                _isMorphing = false;
+                Shell.CornerRadius = expanded ? new CornerRadius(18) : new CornerRadius(24);
+                if (expanded)
+                {
+                    ExpandedArea.Opacity = 1;
+                }
+                else
+                {
+                    ExpandedArea.Visibility = Visibility.Collapsed;
+                    ExpandedArea.Opacity = 1;
+                }
+
+                CenterWindowOnSelectedMonitor();
+                _morphStoryboard = null;
+                UpdatePageTimers();
+                UpdateMusicPulse();
+            };
+            storyboard.Begin(this, HandoffBehavior.SnapshotAndReplace, true);
+        }
+
         UpdatePageTimers();
+        UpdateMusicPulse();
     }
 
     private void Window_MouseEnter(object sender, WpfMouseEventArgs e)
@@ -427,6 +523,9 @@ public partial class MainWindow : Window
     private void Window_MouseLeave(object sender, WpfMouseEventArgs e)
     {
         _expandTimer.Stop();
+        if (_state.PinOpen || HasOpenFlyout() || _isFileDragOver)
+            return;
+
         _collapseTimer.Stop();
         _collapseTimer.Start();
     }
@@ -450,6 +549,7 @@ public partial class MainWindow : Window
         }
         _hiddenByUser = true;
         _fullscreenTimer.Stop();
+        StopTransientAnimations();
         Hide();
         UpdatePageTimers();
     }
@@ -465,6 +565,7 @@ public partial class MainWindow : Window
         _currentPage = page;
         _state.LastPage = page;
         if (IsLoaded) SaveState();
+
         PageMusic.Visibility = page == "Music" ? Visibility.Visible : Visibility.Collapsed;
         PageLyrics.Visibility = page == "Lyrics" ? Visibility.Visible : Visibility.Collapsed;
         PageFocus.Visibility = page == "Focus" ? Visibility.Visible : Visibility.Collapsed;
@@ -474,9 +575,115 @@ public partial class MainWindow : Window
         PageSystem.Visibility = page == "System" ? Visibility.Visible : Visibility.Collapsed;
         PageSettings.Visibility = page == "Settings" ? Visibility.Visible : Visibility.Collapsed;
         UpdateNavigationState();
+
+        var activePage = GetPageElement(page);
+        _pageStoryboard?.Stop(this);
+        _staggerStoryboard?.Stop(this);
+        _pageStoryboard = null;
+        _staggerStoryboard = null;
+        if (ShouldAnimateMotion && _expanded && activePage is not null)
+        {
+            var pageStoryboard = IslandMotion.CreatePageEnter(activePage);
+            _pageStoryboard = pageStoryboard;
+            pageStoryboard.Completed += (_, _) =>
+            {
+                activePage.Opacity = 1;
+                activePage.RenderTransform = Transform.Identity;
+                _pageStoryboard = null;
+            };
+            pageStoryboard.Begin(this, HandoffBehavior.SnapshotAndReplace, true);
+
+            var staggered = page switch
+            {
+                "Tasks" => IslandMotion.CreateStaggeredEntrance(TaskItems.Children.OfType<UIElement>()),
+                "Shelf" => IslandMotion.CreateStaggeredEntrance(ShelfItems.Children.OfType<UIElement>()),
+                _ => null
+            };
+            if (staggered is not null)
+            {
+                _staggerStoryboard = staggered;
+                staggered.Completed += (_, _) =>
+                {
+                    var elements = page == "Tasks"
+                        ? TaskItems.Children.OfType<UIElement>()
+                        : ShelfItems.Children.OfType<UIElement>();
+                    foreach (var element in elements)
+                    {
+                        element.Opacity = 1;
+                        element.RenderTransform = Transform.Identity;
+                    }
+                    _staggerStoryboard = null;
+                };
+                staggered.Begin(this, HandoffBehavior.SnapshotAndReplace, true);
+            }
+        }
+        else if (activePage is not null)
+        {
+            activePage.Opacity = 1;
+            activePage.RenderTransform = Transform.Identity;
+        }
+
         if (page == "System") UpdateSystemInfo();
         if (page == "Music") UpdateMedia(_media.Current);
         UpdatePageTimers();
+        UpdateMusicPulse();
+    }
+
+    private FrameworkElement? GetPageElement(string page) => page switch
+    {
+        "Music" => PageMusic,
+        "Lyrics" => PageLyrics,
+        "Focus" => PageFocus,
+        "Water" => PageWater,
+        "Tasks" => PageTasks,
+        "Shelf" => PageShelf,
+        "System" => PageSystem,
+        "Settings" => PageSettings,
+        _ => null
+    };
+
+    private bool HasOpenFlyout() =>
+        ThemeCombo.IsDropDownOpen ||
+        MonitorCombo.IsDropDownOpen ||
+        UiSizeCombo.IsDropDownOpen ||
+        GlassStyleCombo.IsDropDownOpen ||
+        WaterReminderIntervalCombo.IsDropDownOpen ||
+        TaskFilterCombo.IsDropDownOpen;
+
+    private void StopTransientAnimations()
+    {
+        _morphStoryboard?.Stop(this);
+        _pageStoryboard?.Stop(this);
+        _staggerStoryboard?.Stop(this);
+        _musicPulseStoryboard?.Stop(this);
+        _statusStoryboard?.Stop(this);
+        _morphStoryboard = null;
+        _pageStoryboard = null;
+        _staggerStoryboard = null;
+        _musicPulseStoryboard = null;
+        _statusStoryboard = null;
+        _isMorphing = false;
+        CompactStatus.Opacity = 1;
+        CompactStatus.RenderTransform = Transform.Identity;
+    }
+
+    private void UpdateMusicPulse()
+    {
+        var shouldPulse = ShouldAnimateMotion && _expanded &&
+            _currentPage == "Music" && _media.Current.IsPlaying;
+
+        if (!shouldPulse)
+        {
+            _musicPulseStoryboard?.Stop(this);
+            _musicPulseStoryboard = null;
+            return;
+        }
+
+        if (_musicPulseStoryboard is not null)
+            return;
+
+        _musicPulseStoryboard = IslandMotion.CreateMarkPulse(BrandMark);
+        _musicPulseStoryboard.Begin(this, HandoffBehavior.SnapshotAndReplace, true);
     }
 
     private void UpdateNavigationState()
@@ -511,6 +718,7 @@ public partial class MainWindow : Window
         else _mediaProgressTimer.Stop();
 
         UpdateFocusTimerCadence();
+        UpdateMusicPulse();
     }
 
     private void UpdateFocusTimerCadence()
@@ -579,6 +787,7 @@ public partial class MainWindow : Window
 
         _hiddenByUser = true;
         _fullscreenTimer.Stop();
+        StopTransientAnimations();
         Hide();
         UpdatePageTimers();
     }
@@ -645,6 +854,7 @@ public partial class MainWindow : Window
         SystemEvents.DisplaySettingsChanged -= SystemEvents_DisplaySettingsChanged;
         _windowSource?.RemoveHook(WindowMessageHook);
         _windowSource = null;
+        StopTransientAnimations();
         _expandTimer.Stop(); _collapseTimer.Stop(); _focusTimer.Stop(); _reminderTimer.Stop();
         _fullscreenTimer.Stop(); _lyricsTimer.Stop(); _systemTimer.Stop(); _mediaProgressTimer.Stop(); _notificationTimer.Stop(); _volumeApplyTimer.Stop();
         _lyricsCancellation?.Cancel();
@@ -764,6 +974,18 @@ public partial class MainWindow : Window
 
         _notificationActive = true;
         CompactStatus.Text = title;
+        if (ShouldAnimateMotion)
+        {
+            _statusStoryboard?.Stop(this);
+            _statusStoryboard = IslandMotion.CreateStatusEntrance(CompactStatus);
+            _statusStoryboard.Completed += (_, _) =>
+            {
+                CompactStatus.Opacity = 1;
+                CompactStatus.RenderTransform = Transform.Identity;
+                _statusStoryboard = null;
+            };
+            _statusStoryboard.Begin(this, HandoffBehavior.SnapshotAndReplace, true);
+        }
         _notificationTimer.Stop();
         _notificationTimer.Start();
     }
@@ -789,6 +1011,7 @@ public partial class MainWindow : Window
         if (!_notificationActive)
             CompactStatus.Text = snapshot.IsPlaying ? $"♫ {Shorten(snapshot.Title, 30)}" : "Sẵn sàng · gọn nhẹ";
         UpdatePageTimers();
+        UpdateMusicPulse();
         var key = snapshot.Title + "|" + snapshot.Artist;
         if (_lyricsLoading && _requestedLyricsTrack.Length > 0 && _requestedLyricsTrack != key)
             _lyricsCancellation?.Cancel();
@@ -817,7 +1040,22 @@ public partial class MainWindow : Window
         {
             SeekSlider.Maximum = duration.TotalSeconds;
             if (!SeekSlider.IsMouseCaptureWithin)
-                SeekSlider.Value = Math.Clamp(position.TotalSeconds, 0, duration.TotalSeconds);
+            {
+                var target = Math.Clamp(position.TotalSeconds, 0, duration.TotalSeconds);
+                if (ShouldAnimateMotion)
+                {
+                    SeekSlider.BeginAnimation(Slider.ValueProperty, new DoubleAnimation(
+                        SeekSlider.Value, target, TimeSpan.FromMilliseconds(360))
+                    {
+                        EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
+                    });
+                }
+                else
+                {
+                    SeekSlider.BeginAnimation(Slider.ValueProperty, null);
+                    SeekSlider.Value = target;
+                }
+            }
         }
         MediaPosition.Text = FormatTime(position);
     }
@@ -1718,6 +1956,7 @@ public partial class MainWindow : Window
         if (fullscreen && IsVisible)
         {
             _hiddenByFullscreen = true;
+            StopTransientAnimations();
             Hide();
             UpdatePageTimers();
         }
