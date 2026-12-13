@@ -26,12 +26,26 @@ public sealed class StateStore
 
     public StateStore()
     {
-        Directory.CreateDirectory(_directory);
+        // Keep construction side-effect free: LocalAppData may be unavailable or read-only.
+        // The actual read is performed asynchronously by MainWindow during startup.
         _file = Path.Combine(_directory, "settings.json");
         _backupFile = _file + ".bak";
     }
 
     public IslandState Load()
+    {
+        try
+        {
+            return LoadCore();
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException and not StackOverflowException)
+        {
+            CrashLogger.Write("Storage", ex, "Settings could not be loaded safely; continuing with default settings.");
+            return new IslandState();
+        }
+    }
+
+    private IslandState LoadCore()
     {
         var loadedFromBackup = false;
         var state = TryLoad(_file, out var primaryError);
@@ -127,7 +141,7 @@ public sealed class StateStore
 
             return JsonSerializer.Deserialize<IslandState>(stream, _options);
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException or NotSupportedException or InvalidDataException)
+        catch (Exception ex) when (ex is not OutOfMemoryException and not StackOverflowException)
         {
             error = ex;
             return null;
