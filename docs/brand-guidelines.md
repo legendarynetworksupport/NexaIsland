@@ -28,7 +28,7 @@ Nexa Island is a small, calm layer above the desktop: present when useful, quiet
 
 Semantic resource keys remain stable across dictionaries: `PanelBrush`, `SurfaceBrush`, `PrimaryTextBrush`, `AccentBrush`, `SuccessBrush`, `WarningBrush`, and `DangerBrush`. Accent overrides accept `#RRGGBB`; surface opacity is user-adjustable from 60% to 100%.
 
-All theme body-text combinations must meet WCAG AA contrast (4.5:1). Large text and essential iconography must meet at least 3:1. Status is never conveyed by color alone. Verify high-contrast mode and the Windows 10 translucent fallback on real devices.
+All theme body-text combinations must meet WCAG AA contrast (4.5:1). Large text and essential iconography must meet at least 3:1. Status is never conveyed by color alone. When Windows High Contrast is active, the system window, text, control and highlight colors override all Nexa palettes and opacity settings; the saved user theme returns when High Contrast is disabled. Verify this behavior and the Windows 10 translucent fallback on real devices.
 
 ## Typography
 
