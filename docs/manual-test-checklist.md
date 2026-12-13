@@ -133,3 +133,11 @@ Run this checklist on Windows 10 build 19041+ and Windows 11. Record OS build, d
 - [ ] Verify the tray icon appears before optional media initialization and remains available while the process is alive.
 - [ ] Use tray actions: Mở Nexa Island, Ẩn xuống khay, Cài đặt, Mở thư mục nhật ký and Thoát.
 - [ ] Temporarily remove or rename the embedded ICO in a test build; verify the Windows application icon is used as a fallback.
+
+
+## 0.11.0 sizing and target monitor
+
+- [ ] Verify Small / Medium / Large settings persist after restart and scale the complete surface consistently.
+- [ ] Test 1366×768, 1920×1080 and 3840×2160 work areas at 100%, 125%, 150% and 200% display scaling.
+- [ ] Select a secondary monitor positioned left/right/above the primary; verify the island is top-centered and clamped inside its working area.
+- [ ] Disconnect the selected monitor; verify fallback to the primary monitor without off-screen placement.
