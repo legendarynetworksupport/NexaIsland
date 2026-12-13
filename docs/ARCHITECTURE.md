@@ -27,7 +27,7 @@ ThemePreferences keeps existing flat settings JSON field names (ThemeName, Accen
 
 ## Persistence
 
-The current release continues to read `%LOCALAPPDATA%\NexaIsland\settings.json` for backward compatibility. `StateStore` normalizes null/invalid collections and basic numeric ranges, writes a flushed temp file, atomically replaces the old file, and retains `settings.json.bak`. Files without `SchemaVersion` are treated as schema 0 and migrated to schema 1 without renaming the existing user data file. Focus history and planned session duration are additive JSON properties; the existing schema marker and settings path stay unchanged.
+The application continues to read `%LOCALAPPDATA%\NexaIsland\settings.json` for backward compatibility. `StateStore` uses schema 3, normalizes null/invalid collections and numeric ranges, and runs on a worker thread during `Window_Loaded` so the WPF dispatcher is not blocked by file I/O. A missing `SchemaVersion` is treated as schema 0; legacy schema-1 settings are migrated to disable the old implicit fullscreen auto-hide default. Theme fields (`ThemeName`, `AccentHex`, `SurfaceOpacityPercent`) are additive top-level JSON properties and are normalized through the pure Core `ThemePreferences` record. Invalid primary JSON is preserved under a timestamped `.corrupt-*` name; a valid `.bak` is restored when available, otherwise the app continues with safe defaults. Saves are written to a flushed temporary file, atomically replace the primary file and retain `settings.json.bak`.
 
 ## Platform boundary
 
@@ -36,5 +36,5 @@ Windows-only services remain in `NexaIsland/Services`. `WinInterop` wraps the cu
 ## Build and validation
 
 - Linux CI: `dotnet test` for `NexaIsland.Core.Tests`.
-- Windows CI: publish WPF as self-contained single-file, start the EXE in hidden startup mode for a brief process-liveness smoke test, create portable ZIP and checksums, and compile the Inno Setup installer.
+- Windows CI: publish WPF as self-contained single-file; launch the EXE normally (without `--startup`) and assert that a visible main window appears within 15 seconds; launch a second process and verify single-instance activation while the first process remains visible; create the portable ZIP/checksums and compile the Inno Setup installer. The `--startup` path remains intentionally hidden and must be checked separately on Windows.
 - Manual desktop QA is still necessary for input/focus behavior, actual DPI transitions, monitor changes, media sessions, shutdown, volume integration and visual quality.
