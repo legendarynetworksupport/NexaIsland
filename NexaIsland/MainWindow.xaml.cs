@@ -85,6 +85,8 @@ public partial class MainWindow : Window
     private static readonly SolidColorBrush LyricCurrentBrush = CreateFrozenBrush(151, 180, 255);
 
     public bool StartHidden { get; set; }
+    public bool StartSafeMode { get; set; }
+    public bool ResetSettingsOnLaunch { get; set; }
 
     public MainWindow()
     {
@@ -127,47 +129,156 @@ public partial class MainWindow : Window
     private async void Window_Loaded(object sender, RoutedEventArgs e)
     {
         _loadingState = true;
-        _state = _store.Load();
-        _state.FocusSession ??= new FocusSessionState();
-        StartupCheck.IsChecked = _state.StartWithWindows;
-        VersionLabel.Text = $"NEXA  ·  {AppVersion.Display}";
-        FullscreenCheck.IsChecked = _state.HideInFullscreen;
-        WaterReminderCheck.IsChecked = _state.WaterRemindersEnabled;
-        GlassStyleCombo.SelectedValue = IsValidGlassStyle(_state.GlassStyle) ? _state.GlassStyle : "Acrylic";
-        _state.GlassStyle = GlassStyleCombo.SelectedValue?.ToString() ?? "Acrylic";
-        PopulateMonitorSelector();
-        _loadingState = false;
-        FocusMinutesInput.Text = _state.FocusMinutes.ToString();
-        BreakMinutesInput.Text = _state.BreakMinutes.ToString();
-        WaterGoalInput.Text = _state.WaterGoalMl.ToString();
-        WaterBottleInput.Text = _state.WaterBottleMl.ToString();
-        WaterReminderStartInput.Text = _state.WaterReminderStart.ToString("HH:mm");
-        WaterReminderEndInput.Text = _state.WaterReminderEnd.ToString("HH:mm");
-        WaterReminderIntervalCombo.SelectedValue = _state.WaterReminderIntervalMinutes.ToString();
-        _currentPage = IsValidPage(_state.LastPage) ? _state.LastPage : "Music";
-        SetWindowPosition();
-        var windowHandle = new WindowInteropHelper(this).Handle;
-        ApplyGlassStyle();
-        _windowSource = HwndSource.FromHwnd(windowHandle);
-        _windowSource?.AddHook(WindowMessageHook);
-        InitializeTray();
-        UpdateWaterView();
-        UpdateTaskItems();
-        UpdateShelfItems();
-        UpdateSystemInfo();
-        UpdateReminderTimer();
-        RestoreFocusSession();
-        if (_state.HideInFullscreen && !StartHidden) _fullscreenTimer.Start();
-        if (StartHidden)
+        CrashLogger.Write("Startup", null, $"MainWindow Loaded. safeMode={StartSafeMode}; resetSettings={ResetSettingsOnLaunch}; startHidden={StartHidden}.");
+
+        try
         {
-            _hiddenByUser = true;
-            Hide();
-            Opacity = 1;
-            _fullscreenTimer.Stop();
+            if (ResetSettingsOnLaunch)
+            {
+                try { _store.ResetLocalState(); }
+                catch (Exception ex)
+                {
+                    StartSafeMode = true;
+                    CrashLogger.Write("Startup", ex, "Could not archive existing settings; continuing with safe defaults.");
+                }
+            }
+
+            if (StartSafeMode)
+                _state = new IslandState();
+            else
+            {
+                try { _state = _store.Load(); }
+                catch (Exception ex)
+                {
+                    _state = new IslandState();
+                    StartSafeMode = true;
+                    CrashLogger.Write("Startup", ex, "Settings could not be loaded; continuing with defaults in safe mode.");
+                }
+            }
+
+            _state.FocusSession ??= new FocusSessionState();
+            _state.FocusHistory ??= [];
+            _currentPage = IsValidPage(_state.LastPage) ? _state.LastPage : "Music";
+
+            TryStartupStep("ApplyPreferences", () =>
+            {
+                StartupCheck.IsChecked = _state.StartWithWindows;
+                FullscreenCheck.IsChecked = _state.HideInFullscreen;
+                WaterReminderCheck.IsChecked = _state.WaterRemindersEnabled;
+                GlassStyleCombo.SelectedValue = IsValidGlassStyle(_state.GlassStyle) ? _state.GlassStyle : "Acrylic";
+                _state.GlassStyle = GlassStyleCombo.SelectedValue?.ToString() ?? "Acrylic";
+                VersionLabel.Text = $"NEXA  ·  {AppVersion.Display}";
+                FocusMinutesInput.Text = _state.FocusMinutes.ToString();
+                BreakMinutesInput.Text = _state.BreakMinutes.ToString();
+                WaterGoalInput.Text = _state.WaterGoalMl.ToString();
+                WaterBottleInput.Text = _state.WaterBottleMl.ToString();
+                WaterReminderStartInput.Text = _state.WaterReminderStart.ToString("HH:mm");
+                WaterReminderEndInput.Text = _state.WaterReminderEnd.ToString("HH:mm");
+                WaterReminderIntervalCombo.SelectedValue = _state.WaterReminderIntervalMinutes.ToString();
+                PopulateMonitorSelector();
+            });
+            _loadingState = false;
+
+            TryStartupStep("WindowPosition", SetWindowPosition);
+            TryStartupStep("Glass", () =>
+            {
+                if (!StartSafeMode) ApplyGlassStyle();
+                else GlassStatusText.Text = "Chế độ an toàn: tạm tắt hiệu ứng kính và tích hợp media.";
+            });
+            TryStartupStep("WindowInterop", () =>
+            {
+                var handle = new WindowInteropHelper(this).Handle;
+                _windowSource = HwndSource.FromHwnd(handle);
+                _windowSource?.AddHook(WindowMessageHook);
+            });
+            TryStartupStep("Tray", InitializeTray);
+            TryStartupStep("WaterView", UpdateWaterView);
+            TryStartupStep("TaskView", UpdateTaskItems);
+            TryStartupStep("FileShelfView", UpdateShelfItems);
+
+            if (!StartSafeMode)
+            {
+                TryStartupStep("SystemInfo", UpdateSystemInfo);
+                TryStartupStep("ReminderTimer", UpdateReminderTimer);
+                TryStartupStep("FocusSession", RestoreFocusSession);
+            }
+
+            if (_state.HideInFullscreen && !StartHidden && !StartSafeMode)
+                _fullscreenTimer.Start();
+
+            if (StartHidden && _tray is not null)
+            {
+                _hiddenByUser = true;
+                Hide();
+                Opacity = 1;
+                _fullscreenTimer.Stop();
+            }
+            else
+            {
+                _hiddenByUser = false;
+                Opacity = 1;
+                if (StartHidden && _tray is null)
+                {
+                    CompactStatus.Text = "Khay hệ thống không khả dụng · Nexa đang hiển thị";
+                    CrashLogger.Write("Startup", null, "Did not hide login startup because the notification-area icon was unavailable.");
+                }
+                if (!IsVisible) Show();
+            }
+
+            if (!StartSafeMode)
+            {
+                try { await _media.StartAsync(); }
+                catch (Exception ex)
+                {
+                    CrashLogger.Write("Startup/Media", ex, "Media integration failed; the rest of Nexa remains available.");
+                }
+                TryStartupStep("MediaView", () => UpdateMedia(_media.Current));
+            }
+            else
+            {
+                CompactStatus.Text = "Chế độ an toàn · tích hợp media đã tạm tắt";
+                StartupCheck.IsEnabled = false;
+                FullscreenCheck.IsEnabled = false;
+                WaterReminderCheck.IsEnabled = false;
+            }
+
+            TryStartupStep("PageTimers", UpdatePageTimers);
+            CrashLogger.Write("Startup", null, StartSafeMode ? "Main window ready in safe mode." : "Main window ready.");
         }
-        await _media.StartAsync();
-        UpdateMedia(_media.Current);
-        UpdatePageTimers();
+        catch (Exception ex)
+        {
+            _loadingState = false;
+            StartSafeMode = true;
+            _state = new IslandState();
+            CrashLogger.Write("Startup", ex, "Main window initialization failed; attempting to keep a reduced recovery window visible.");
+            try
+            {
+                _hiddenByUser = false;
+                _fullscreenTimer.Stop();
+                _expandTimer.Stop();
+                _collapseTimer.Stop();
+                Opacity = 1;
+                WindowState = WindowState.Normal;
+                Topmost = true;
+                if (!IsVisible) Show();
+                CompactStatus.Text = "Chế độ khôi phục · xem nhật ký để biết lỗi";
+                GlassStatusText.Text = $"Nexa đang ở chế độ khôi phục. Nhật ký: {CrashLogger.CurrentLogPath}";
+                StartupCheck.IsEnabled = false;
+                FullscreenCheck.IsEnabled = false;
+                WaterReminderCheck.IsEnabled = false;
+                TryStartupStep("RecoveryPageTimers", UpdatePageTimers);
+            }
+            catch (Exception recoveryException)
+            {
+                CrashLogger.Write("Startup", recoveryException, "The recovery window could not finish initialization.");
+            }
+        }
+    }
+
+    private static void TryStartupStep(string stage, Action action)
+    {
+        try { action(); }
+        catch (Exception ex) { CrashLogger.Write("Startup/" + stage, ex, "An optional startup stage failed; continuing."); }
     }
 
     private IntPtr WindowMessageHook(IntPtr hwnd, int message, IntPtr wParam, IntPtr lParam, ref bool handled)
@@ -623,9 +734,14 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            CrashLogger.Write("Tray", ex, "System tray initialization failed; the island remains usable.");
+            if (_tray is not null)
+            {
+                try { _tray.Visible = false; _tray.Dispose(); }
+                catch (Exception cleanupException) { CrashLogger.Write("Tray", cleanupException, "Could not dispose a partially created tray icon."); }
+                _tray = null;
+            }
+            CrashLogger.Write("Tray", ex, "System tray initialization failed; login startup will remain visible.");
         }
-    }
 
     private void ShowFromTray() => ShowFromActivation();
 
@@ -654,6 +770,7 @@ public partial class MainWindow : Window
         {
             e.Cancel = true;
             Hide();
+            UpdatePageTimers();
             return;
         }
         // If tray creation failed, closing the window must still let the user exit.
@@ -690,6 +807,7 @@ public partial class MainWindow : Window
 
     private void SaveState()
     {
+        if (StartSafeMode) return;
         try { _store.Save(_state); }
         catch (Exception ex)
         {
@@ -1895,12 +2013,13 @@ public partial class MainWindow : Window
     // Preferences / Windows integration.
     private void Startup_Changed(object sender, RoutedEventArgs e)
     {
-        if (!IsLoaded || _loadingState || _updatingStartupCheck) return;
+        if (!IsLoaded || _loadingState || _updatingStartupCheck || StartSafeMode) return;
         SetStartup(StartupCheck.IsChecked == true);
     }
 
     private void SetStartup(bool enabled)
     {
+        if (StartSafeMode) return;
         try
         {
             using var key = Registry.CurrentUser.CreateSubKey(@"Software\Microsoft\Windows\CurrentVersion\Run");
@@ -1927,7 +2046,7 @@ public partial class MainWindow : Window
 
     private void Fullscreen_Changed(object sender, RoutedEventArgs e)
     {
-        if (!IsLoaded || _loadingState) return;
+        if (!IsLoaded || _loadingState || StartSafeMode) return;
         _state.HideInFullscreen = FullscreenCheck.IsChecked == true;
         if (_state.HideInFullscreen) _fullscreenTimer.Start(); else _fullscreenTimer.Stop();
         SaveState();
@@ -1954,7 +2073,7 @@ public partial class MainWindow : Window
 
     private void GlassStyle_Changed(object sender, SelectionChangedEventArgs e)
     {
-        if (!IsLoaded || _loadingState) return;
+        if (!IsLoaded || _loadingState || StartSafeMode) return;
 
         var selectedStyle = GlassStyleCombo.SelectedValue?.ToString();
         if (!IsValidGlassStyle(selectedStyle)) return;
@@ -2016,22 +2135,35 @@ public partial class MainWindow : Window
 
     private void OpenMusicCenter_Click(object sender, RoutedEventArgs e)
     {
-        if (_musicWindow is null)
+        if (StartSafeMode)
         {
-            _musicWindowRestoreTopmost = Topmost;
-            // Do not leave a topmost notch floating above an embedded video player.
-            // The Music Center owns the foreground while it is open; the compact
-            // notch returns to its previous topmost setting when the window closes.
-            Topmost = false;
-            _musicWindow = new MusicIntegrationsWindow { Owner = this };
-            _musicWindow.Closed += (_, _) =>
-            {
-                _musicWindow = null;
-                Topmost = _musicWindowRestoreTopmost;
-            };
+            Notify("Chế độ an toàn", "Hãy mở Nexa bình thường để dùng tích hợp âm nhạc.");
+            return;
         }
-        if (!_musicWindow.IsVisible) _musicWindow.Show();
-        _musicWindow.Activate();
+
+        try
+        {
+            if (_musicWindow is null)
+            {
+                _musicWindowRestoreTopmost = Topmost;
+                Topmost = false;
+                _musicWindow = new MusicIntegrationsWindow { Owner = this };
+                _musicWindow.Closed += (_, _) =>
+                {
+                    _musicWindow = null;
+                    Topmost = _musicWindowRestoreTopmost;
+                };
+            }
+            if (!_musicWindow.IsVisible) _musicWindow.Show();
+            _musicWindow.Activate();
+        }
+        catch (Exception ex)
+        {
+            Topmost = _musicWindowRestoreTopmost;
+            _musicWindow = null;
+            CrashLogger.Write("MusicIntegrations", ex, "Could not create the Music Center window.");
+            Notify("Không mở được Trung tâm âm nhạc", $"Chi tiết đã lưu tại {CrashLogger.CurrentLogPath}");
+        }
     }
 
     private void Quit_Click(object sender, RoutedEventArgs e) => QuitApplication();

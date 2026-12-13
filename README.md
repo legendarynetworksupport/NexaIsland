@@ -101,6 +101,23 @@ Trước khi phát hành 1.0.0, phải hoàn thiện `docs/RIGHTS-AND-RELEASE-CH
 
 Spotify vẫn phát bình thường qua ứng dụng/trình duyệt và Nexa nhận diện qua Windows Media Session khi có hỗ trợ. Direct Spotify Web API/OAuth được tắt và loại khỏi bản build public mặc định cho tới khi dự án được Spotify Business access phê duyệt. Không nhúng Client Secret. Xem `docs/MUSIC-INTEGRATIONS.md`.
 
+## Khôi phục khi Nexa không mở được
+
+1. Nhấn `Win + R`, nhập `%LOCALAPPDATA%\\NexaIsland\\logs` và mở `nexaisland.log`. Nếu thư mục này không ghi được, kiểm tra thêm `%TEMP%\\NexaIsland\\logs` hoặc `%TEMP%\\nexaisland-startup.log`.
+2. Chạy Nexa ở chế độ an toàn (không nạp settings cũ, tạm tắt media/glass và không ghi đè settings):
+
+   ```powershell
+   .\\NexaIsland.exe --safe-mode
+   ```
+
+3. Để tạo lại settings mặc định nhưng vẫn giữ bản cũ:
+
+   ```powershell
+   .\\NexaIsland.exe --reset-settings
+   ```
+
+Lệnh reset lưu trữ `settings.json` và `settings.json.bak` thành các file có hậu tố `.reset-<timestamp>`; không xóa File Shelf gốc hoặc nhật ký. Không tắt Defender hay Safe Browsing để ép chạy ứng dụng. Nếu vẫn không mở được, gửi file log để khoanh vùng lỗi cụ thể.
+
 ## Quyền riêng tư
 
 Cấu hình, công việc, bản ghi nước và danh sách đường dẫn File Shelf được lưu cục bộ tại `%LOCALAPPDATA%\NexaIsland`. File Shelf chỉ lưu đường dẫn; ứng dụng không sao chép hoặc upload file gốc. Khi người dùng bấm tải lời bài hát, tên bài, nghệ sĩ, album và thời lượng (nếu có) được gửi qua HTTPS tới `lrclib.net`. Workflow không tạo tài khoản, không quảng cáo và không telemetry.

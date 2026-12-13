@@ -26,9 +26,26 @@ public sealed class StateStore
 
     public StateStore()
     {
-        Directory.CreateDirectory(_directory);
+        // Keep field initialization side-effect free. A redirected or read-only profile
+        // must not prevent WPF from constructing the recovery window.
         _file = Path.Combine(_directory, "settings.json");
         _backupFile = _file + ".bak";
+    }
+
+    public void ResetLocalState()
+    {
+        Directory.CreateDirectory(_directory);
+        var suffix = ".reset-" + DateTime.Now.ToString("yyyyMMddHHmmssfff") + "-" + Guid.NewGuid().ToString("N");
+        PreserveForReset(_file, _file + suffix);
+        PreserveForReset(_backupFile, _backupFile + suffix);
+        TryDelete(_file + ".tmp");
+        CrashLogger.Write("Storage", null, "Settings and backup were archived by an explicit reset request.");
+    }
+
+    private static void PreserveForReset(string source, string destination)
+    {
+        if (File.Exists(source))
+            File.Move(source, destination, overwrite: false);
     }
 
     public IslandState Load()
@@ -127,7 +144,7 @@ public sealed class StateStore
 
             return JsonSerializer.Deserialize<IslandState>(stream, _options);
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException or NotSupportedException or InvalidDataException)
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException or NotSupportedException or InvalidDataException or ArgumentException or InvalidOperationException or OverflowException)
         {
             error = ex;
             return null;
@@ -147,7 +164,9 @@ public sealed class StateStore
             : "Music";
         state.GlassStyle = state.GlassStyle is "Acrylic" or "Mica" or "None" ? state.GlassStyle : "Acrylic";
         state.FocusSession ??= new FocusSessionState();
-        state.FocusHistory = FocusStatisticsService.Normalize(state.FocusHistory, DateTimeOffset.UtcNow);
+        state.FocusHistory = FocusStatisticsService.Normalize(
+            (state.FocusHistory ?? []).Where(record => record is not null).ToList(),
+            DateTimeOffset.UtcNow);
         state.FocusSession.CompletedFocusSessions = Math.Max(0, state.FocusSession.CompletedFocusSessions);
         state.FocusSession.PausedRemainingTicks = Math.Clamp(
             state.FocusSession.PausedRemainingTicks, 0, TimeSpan.FromHours(3).Ticks);
@@ -158,10 +177,12 @@ public sealed class StateStore
         state.BreakMinutes = Math.Clamp(state.BreakMinutes, 1, 180);
         state.ShelfFiles = state.ShelfFiles.Where(path => !string.IsNullOrWhiteSpace(path) && path.Length <= 32767)
             .Distinct(StringComparer.OrdinalIgnoreCase).Take(50).ToList();
-        state.WaterEntries = WaterIntakeService.Normalize(state.WaterEntries)
+        state.WaterEntries = WaterIntakeService.Normalize(
+                state.WaterEntries.Where(entry => entry is not null).ToList())
             .TakeLast(MaximumWaterEntries)
             .ToList();
-        state.Tasks = TaskCollectionService.Normalize(state.Tasks);
+        state.Tasks = TaskCollectionService.Normalize(
+            state.Tasks.Where(task => task is not null).ToList());
     }
 
     private void PreserveCorruptFile()

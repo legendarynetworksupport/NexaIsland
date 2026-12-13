@@ -1,7 +1,6 @@
 using System.Threading;
 using System.Windows;
 using MessageBox = System.Windows.MessageBox;
-using System.Windows.Threading;
 
 namespace NexaIsland;
 
@@ -12,43 +11,73 @@ public partial class App : System.Windows.Application
     private Mutex? _instanceMutex;
     private EventWaitHandle? _activationEvent;
     private CancellationTokenSource? _activationCancellation;
+    private bool _ownsMutex;
     private int _fatalDialogShown;
 
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
         RegisterExceptionHandlers();
+        Services.CrashLogger.Write("Startup", null, $"Process started. Args: {string.Join(" ", e.Args)}");
 
         try
         {
-            // Create the activation event before acquiring the mutex. This closes the small
-            // race where a second launch could observe the mutex before the primary event existed.
-            _activationEvent = new EventWaitHandle(false, EventResetMode.AutoReset, ActivationEventName);
-            var ownsMutex = false;
-            _instanceMutex = new Mutex(initiallyOwned: true, name: MutexName, createdNew: out ownsMutex);
-            if (!ownsMutex)
+            try
             {
-                try { _activationEvent.Set(); }
-                catch (ObjectDisposedException ex) { Services.CrashLogger.Write("SingleInstance", ex, "Activation event was closed before it could be signalled."); }
-                _activationEvent.Dispose();
-                _activationEvent = null;
-                _instanceMutex.Dispose();
-                _instanceMutex = null;
-                Shutdown();
-                return;
+                _activationEvent = new EventWaitHandle(false, EventResetMode.AutoReset, ActivationEventName);
+            }
+            catch (Exception ex)
+            {
+                Services.CrashLogger.Write("SingleInstance", ex, "Could not create the activation event; continuing in recovery mode.");
             }
 
-            var startAtLogin = e.Args.Any(arg => string.Equals(arg, "--startup", StringComparison.OrdinalIgnoreCase));
+            var createdNew = true;
+            try
+            {
+                _instanceMutex = new Mutex(initiallyOwned: true, name: MutexName, createdNew: out createdNew);
+                _ownsMutex = createdNew;
+            }
+            catch (Exception ex)
+            {
+                Services.CrashLogger.Write("SingleInstance", ex, "Could not create the single-instance mutex; continuing in degraded mode.");
+            }
+
+            if (_instanceMutex is not null && !createdNew)
+            {
+                if (_activationEvent is not null)
+                {
+                    try
+                    {
+                        _activationEvent.Set();
+                        Services.CrashLogger.Write("SingleInstance", null, "A second launch signalled the existing Nexa instance.");
+                        Shutdown();
+                        return;
+                    }
+                    catch (Exception ex)
+                    {
+                        Services.CrashLogger.Write("SingleInstance", ex, "Could not signal the existing instance.");
+                    }
+                }
+
+                // Do not silently exit if the primary instance cannot be signalled.
+                _instanceMutex.Dispose();
+                _instanceMutex = null;
+                _ownsMutex = false;
+            }
+
+            var safeMode = HasArgument(e.Args, "--safe-mode");
+            var startAtLogin = HasArgument(e.Args, "--startup") && !safeMode;
+            var resetSettings = HasArgument(e.Args, "--reset-settings");
             var window = new MainWindow
             {
                 StartHidden = startAtLogin,
+                StartSafeMode = safeMode,
+                ResetSettingsOnLaunch = resetSettings,
                 ShowActivated = !startAtLogin,
                 Opacity = startAtLogin ? 0 : 1
             };
             MainWindow = window;
 
-            // A normal interactive launch must leave a visible island after WPF has rendered.
-            // Login startup intentionally stays hidden to avoid interrupting the desktop.
             if (!startAtLogin)
                 window.ContentRendered += (_, _) => window.ShowFromActivation();
 
@@ -56,11 +85,13 @@ public partial class App : System.Windows.Application
             if (!startAtLogin)
                 window.Activate();
 
-            // Start listening after the first window has entered the WPF visual tree. The
-            // auto-reset event preserves a signal received during this short startup window.
-            _activationCancellation = new CancellationTokenSource();
-            var activationToken = _activationCancellation.Token;
-            _ = Task.Run(() => WaitForActivationAsync(activationToken));
+            if (_activationEvent is not null)
+            {
+                _activationCancellation = new CancellationTokenSource();
+                var activationEvent = _activationEvent;
+                var token = _activationCancellation.Token;
+                _ = Task.Run(() => WaitForActivationAsync(activationEvent, token));
+            }
         }
         catch (Exception ex)
         {
@@ -70,11 +101,14 @@ public partial class App : System.Windows.Application
         }
     }
 
+    private static bool HasArgument(IEnumerable<string> args, string value)
+        => args.Any(argument => string.Equals(argument, value, StringComparison.OrdinalIgnoreCase));
+
     private void RegisterExceptionHandlers()
     {
         DispatcherUnhandledException += (_, args) =>
         {
-            Services.CrashLogger.Write("Dispatcher", args.Exception);
+            Services.CrashLogger.Write("Dispatcher", args.Exception, "Unhandled WPF dispatcher exception.");
             if (MainWindow is MainWindow window) window.PrepareForShutdown();
             args.Handled = true;
             ShowFatalErrorOnce();
@@ -85,23 +119,23 @@ public partial class App : System.Windows.Application
         {
             var exception = args.ExceptionObject as Exception;
             Services.CrashLogger.Write("AppDomain", exception,
-                args.IsTerminating ? "Fatal unhandled exception; process is terminating." : null);
+                args.IsTerminating ? "Fatal unhandled exception; process is terminating." : "Unhandled AppDomain exception.");
         };
 
         TaskScheduler.UnobservedTaskException += (_, args) =>
         {
-            Services.CrashLogger.Write("TaskScheduler", args.Exception);
+            Services.CrashLogger.Write("TaskScheduler", args.Exception, "Unobserved background task exception.");
             args.SetObserved();
         };
     }
 
-    private async Task WaitForActivationAsync(CancellationToken cancellationToken)
+    private async Task WaitForActivationAsync(EventWaitHandle activationEvent, CancellationToken cancellationToken)
     {
         while (!cancellationToken.IsCancellationRequested)
         {
             try
             {
-                if (_activationEvent?.WaitOne(TimeSpan.FromMilliseconds(500)) == true)
+                if (activationEvent.WaitOne(TimeSpan.FromMilliseconds(500)))
                 {
                     await Dispatcher.InvokeAsync(() =>
                     {
@@ -110,38 +144,47 @@ public partial class App : System.Windows.Application
                     });
                 }
             }
-            catch (ObjectDisposedException)
-            {
-                return;
-            }
-            catch (Exception ex)
-            {
-                Services.CrashLogger.Write("Activation", ex);
-            }
+            catch (ObjectDisposedException) { return; }
+            catch (Exception ex) { Services.CrashLogger.Write("Activation", ex, "Existing instance activation failed."); }
         }
     }
 
     private void ShowFatalErrorOnce()
     {
-        if (Interlocked.Exchange(ref _fatalDialogShown, 1) != 0)
-            return;
-
-        MessageBox.Show(
-            $"Nexa Island gặp lỗi nghiêm trọng và sẽ đóng để tránh tiếp tục chạy ở trạng thái không an toàn. Chi tiết được lưu tại:\n{Services.CrashLogger.CurrentLogPath}",
-            "Nexa Island", MessageBoxButton.OK, MessageBoxImage.Error);
+        if (Interlocked.Exchange(ref _fatalDialogShown, 1) != 0) return;
+        try
+        {
+            MessageBox.Show(
+                $"Nexa Island gặp lỗi nghiêm trọng và sẽ đóng để tránh tiếp tục chạy ở trạng thái không an toàn. Chi tiết được lưu tại:\n{Services.CrashLogger.CurrentLogPath}",
+                "Nexa Island", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+        catch (Exception ex)
+        {
+            Services.CrashLogger.Write("Startup", ex, "Could not display the fatal error dialog.");
+        }
     }
 
     protected override void OnExit(ExitEventArgs e)
     {
-        _activationCancellation?.Cancel();
-        _activationEvent?.Set();
-        _activationEvent?.Dispose();
-        _activationCancellation?.Dispose();
+        try { _activationCancellation?.Cancel(); }
+        catch (Exception ex) { Services.CrashLogger.Write("SingleInstance", ex, "Could not cancel activation listener."); }
+        try { _activationEvent?.Set(); }
+        catch (Exception ex) { Services.CrashLogger.Write("SingleInstance", ex, "Could not signal activation listener during shutdown."); }
+        try { _activationEvent?.Dispose(); }
+        catch (Exception ex) { Services.CrashLogger.Write("SingleInstance", ex, "Could not dispose activation event."); }
+        try { _activationCancellation?.Dispose(); }
+        catch (Exception ex) { Services.CrashLogger.Write("SingleInstance", ex, "Could not dispose activation cancellation source."); }
+
         if (_instanceMutex is not null)
         {
-            try { _instanceMutex.ReleaseMutex(); }
-            catch (ApplicationException ex) { Services.CrashLogger.Write("SingleInstance", ex, "The current process no longer owns the instance mutex."); }
-            _instanceMutex.Dispose();
+            if (_ownsMutex)
+            {
+                try { _instanceMutex.ReleaseMutex(); }
+                catch (ApplicationException ex) { Services.CrashLogger.Write("SingleInstance", ex, "The process no longer owns the instance mutex."); }
+                catch (Exception ex) { Services.CrashLogger.Write("SingleInstance", ex, "Could not release the instance mutex."); }
+            }
+            try { _instanceMutex.Dispose(); }
+            catch (Exception ex) { Services.CrashLogger.Write("SingleInstance", ex, "Could not dispose instance mutex."); }
         }
         base.OnExit(e);
     }
