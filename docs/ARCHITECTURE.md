@@ -30,3 +30,8 @@ Windows-only services remain in `NexaIsland/Services`. `WinInterop` wraps the cu
 - Linux CI: `dotnet test` for `NexaIsland.Core.Tests`.
 - Windows CI: publish WPF as self-contained single-file, start the EXE in hidden startup mode for a brief process-liveness smoke test, create portable ZIP and checksums, and compile the Inno Setup installer.
 - Manual desktop QA is still necessary for input/focus behavior, actual DPI transitions, monitor changes, media sessions, shutdown, volume integration and visual quality.
+
+
+## Display sizing
+
+`NexaIsland.Core.Presentation.IslandSizingPolicy` computes compact and expanded dimensions from a monitor work area expressed in DIPs. The WPF boundary converts the selected monitor's physical work-area rectangle using its effective DPI, applies one root scale transform for the UI preset, and uses physical `SetWindowPos` coordinates for placement. Core tests cover standard laptop/4K dimensions, small work areas and preset scale factors.
