@@ -153,3 +153,13 @@ The supplied upgrade specification's Phases 1–9 are not complete. Highest prio
 - Release builds now require their tag commit to be reachable from `main`, publish SHA-256 manifests, and create GitHub artifact attestations for release assets. These attestations show build provenance; they are not a malware scan or a guarantee that a file is safe.
 - Added optional SHA-256 Authenticode signing with RFC 3161 timestamping for trusted main/tag builds. No signing private key/certificate was committed. Real signing and the corresponding SmartScreen/reputation improvement remain dependent on the repository owner provisioning a trusted CA certificate in protected GitHub Actions secrets.
 - No elevation, telemetry, app-data upload, runtime dependency or settings schema change was introduced.
+
+
+## 2026-12-13 — Startup recovery audit (phase 1)
+
+- Static audit found several failure paths that could leave a user without a usable recovery surface: StateStore created its LocalAppData directory during field initialization, before the main-window constructor completed; settings were loaded synchronously on the WPF dispatcher; and MediaSessionService.StartAsync was awaited without a local fallback, allowing an optional WinRT/media failure to reach the dispatcher-fatal handler and close the application.
+- Tray initialization occurred only after settings parsing, monitor selection, positioning and DWM setup. A failure earlier in this sequence could prevent the tray icon from being created. The tray menu also lacked direct Settings and log-folder actions.
+- The store constructor is now side-effect free; settings are loaded on a background task and unexpected storage errors fall back to defaults while retaining .bak recovery. Crash logs try %LOCALAPPDATA%\\NexaIsland\\logs first and fall back to %TEMP%\\NexaIsland\\logs if the preferred directory cannot be written.
+- Tray creation now happens before the rest of window initialization and provides Show/Hide, Settings, Open log folder, startup toggle and Quit. Media-session startup is isolated and reports a Vietnamese status message without disabling the rest of the island.
+- Root-cause confidence: the reported machine-specific failure was not reproduced and no startup log/dump from that machine was available. The items above are confirmed unsafe startup paths that are now guarded; they are not asserted as the single proven cause of the original report.
+- Verification boundary: Core tests, Windows WPF publish, formatting, visible-window launch smoke test and single-instance activation smoke test ran in GitHub Actions. A non-interactive Windows runner cannot verify tray rendering, a machine without audio/media devices, LocalAppData ACL failures, mixed-DPI placement or final visual appearance.
