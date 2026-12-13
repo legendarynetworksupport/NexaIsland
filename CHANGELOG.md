@@ -7,6 +7,7 @@
 - Small / Medium / Large interface size settings, persisted with a schema-safe migration.
 - Core unit tests for display sizing, work-area clamping, HEX parsing, WCAG palette contrast and theme preference JSON migration.
 - Six switchable semantic themes with live brush replacement, Windows accent fallback, validated custom accent color and surface opacity settings.
+- Windows High Contrast override using system window/text/control/highlight colors; the user's saved Nexa appearance is restored when High Contrast is disabled.
 - WCAG color-contrast/hex parsing helpers and tests; subtle accent gradients on progress and primary actions.
 - Fluid compact/expanded morph, page/card/status transitions and transform-only button interactions; motion stops under reduced-motion policy or while hidden.
 - Persisted Pin open and Reduce motion settings; popup/modal-aware hover collapse and collapsed-pill drag expansion directly to File Shelf.
