@@ -10,6 +10,7 @@ Run this checklist on Windows 10 build 19041+ and Windows 11. Record OS build, d
 - [ ] Test a Windows profile where LocalAppData is unavailable/read-only; verify the app opens with defaults, reports the limitation in Vietnamese and writes fallback logs under %TEMP%\\NexaIsland\\logs.
 - [ ] Test without an active media session and without a default audio endpoint; verify Nexa remains open and non-media pages work.
 - [ ] Verify the tray menu exposes Show/Hide, Settings, Open log folder and Quit; tray failure must leave a visible window with a clear explanation.
+- [ ] With the Windows Run key and settings JSON both set to true/false in turn, verify the tray startup checkbox and Settings checkbox agree after load; toggling either control updates the other exactly once.
 - [ ] Launch the EXE twice; verify there is one island and one tray icon and the second launch activates the first window.
 - [ ] Confirm fullscreen auto-hide is off by default; enable it explicitly and verify only real fullscreen apps hide the island, while desktop, Explorer and taskbar never do.
 - [ ] Verify the new Nexa island/sun ICO appears correctly in the executable, taskbar, installer wizard and system tray at common icon sizes.

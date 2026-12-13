@@ -155,6 +155,7 @@ public partial class MainWindow : Window
         {
             _state.FocusSession ??= new FocusSessionState();
             StartupCheck.IsChecked = _state.StartWithWindows;
+            SyncStartupControls(_state.StartWithWindows);
             VersionLabel.Text = $"NEXA  ·  {AppVersion.Display}";
             FullscreenCheck.IsChecked = _state.HideInFullscreen;
             WaterReminderCheck.IsChecked = _state.WaterRemindersEnabled;
@@ -536,10 +537,15 @@ public partial class MainWindow : Window
             menu.Items.Add(new WinForms.ToolStripSeparator());
             var startup = new WinForms.ToolStripMenuItem("Khởi động cùng Windows")
             {
+                Tag = "startup-setting",
                 Checked = _state.StartWithWindows,
                 CheckOnClick = true
             };
-            startup.CheckedChanged += (_, _) => SetStartup(startup.Checked);
+            startup.CheckedChanged += (_, _) =>
+            {
+                if (!_loadingState && !_updatingStartupCheck)
+                    SetStartup(startup.Checked);
+            };
             menu.Items.Add(startup);
             menu.Items.Add("Thoát", null, (_, _) => QuitApplication());
             _tray.ContextMenuStrip = menu;
@@ -1704,19 +1710,32 @@ public partial class MainWindow : Window
                 key?.SetValue("NexaIsland", $"\"{executable}\" --startup");
             else key?.DeleteValue("NexaIsland", false);
             _state.StartWithWindows = enabled;
-            _updatingStartupCheck = true;
-            StartupCheck.IsChecked = enabled;
-            _updatingStartupCheck = false;
+            SyncStartupControls(enabled);
             SaveState();
-            if (_tray?.ContextMenuStrip?.Items.Count > 1 && _tray.ContextMenuStrip.Items[1] is WinForms.ToolStripMenuItem item) item.Checked = enabled;
         }
         catch (Exception ex)
         {
-            _updatingStartupCheck = true;
-            StartupCheck.IsChecked = _state.StartWithWindows;
-            _updatingStartupCheck = false;
+            SyncStartupControls(_state.StartWithWindows);
             CrashLogger.Write("Startup", ex);
             Notify("Không đổi được tùy chọn khởi động", ex.Message);
+        }
+    }
+
+    private void SyncStartupControls(bool enabled)
+    {
+        _updatingStartupCheck = true;
+        try
+        {
+            StartupCheck.IsChecked = enabled;
+            var trayItem = _tray?.ContextMenuStrip?.Items
+                .OfType<WinForms.ToolStripMenuItem>()
+                .FirstOrDefault(item => string.Equals(item.Tag as string, "startup-setting", StringComparison.Ordinal));
+            if (trayItem is not null)
+                trayItem.Checked = enabled;
+        }
+        finally
+        {
+            _updatingStartupCheck = false;
         }
     }
 
