@@ -117,7 +117,7 @@ internal static class IslandMotion
     {
         if (mark.RenderTransform is not ScaleTransform)
         {
-            mark.RenderTransformOrigin = new Point(0.5, 0.5);
+            mark.RenderTransformOrigin = new System.Windows.Point(0.5, 0.5);
             mark.RenderTransform = new ScaleTransform(1, 1);
         }
 
