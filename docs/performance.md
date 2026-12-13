@@ -47,3 +47,11 @@ The summary reports average, p50 and p95 CPU plus peak memory. Keep each raw CSV
 Before tagging v1.0.0, collect idle and active measurements on at least one Windows 10 device and one Windows 11 device. Include the OS build, logical CPU count, RAM, display scaling, current app version, average/p50/p95 CPU, peak private bytes, peak working set, handle/thread counts and any perceived lag/input delay.
 
 No "zero CPU", "zero lag" or fixed RAM guarantee should be made without repeatable measurements on supported hardware.
+
+
+## 0.11.0 motion constraints
+
+- Morph, page, status, button and card animations are event-driven Storyboards; they exist only during a user-visible transition. No polling timer was added for decoration.
+- The brand-mark pulse is permitted only while media is playing and the expanded Music page is visible. It is stopped on pause, page change, collapse, hide and shutdown.
+- Reduced motion is the OR of the in-app preference and the Windows `SystemParameters.ClientAreaAnimation` setting. When disabled, WPF transitions and transform scaling are applied instantly or skipped.
+- Animated HWND resize and repeated native re-centering must be measured on Windows at 100%, 150% and 200% DPI. Keep the raw CSV from `tools/Measure-NexaIsland.ps1`; CI does not certify compositor smoothness or idle CPU.
