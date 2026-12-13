@@ -227,7 +227,7 @@ public partial class MainWindow : Window
         {
             _hiddenByUser = true;
             ResetCompactStatus();
-            _motion.StopTransientAnimations();
+            _motion.StopTransientAnimations(_expanded);
             SetWindowPosition();
             Hide();
             Opacity = 1;
@@ -443,7 +443,7 @@ public partial class MainWindow : Window
         _hiddenByUser = true;
         _fullscreenTimer.Stop();
         ResetCompactStatus();
-        _motion.StopTransientAnimations();
+        _motion.StopTransientAnimations(_expanded);
         Hide();
         UpdatePageTimers();
     }
@@ -527,8 +527,16 @@ public partial class MainWindow : Window
 
         var musicIsPlayingAndVisible = pageIsVisible && _currentPage == "Music" &&
                                        _media.Current.IsPlaying && ExpandedArea.Opacity >= 0.99;
-        if (musicIsPlayingAndVisible) _mediaProgressTimer.Start();
-        else _mediaProgressTimer.Stop();
+        if (musicIsPlayingAndVisible)
+            _mediaProgressTimer.Start();
+        else
+        {
+            _mediaProgressTimer.Stop();
+            _motion.CancelContentAnimation(SeekSlider);
+        }
+
+        if (!pageIsVisible || _currentPage != "Water")
+            _motion.CancelContentAnimation(WaterProgress);
 
         _motion.SetMusicPulse(musicIsPlayingAndVisible, _state.ReducedMotion);
         UpdateFocusTimerCadence();
@@ -635,7 +643,7 @@ public partial class MainWindow : Window
 
         _hiddenByUser = false;
         _hiddenByFullscreen = false;
-        _motion.StopTransientAnimations();
+        _motion.StopTransientAnimations(_expanded);
         Opacity = 1;
         Show();
         Visibility = Visibility.Visible;
@@ -646,9 +654,15 @@ public partial class MainWindow : Window
             if (_expanded) SetWindowPosition();
             else SetExpanded(true);
         }
-        else
+        else if (_expanded)
         {
             SetExpanded(false);
+        }
+        else
+        {
+            // A hide/activation can interrupt a morph while _expanded already reflects
+            // its target state. Recalculate geometry so the next show never stays halfway.
+            SetWindowPosition();
         }
         Activate();
         if (_state.HideInFullscreen) _fullscreenTimer.Start();
@@ -661,7 +675,7 @@ public partial class MainWindow : Window
         {
             e.Cancel = true;
             ResetCompactStatus();
-            _motion.StopTransientAnimations();
+            _motion.StopTransientAnimations(_expanded);
             Hide();
             return;
         }
@@ -669,7 +683,7 @@ public partial class MainWindow : Window
         _reallyExit = true;
         if (_cleanedUp) return;
         _cleanedUp = true;
-        _motion.StopAll();
+        _motion.StopAll(_expanded);
         SaveState();
         SystemEvents.SessionEnding -= SystemEvents_SessionEnding;
         SystemEvents.DisplaySettingsChanged -= SystemEvents_DisplaySettingsChanged;
@@ -785,6 +799,7 @@ public partial class MainWindow : Window
         CompactStatus.Text = _media.Current.IsPlaying
             ? $"♫ {Shorten(_media.Current.Title, 30)}"
             : "Sẵn sàng · gọn nhẹ";
+        _motion.StopStatusNotification();
     }
 
     private void Notify(string title, string message)
@@ -1256,7 +1271,13 @@ public partial class MainWindow : Window
         var progress = WaterIntakeService.GetProgressPercent(total, _state.WaterGoalMl);
         WaterAmount.Text = $"{total:N0} ml";
         WaterProgressText.Text = $"Mục tiêu hôm nay: {_state.WaterGoalMl:N0} ml · {progress}%";
-        _motion.AnimateProgress(WaterProgress, progress, _state.ReducedMotion);
+        if (_expanded && IsVisible && _currentPage == "Water")
+            _motion.AnimateProgress(WaterProgress, progress, _state.ReducedMotion);
+        else
+        {
+            _motion.CancelContentAnimation(WaterProgress);
+            WaterProgress.Value = progress;
+        }
         UndoWaterButton.IsEnabled = _state.WaterEntries.Count > 0;
         AddMyBottleButton.Content = $"+{_state.WaterBottleMl:N0} ml · bình của tôi";
         if (WaterGoalInput is not null) WaterGoalInput.Text = _state.WaterGoalMl.ToString();
@@ -1815,7 +1836,7 @@ public partial class MainWindow : Window
         {
             _hiddenByFullscreen = true;
             ResetCompactStatus();
-            _motion.StopTransientAnimations();
+            _motion.StopTransientAnimations(_expanded);
             Hide();
             UpdatePageTimers();
         }
@@ -1922,7 +1943,7 @@ public partial class MainWindow : Window
         _state.ReducedMotion = ReducedMotionCheck.IsChecked == true;
         if (_state.ReducedMotion)
         {
-            _motion.StopTransientAnimations();
+            _motion.StopTransientAnimations(_expanded);
             SetWindowPosition();
         }
         else

@@ -56,10 +56,10 @@ internal sealed class IslandMotionService
         _navigationHost = navigationHost;
         _navigationIndicator = navigationIndicator;
 
-        _brandMark.RenderTransformOrigin = new Point(0.5, 0.5);
+        _brandMark.RenderTransformOrigin = new System.Windows.Point(0.5, 0.5);
         _brandMark.RenderTransform = _brandScale;
         _navigationIndicator.IsHitTestVisible = false;
-        _statusText.RenderTransformOrigin = new Point(0.5, 0.5);
+        _statusText.RenderTransformOrigin = new System.Windows.Point(0.5, 0.5);
     }
 
     public void MorphWindow(IslandWindowTarget target, bool expanded, bool reducedMotion, Action completed)
@@ -168,7 +168,7 @@ internal sealed class IslandMotionService
         _expandedArea.Visibility = Visibility.Visible;
         _expandedArea.Opacity = 0;
         var translate = new TranslateTransform(0, 8);
-        _expandedArea.RenderTransformOrigin = new Point(0.5, 0.5);
+        _expandedArea.RenderTransformOrigin = new System.Windows.Point(0.5, 0.5);
         _expandedArea.RenderTransform = translate;
 
         var choreographyDelay = TimeSpan.FromMilliseconds(morphDuration.TotalMilliseconds * 0.60);
@@ -195,7 +195,7 @@ internal sealed class IslandMotionService
     {
         _expandedArea.Visibility = Visibility.Visible;
         var translate = _expandedArea.RenderTransform as TranslateTransform ?? new TranslateTransform();
-        _expandedArea.RenderTransformOrigin = new Point(0.5, 0.5);
+        _expandedArea.RenderTransformOrigin = new System.Windows.Point(0.5, 0.5);
         _expandedArea.RenderTransform = translate;
 
         var fade = CreateDoubleAnimation(_expandedArea.Opacity, 0, TimeSpan.FromMilliseconds(95), easing);
@@ -257,7 +257,7 @@ internal sealed class IslandMotionService
     {
         var originalTransform = element.RenderTransform ?? Transform.Identity;
         _activePageTransforms[element] = originalTransform;
-        element.RenderTransformOrigin = new Point(0.5, 0.5);
+        element.RenderTransformOrigin = new System.Windows.Point(0.5, 0.5);
         var translate = new TranslateTransform(0, fromY);
         element.RenderTransform = translate;
         element.Opacity = 0;
@@ -316,7 +316,7 @@ internal sealed class IslandMotionService
 
             try
             {
-                var point = selected.TransformToAncestor(_navigationHost).Transform(new Point(0, 0));
+                var point = selected.TransformToAncestor(_navigationHost).Transform(new System.Windows.Point(0, 0));
                 var targetY = point.Y + Math.Max(0, (selected.ActualHeight - _navigationIndicator.ActualHeight) / 2);
                 _navigationIndicator.Visibility = Visibility.Visible;
                 var offset = _navigationIndicator.RenderTransform as TranslateTransform ?? new TranslateTransform();
@@ -441,7 +441,7 @@ internal sealed class IslandMotionService
         _statusText.BeginAnimation(UIElement.OpacityProperty, fade, HandoffBehavior.SnapshotAndReplace);
     }
 
-    public void StopTransientAnimations()
+    public void StopTransientAnimations(bool expanded)
     {
         CancelWindowMorph(keepCurrent: true);
         CancelPageTransitions();
@@ -461,11 +461,12 @@ internal sealed class IslandMotionService
         _expandedArea.BeginAnimation(UIElement.OpacityProperty, null);
         _expandedArea.Opacity = 1;
         _expandedArea.RenderTransform = Transform.Identity;
+        _expandedArea.Visibility = expanded ? Visibility.Visible : Visibility.Collapsed;
     }
 
-    public void StopAll()
+    public void StopAll(bool expanded)
     {
-        StopTransientAnimations();
+        StopTransientAnimations(expanded);
         _expandedArea.BeginAnimation(UIElement.OpacityProperty, null);
         _expandedArea.Opacity = 1;
         _expandedArea.RenderTransform = Transform.Identity;
@@ -503,6 +504,17 @@ internal sealed class IslandMotionService
             _rangeAnimationGenerations.Remove(control);
         };
         control.BeginAnimation(RangeBase.ValueProperty, animation, HandoffBehavior.SnapshotAndReplace);
+    }
+
+    public void CancelContentAnimation(RangeBase control)
+    {
+        ArgumentNullException.ThrowIfNull(control);
+        if (!_rangeAnimationGenerations.Remove(control))
+            return;
+
+        var currentValue = control.Value;
+        control.BeginAnimation(RangeBase.ValueProperty, null);
+        control.Value = currentValue;
     }
 
     private void CancelRangeAnimations()
