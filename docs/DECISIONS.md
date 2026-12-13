@@ -190,3 +190,11 @@ The supplied upgrade specification's Phases 1–9 are not complete. Highest prio
 - Normal interactive launch now re-shows and repositions the window after WPF ContentRendered via ShowFromActivation. The --startup path intentionally remains hidden and does not steal focus. Optional-service failures are logged/isolated and the tray is initialized before optional startup work.
 - Verification path: the Windows Actions workflow asserts a visible window appears within 15 seconds, remains visible through a second launch and activates the existing single instance. This is process/window-visibility smoke testing, not proof of rendered pixels, tray usability or behavior on the owner's specific device.
 - Version 0.11.0 is now the default for the WPF project, visible version label, AppVersion fallback, manual build script and Inno Setup fallback so locally built artifacts do not silently retain 0.10.2 metadata.
+
+
+## 2026-12-13 — Theme preference serialization and Settings simplification
+
+- Added a pure Core ThemePreferences record with the same three field names as IslandState: ThemeName, AccentHex and SurfaceOpacityPercent. StateStore delegates normalization to this model.
+- The persisted JSON shape remains flat/top-level; no nested ThemePreferences node was added. Legacy files missing these fields receive Midnight, an empty accent and 88% opacity from property initializers before normalization.
+- Core tests cover legacy JSON defaults, top-level JSON serialization/deserialization, invalid theme/HEX fallback and 60–100% opacity clamping.
+- The Settings page keeps common controls visible and moves monitor selection plus WinGlass to a collapsed “Nâng cao” expander. File Shelf's file picker is the primary action; folder selection remains secondary. Existing control names and event handlers remain unchanged.

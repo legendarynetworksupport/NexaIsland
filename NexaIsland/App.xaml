@@ -6,6 +6,15 @@
         <ResourceDictionary Source="Themes/Tokens.xaml"/>
         <ResourceDictionary Source="Themes/Theme.Midnight.xaml"/>
     </ResourceDictionary.MergedDictionaries>
+    <Style TargetType="TextBlock">
+        <Setter Property="FontFamily" Value="Segoe UI"/>
+        <Setter Property="FontSize" Value="13"/>
+        <Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}"/>
+    </Style>
+    <Style TargetType="Expander">
+        <Setter Property="Foreground" Value="{DynamicResource SecondaryTextBrush}"/>
+        <Setter Property="Margin" Value="0,12,0,0"/>
+    </Style>
 <Geometry x:Key="IconMusic">M 8,17 L 8,6 L 20,3 L 20,14 M 8,17 C 8,20 3,20 3,17 C 3,14 8,13 8,16 M 20,14 C 20,17 15,17 15,14 C 15,11 20,10 20,13</Geometry>
 <Geometry x:Key="IconLyrics">M 4,6 L 20,6 M 4,12 L 17,12 M 4,18 L 20,18</Geometry>
 <Geometry x:Key="IconFocus">M 12,3 C 17,3 21,7 21,12 C 21,17 17,21 12,21 C 7,21 3,17 3,12 C 3,7 7,3 12,3 Z M 12,7 L 12,12 L 16,14</Geometry>

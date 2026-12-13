@@ -13,7 +13,7 @@
     <Window.Resources>
         <Style TargetType="TextBlock" x:Key="MutedText">
             <Setter Property="Foreground" Value="{DynamicResource MutedTextBrush}" />
-            <Setter Property="FontSize" Value="12" />
+            <Setter Property="FontSize" Value="13" />
             <Setter Property="FontFamily" Value="Segoe UI" />
         </Style>
         <Style TargetType="TextBlock" x:Key="SectionTitle">
@@ -374,7 +374,7 @@
                                 <StackPanel x:Name="ShelfItems" />
                             </ScrollViewer>
                             <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Left">
-                                <Button Content="Chọn file..." Click="AddFiles_Click" />
+                                <Button Content="Chọn file..." Style="{StaticResource PrimaryPillButton}" Click="AddFiles_Click" />
                                 <Button Content="Chọn thư mục..." Click="AddFolder_Click" />
                             </StackPanel>
                         </Grid>
@@ -474,21 +474,24 @@
                                           Checked="ReducedMotion_Changed" Unchecked="ReducedMotion_Changed" />
                                 <CheckBox x:Name="PinOpenCheck" Content="Ghim bảng luôn mở"
                                           Checked="PinOpen_Changed" Unchecked="PinOpen_Changed" />
-                                <TextBlock Text="Màn hình hiển thị" Style="{StaticResource MutedText}" Margin="0,14,0,5" />
-                                <ComboBox x:Name="MonitorCombo" Width="290" HorizontalAlignment="Left"
-                                          SelectionChanged="Monitor_Changed" Background="{DynamicResource InputBrush}" Foreground="{DynamicResource PrimaryTextBrush}" />
-                                <TextBlock Text="Giao diện" Style="{StaticResource MutedText}" Margin="0,14,0,5" />
-                                <TextBlock Text="WinGlass · hiệu ứng kính" Foreground="{DynamicResource PrimaryTextBrush}" Margin="0,0,0,5" />
-                                <ComboBox x:Name="GlassStyleCombo" Width="230" HorizontalAlignment="Left"
-                                          ToolTip="Acrylic/Mica dùng DWM trên Windows 11 22H2+; hệ thống không hỗ trợ thì Nexa dùng nền tối thay thế."
-                                          SelectedValuePath="Tag" SelectionChanged="GlassStyle_Changed"
-                                          Background="{DynamicResource InputBrush}" Foreground="{DynamicResource PrimaryTextBrush}">
-                                    <ComboBoxItem Content="Acrylic · kính mờ" Tag="Acrylic" />
-                                    <ComboBoxItem Content="Mica · theo màu hình nền" Tag="Mica" />
-                                    <ComboBoxItem Content="Tắt hiệu ứng kính" Tag="None" />
-                                </ComboBox>
-                                <TextBlock x:Name="GlassStatusText" Text="Hiệu ứng kính đang được khởi tạo."
-                                           Style="{StaticResource MutedText}" TextWrapping="Wrap" Margin="0,5,0,8" />
+                                <Expander Header="Nâng cao" IsExpanded="False">
+                                    <StackPanel Margin="4,8,0,0">
+                                        <TextBlock Text="Màn hình hiển thị" Style="{StaticResource MutedText}" Margin="0,4,0,5" />
+                                        <ComboBox x:Name="MonitorCombo" Width="290" HorizontalAlignment="Left"
+                                                  SelectionChanged="Monitor_Changed" Background="{DynamicResource InputBrush}" Foreground="{DynamicResource PrimaryTextBrush}" />
+                                        <TextBlock Text="Hiệu ứng kính" Style="{StaticResource MutedText}" Margin="0,12,0,5" />
+                                        <ComboBox x:Name="GlassStyleCombo" Width="230" HorizontalAlignment="Left"
+                                                  ToolTip="Acrylic/Mica dùng DWM trên Windows 11 22H2+; hệ thống không hỗ trợ thì Nexa dùng nền tối thay thế."
+                                                  SelectedValuePath="Tag" SelectionChanged="GlassStyle_Changed"
+                                                  Background="{DynamicResource InputBrush}" Foreground="{DynamicResource PrimaryTextBrush}">
+                                            <ComboBoxItem Content="Acrylic · kính mờ" Tag="Acrylic" />
+                                            <ComboBoxItem Content="Mica · theo màu hình nền" Tag="Mica" />
+                                            <ComboBoxItem Content="Tắt hiệu ứng kính" Tag="None" />
+                                        </ComboBox>
+                                        <TextBlock x:Name="GlassStatusText" Text="Hiệu ứng kính đang được khởi tạo."
+                                                   Style="{StaticResource MutedText}" TextWrapping="Wrap" Margin="0,5,0,8" />
+                                    </StackPanel>
+                                </Expander>
                                 <TextBlock Text="Bảng màu và hiệu ứng được áp dụng trực tiếp, không cần khởi động lại." Foreground="{DynamicResource PrimaryTextBrush}" TextWrapping="Wrap" />
                                 <TextBlock Text="Dữ liệu và thiết lập được lưu tại %LOCALAPPDATA%\NexaIsland. Không có đăng nhập, quảng cáo hoặc phân tích sử dụng." Style="{StaticResource MutedText}" TextWrapping="Wrap" Margin="0,18,0,0" />
                                 <Button Content="Mở thư mục dữ liệu" HorizontalAlignment="Left" Click="OpenDataFolder_Click" Margin="0,12,0,0" />

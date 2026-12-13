@@ -162,13 +162,15 @@ public sealed class StateStore
             : "Music";
         state.GlassStyle = state.GlassStyle is "Acrylic" or "Mica" or "None" ? state.GlassStyle : "Acrylic";
         state.UiSize = state.UiSize is "Small" or "Medium" or "Large" ? state.UiSize : "Medium";
-        state.ThemeName = state.ThemeName is "Midnight" or "Aurora" or "Sunset" or "Mono" or "Light" or "WindowsAccent"
-            ? state.ThemeName
-            : "Midnight";
-        state.AccentHex = ThemeColorUtility.TryParseHex(state.AccentHex, out var accent)
-            ? accent.ToHex()
-            : string.Empty;
-        state.SurfaceOpacityPercent = Math.Clamp(state.SurfaceOpacityPercent, 60, 100);
+        var themePreferences = new ThemePreferences
+        {
+            ThemeName = state.ThemeName,
+            AccentHex = state.AccentHex,
+            SurfaceOpacityPercent = state.SurfaceOpacityPercent
+        }.Normalize();
+        state.ThemeName = themePreferences.ThemeName;
+        state.AccentHex = themePreferences.AccentHex;
+        state.SurfaceOpacityPercent = themePreferences.SurfaceOpacityPercent;
         state.FocusSession ??= new FocusSessionState();
         state.FocusHistory = FocusStatisticsService.Normalize(state.FocusHistory, DateTimeOffset.UtcNow);
         state.FocusSession.CompletedFocusSessions = Math.Max(0, state.FocusSession.CompletedFocusSessions);

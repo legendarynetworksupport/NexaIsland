@@ -8,6 +8,8 @@ All notable changes to this project are documented here.
 - Added live Midnight, Aurora, Sunset, Mono, Light and WindowsAccent theme dictionaries, custom HEX accents, contrast-aware accent foreground/gradient companion and persisted 60–100% surface opacity.
 - Added an event-driven WPF motion service for Window morphing, page/card choreography, navigation indicator, status-pill motion, active-playback mark pulse and eased progress/seek controls.
 - Added full Reduced Motion handling alongside the Windows Animation effects preference; content clocks stop on collapse and transient clocks stop on hide, fullscreen hide, suspend and shutdown.
+- Added pure Core ThemePreferences JSON compatibility and normalization tests without changing the existing flat settings JSON format.
+- Simplified the Settings page with an Advanced expander for monitor/WinGlass options and clarified File Shelf's primary file-selection action.
 - Added native modal-dialog collapse guards and suspend/resume refresh for window placement, reminders, Focus and media state.
 
 ### Compatibility and performance

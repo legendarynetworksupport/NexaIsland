@@ -7,6 +7,7 @@ Run this checklist on Windows 10 build 19041+ and Windows 11. Record OS build, d
 - [ ] On a fresh profile, double-click the EXE without arguments; verify the compact island visibly appears at the top of the selected monitor within 15 seconds.
 - [ ] Remove or rename the Nexa Island settings file and verify first launch still reaches the compact pill with default settings.
 - [ ] Test a corrupt primary settings file with a valid .bak; verify recovery and preservation of the corrupt file.
+- [ ] Load legacy settings JSON with no ThemeName/AccentHex/SurfaceOpacityPercent; verify Midnight, empty accent and 88% defaults, save/reopen, and confirm these remain top-level JSON fields.
 - [ ] Test a Windows profile where LocalAppData is unavailable/read-only; verify the app opens with defaults, reports the limitation in Vietnamese and writes fallback logs under %TEMP%\\NexaIsland\\logs.
 - [ ] Test without an active media session and without a default audio endpoint; verify Nexa remains open and non-media pages work.
 - [ ] Verify the tray menu exposes Show/Hide, Settings, Open log folder and Quit; tray failure must leave a visible window with a clear explanation.
@@ -43,6 +44,8 @@ Run this checklist on Windows 10 build 19041+ and Windows 11. Record OS build, d
 - [ ] Fullscreen game/video hides island; desktop, Explorer and taskbar do not count as fullscreen.
 - [ ] Verify the island does not unexpectedly steal focus from the active application.
 - [ ] Check Midnight, Aurora, Sunset, Mono, Light and WindowsAccent on Windows 10/11. Confirm the mark remains consistent, controls stay readable and the selected theme updates without restarting.
+- [ ] Verify Monitor and WinGlass options are inside the collapsed “Nâng cao” expander; opening it preserves the selected monitor and glass mode while changing the theme.
+- [ ] Verify File Shelf presents “Chọn file...” as the primary action and “Chọn thư mục...” as the secondary action.
 - [ ] Navigate every page using Tab, Shift+Tab and Enter; confirm active navigation is visible and the keyboard-focus outline never disappears.
 - [ ] Test hover, pressed and disabled controls; verify labels remain legible and focus order follows the visual navigation order.
 - [ ] Check the monochrome mark, ICO and vector icons at 100%, 150% and 200% display scaling; no blur, clipping or text overlap. Verify Acrylic/Mica transparency on Windows 11 and the readable fallback on Windows 10.
