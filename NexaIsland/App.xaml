@@ -24,17 +24,52 @@
 </DrawingGroup></DrawingImage.Drawing></DrawingImage>
 <Style TargetType="Button" x:Key="PillButton">
 <Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}"/><Setter Property="Background" Value="{DynamicResource SurfaceRaisedBrush}"/><Setter Property="BorderBrush" Value="{DynamicResource SurfaceBorderBrush}"/><Setter Property="BorderThickness" Value="1"/><Setter Property="Padding" Value="12,8"/><Setter Property="Margin" Value="3"/><Setter Property="MinHeight" Value="36"/><Setter Property="FontFamily" Value="Segoe UI"/><Setter Property="FontSize" Value="12"/><Setter Property="Cursor" Value="Hand"/><Setter Property="SnapsToDevicePixels" Value="True"/>
-<Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button"><Border x:Name="Chrome" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="{StaticResource ControlCornerRadius}" Padding="{TemplateBinding Padding}"><ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="{TemplateBinding VerticalContentAlignment}" RecognizesAccessKey="True"/></Border><ControlTemplate.Triggers>
+<Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button"><Border x:Name="Chrome" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="{StaticResource ControlCornerRadius}" Padding="{TemplateBinding Padding}" RenderTransformOrigin="0.5,0.5">
+    <Border.RenderTransform><ScaleTransform ScaleX="1" ScaleY="1"/></Border.RenderTransform><ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="{TemplateBinding VerticalContentAlignment}" RecognizesAccessKey="True"/></Border><ControlTemplate.Triggers>
 <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Chrome" Property="Background" Value="{DynamicResource SurfaceHoverBrush}"/><Setter TargetName="Chrome" Property="BorderBrush" Value="{DynamicResource AccentBrush}"/></Trigger>
 <Trigger Property="IsPressed" Value="True"><Setter TargetName="Chrome" Property="Background" Value="{DynamicResource SurfacePressedBrush}"/><Setter TargetName="Chrome" Property="BorderBrush" Value="{DynamicResource AccentHoverBrush}"/></Trigger>
 <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Chrome" Property="BorderBrush" Value="{DynamicResource FocusBrush}"/><Setter TargetName="Chrome" Property="BorderThickness" Value="2"/></Trigger>
 <Trigger Property="IsEnabled" Value="False"><Setter TargetName="Chrome" Property="Opacity" Value="0.42"/></Trigger>
+<MultiDataTrigger>
+    <MultiDataTrigger.Conditions>
+        <Condition Binding="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}" Value="PrimaryAction"/>
+        <Condition Binding="{Binding IsMouseOver, RelativeSource={RelativeSource TemplatedParent}}" Value="True"/>
+    </MultiDataTrigger.Conditions>
+    <Setter TargetName="Chrome" Property="Background" Value="{DynamicResource AccentHoverGradientBrush}"/>
+    <Setter TargetName="Chrome" Property="BorderBrush" Value="{DynamicResource AccentHoverBrush}"/>
+</MultiDataTrigger>
+<MultiDataTrigger>
+    <MultiDataTrigger.Conditions>
+        <Condition Binding="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}" Value="PrimaryAction"/>
+        <Condition Binding="{Binding IsPressed, RelativeSource={RelativeSource TemplatedParent}}" Value="True"/>
+    </MultiDataTrigger.Conditions>
+    <Setter TargetName="Chrome" Property="Background" Value="{DynamicResource AccentGradientBrush}"/>
+    <Setter TargetName="Chrome" Property="RenderTransform">
+        <Setter.Value><ScaleTransform ScaleX="0.97" ScaleY="0.97"/></Setter.Value>
+    </Setter>
+</MultiDataTrigger>
+<Trigger Property="IsMouseOver" Value="True">
+    <Setter TargetName="Chrome" Property="RenderTransform">
+        <Setter.Value><ScaleTransform ScaleX="1.02" ScaleY="1.02"/></Setter.Value>
+    </Setter>
+</Trigger>
+<Trigger Property="IsPressed" Value="True">
+    <Setter TargetName="Chrome" Property="RenderTransform">
+        <Setter.Value><ScaleTransform ScaleX="0.97" ScaleY="0.97"/></Setter.Value>
+    </Setter>
+</Trigger>
 </ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter></Style>
+<Style TargetType="Button" x:Key="PrimaryPillButton" BasedOn="{StaticResource PillButton}">
+    <Setter Property="Tag" Value="PrimaryAction"/>
+    <Setter Property="Foreground" Value="{DynamicResource OnAccentBrush}"/>
+    <Setter Property="Background" Value="{DynamicResource AccentGradientBrush}"/>
+    <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
+</Style>
 <Style TargetType="TextBox"><Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}"/><Setter Property="Background" Value="{DynamicResource InputBrush}"/><Setter Property="BorderBrush" Value="{DynamicResource SurfaceBorderBrush}"/><Setter Property="BorderThickness" Value="1"/><Setter Property="Padding" Value="10,8"/><Setter Property="MinHeight" Value="36"/><Setter Property="FontFamily" Value="Segoe UI"/><Setter Property="FontSize" Value="13"/><Setter Property="CaretBrush" Value="{DynamicResource AccentBrush}"/><Setter Property="SelectionBrush" Value="{DynamicResource AccentBrush}"/><Setter Property="SelectionTextBrush" Value="{DynamicResource OnAccentBrush}"/><Style.Triggers><Trigger Property="IsKeyboardFocused" Value="True"><Setter Property="BorderBrush" Value="{DynamicResource FocusBrush}"/><Setter Property="BorderThickness" Value="2"/></Trigger><Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.48"/></Trigger></Style.Triggers></Style>
 <Style TargetType="ComboBox"><Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}"/><Setter Property="Background" Value="{DynamicResource InputBrush}"/><Setter Property="BorderBrush" Value="{DynamicResource SurfaceBorderBrush}"/><Setter Property="BorderThickness" Value="1"/><Setter Property="Padding" Value="8,5"/><Setter Property="MinHeight" Value="36"/><Setter Property="FontFamily" Value="Segoe UI"/><Setter Property="FontSize" Value="12"/></Style>
 <Style TargetType="ComboBoxItem"><Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}"/><Setter Property="Background" Value="{DynamicResource SurfaceBrush}"/><Setter Property="Padding" Value="8,6"/></Style>
 <Style TargetType="CheckBox"><Setter Property="Foreground" Value="{DynamicResource SecondaryTextBrush}"/><Setter Property="Margin" Value="4,7"/><Setter Property="FontFamily" Value="Segoe UI"/><Setter Property="FontSize" Value="12"/><Setter Property="Cursor" Value="Hand"/></Style>
 <Style TargetType="Slider"><Setter Property="Foreground" Value="{DynamicResource AccentBrush}"/><Setter Property="Background" Value="{DynamicResource SurfaceBorderBrush}"/><Setter Property="MinHeight" Value="28"/></Style>
-<Style TargetType="ProgressBar"><Setter Property="Foreground" Value="{DynamicResource AccentBrush}"/><Setter Property="Background" Value="{DynamicResource InputBrush}"/><Setter Property="BorderThickness" Value="0"/><Setter Property="SnapsToDevicePixels" Value="True"/></Style>
+<Style TargetType="ProgressBar"><Setter Property="Foreground" Value="{DynamicResource AccentGradientBrush}"/><Setter Property="Background" Value="{DynamicResource InputBrush}"/><Setter Property="BorderThickness" Value="0"/><Setter Property="SnapsToDevicePixels" Value="True"/></Style>
 <Style TargetType="ToolTip"><Setter Property="Background" Value="{DynamicResource SurfaceRaisedBrush}"/><Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}"/><Setter Property="BorderBrush" Value="{DynamicResource SurfaceBorderBrush}"/><Setter Property="Padding" Value="8,6"/></Style>
 </ResourceDictionary></Application.Resources></Application>

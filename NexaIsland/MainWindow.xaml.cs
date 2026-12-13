@@ -42,6 +42,7 @@ namespace NexaIsland;
 public partial class MainWindow : Window
 {
     private readonly StateStore _store = new();
+    private readonly IslandMotionService _motion;
     private readonly LyricsService _lyricsService = new();
     private readonly MediaSessionService _media = new();
     private readonly DispatcherTimer _expandTimer;
@@ -87,6 +88,7 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        _motion = new IslandMotionService(this, Shell, ExpandedArea, BrandMarkImage, CompactStatus, NavHost, NavigationIndicator);
         _expandTimer = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromMilliseconds(120) };
         _expandTimer.Tick += (_, _) => { _expandTimer.Stop(); SetExpanded(true); };
         _collapseTimer = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromMilliseconds(450) };
@@ -108,8 +110,12 @@ public partial class MainWindow : Window
         _notificationTimer.Tick += (_, _) =>
         {
             _notificationTimer.Stop();
-            _notificationActive = false;
-            CompactStatus.Text = _media.Current.IsPlaying ? $"♫ {Shorten(_media.Current.Title, 30)}" : "Sẵn sàng · gọn nhẹ";
+            var nextStatus = _media.Current.IsPlaying ? $"♫ {Shorten(_media.Current.Title, 30)}" : "Sẵn sàng · gọn nhẹ";
+            _motion.HideStatusNotification(_state.ReducedMotion, () =>
+            {
+                _notificationActive = false;
+                CompactStatus.Text = nextStatus;
+            });
         };
         _focusTimer = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromSeconds(1) };
         _focusTimer.Tick += FocusTimer_Tick;
@@ -220,6 +226,9 @@ public partial class MainWindow : Window
         if (StartHidden)
         {
             _hiddenByUser = true;
+            _notificationTimer.Stop();
+            _motion.StopTransientAnimations();
+            SetWindowPosition();
             Hide();
             Opacity = 1;
             _fullscreenTimer.Stop();
@@ -298,14 +307,15 @@ public partial class MainWindow : Window
         SaveState();
     }
 
-    private void SetWindowPosition()
+    private IslandWindowTarget CalculateWindowTarget(bool expanded)
     {
         try
         {
             var screen = WinForms.Screen.AllScreens.FirstOrDefault(candidate =>
                 string.Equals(candidate.DeviceName, _state.PreferredMonitorDeviceName, StringComparison.OrdinalIgnoreCase))
                 ?? WinForms.Screen.PrimaryScreen;
-            if (screen is null) return;
+            if (screen is null)
+                throw new InvalidOperationException("No usable monitor was returned by Windows.");
 
             var bounds = screen.WorkingArea;
             var dpi = WinInterop.GetDpiScaleForBounds(bounds);
@@ -322,22 +332,24 @@ public partial class MainWindow : Window
                 ? Transform.Identity
                 : new ScaleTransform(scale, scale);
 
-            var target = _expanded ? _windowSizes.Expanded : _windowSizes.Compact;
-            Width = target.Width * scale;
-            Height = target.Height * scale;
+            var size = expanded ? _windowSizes.Expanded : _windowSizes.Compact;
+            var width = size.Width * scale;
+            var height = size.Height * scale;
 
             // WinForms screen rectangles are physical pixels. Convert the selected work
             // area to DIPs and clamp both axes, including monitors left/above the primary.
             var workLeft = bounds.Left / dpi.X;
             var workTop = bounds.Top / dpi.Y;
-            Left = Math.Clamp(
-                workLeft + Math.Max(0, (workWidth - Width) / 2),
+            var left = Math.Clamp(
+                workLeft + Math.Max(0, (workWidth - width) / 2),
                 workLeft,
-                workLeft + Math.Max(0, workWidth - Width));
-            Top = Math.Clamp(
+                workLeft + Math.Max(0, workWidth - width));
+            var top = Math.Clamp(
                 workTop,
                 workTop,
-                workTop + Math.Max(0, workHeight - Height));
+                workTop + Math.Max(0, workHeight - height));
+
+            return new IslandWindowTarget(width, height, left, top);
         }
         catch (Exception ex)
         {
@@ -346,11 +358,23 @@ public partial class MainWindow : Window
             var height = Math.Max(1, SystemParameters.PrimaryScreenHeight);
             _windowSizes = IslandSizingPolicy.Calculate(width, height);
             Shell.LayoutTransform = Transform.Identity;
-            Width = _windowSizes.Compact.Width;
-            Height = _windowSizes.Compact.Height;
-            Left = Math.Max(0, (width - Width) / 2);
-            Top = 0;
+            var size = expanded ? _windowSizes.Expanded : _windowSizes.Compact;
+            return new IslandWindowTarget(
+                size.Width,
+                size.Height,
+                Math.Max(0, (width - size.Width) / 2),
+                0);
         }
+    }
+
+    private void SetWindowPosition()
+    {
+        _motion.CancelWindowMorph(keepCurrent: true);
+        var target = CalculateWindowTarget(_expanded);
+        Width = target.Width;
+        Height = target.Height;
+        Left = target.Left;
+        Top = target.Top;
     }
 
     private void SetExpanded(bool expanded)
@@ -362,38 +386,21 @@ public partial class MainWindow : Window
             UpdatePageTimers();
             return;
         }
+
         _expanded = expanded;
-        SetWindowPosition();
+        var target = CalculateWindowTarget(expanded);
         if (expanded)
         {
-            ExpandedArea.Visibility = Visibility.Visible;
-            if (_state.ReducedMotion || !SystemParameters.ClientAreaAnimation)
-            {
-                ExpandedArea.BeginAnimation(UIElement.OpacityProperty, null);
-                ExpandedArea.Opacity = 1;
-            }
-            else
-            {
-                ExpandedArea.Opacity = 0;
-                var fadeIn = new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(150))
-                {
-                    EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseOut }
-                };
-                fadeIn.Completed += (_, _) =>
-                {
-                    ExpandedArea.BeginAnimation(UIElement.OpacityProperty, null);
-                    ExpandedArea.Opacity = 1;
-                };
-                ExpandedArea.BeginAnimation(UIElement.OpacityProperty, fadeIn, HandoffBehavior.SnapshotAndReplace);
-            }
-            SelectPage(_currentPage);
+            SelectPage(_currentPage, animateTransition: false);
+            _motion.MorphWindow(target, expanded: true, _state.ReducedMotion, UpdatePageTimers);
         }
         else
         {
-            ExpandedArea.BeginAnimation(UIElement.OpacityProperty, null);
-            ExpandedArea.Opacity = 1;
-            ExpandedArea.Visibility = Visibility.Collapsed;
+            _motion.SetMusicPulse(false, reducedMotion: true);
+            _motion.CancelPageTransitions();
+            _motion.MorphWindow(target, expanded: false, _state.ReducedMotion, UpdatePageTimers);
         }
+
         UpdatePageTimers();
     }
 
@@ -434,6 +441,9 @@ public partial class MainWindow : Window
         }
         _hiddenByUser = true;
         _fullscreenTimer.Stop();
+        _notificationTimer.Stop();
+        _notificationActive = false;
+        _motion.StopTransientAnimations();
         Hide();
         UpdatePageTimers();
     }
@@ -443,12 +453,14 @@ public partial class MainWindow : Window
         if (sender is Button button && button.Tag is string page) SelectPage(page);
     }
 
-    private void SelectPage(string page)
+    private void SelectPage(string page, bool animateTransition = true)
     {
         if (!IsValidPage(page)) page = "Music";
+        var pageChanged = !string.Equals(_currentPage, page, StringComparison.Ordinal);
         _currentPage = page;
         _state.LastPage = page;
         if (IsLoaded) SaveState();
+
         PageMusic.Visibility = page == "Music" ? Visibility.Visible : Visibility.Collapsed;
         PageLyrics.Visibility = page == "Lyrics" ? Visibility.Visible : Visibility.Collapsed;
         PageFocus.Visibility = page == "Focus" ? Visibility.Visible : Visibility.Collapsed;
@@ -457,6 +469,24 @@ public partial class MainWindow : Window
         PageShelf.Visibility = page == "Shelf" ? Visibility.Visible : Visibility.Collapsed;
         PageSystem.Visibility = page == "System" ? Visibility.Visible : Visibility.Collapsed;
         PageSettings.Visibility = page == "Settings" ? Visibility.Visible : Visibility.Collapsed;
+
+        var selectedPage = page switch
+        {
+            "Music" => PageMusic,
+            "Lyrics" => PageLyrics,
+            "Focus" => PageFocus,
+            "Water" => PageWater,
+            "Tasks" => PageTasks,
+            "Shelf" => PageShelf,
+            "System" => PageSystem,
+            _ => PageSettings
+        };
+
+        if (animateTransition && pageChanged && _expanded && IsVisible)
+            _motion.AnimatePageTransition(selectedPage, _state.ReducedMotion);
+        else
+            _motion.CancelPageTransitions();
+
         UpdateNavigationState();
         if (page == "System") UpdateSystemInfo();
         if (page == "Music") UpdateMedia(_media.Current);
@@ -467,11 +497,13 @@ public partial class MainWindow : Window
     {
         if (NavItems is null) return;
 
+        Button? selectedButton = null;
         foreach (var button in NavItems.Children.OfType<Button>())
         {
             var isSelected = string.Equals(button.Tag as string, _currentPage, StringComparison.Ordinal);
+            if (isSelected) selectedButton = button;
             button.Background = isSelected
-                ? (System.Windows.Media.Brush)FindResource("NavigationSelectedBrush")
+                ? (System.Windows.Media.Brush)FindResource("NavigationSelectedGradientBrush")
                 : System.Windows.Media.Brushes.Transparent;
             button.BorderBrush = isSelected
                 ? (System.Windows.Media.Brush)FindResource("NavigationSelectedBorderBrush")
@@ -480,6 +512,8 @@ public partial class MainWindow : Window
                 ? (System.Windows.Media.Brush)FindResource("AccentBrush")
                 : (System.Windows.Media.Brush)FindResource("MutedTextBrush");
         }
+
+        _motion.MoveNavigationIndicator(selectedButton, _state.ReducedMotion);
     }
 
     private void UpdatePageTimers()
@@ -491,9 +525,12 @@ public partial class MainWindow : Window
         if (pageIsVisible && _currentPage == "System") _systemTimer.Start();
         else _systemTimer.Stop();
 
-        if (pageIsVisible && _currentPage == "Music" && _media.Current.IsPlaying) _mediaProgressTimer.Start();
+        var musicIsPlayingAndVisible = pageIsVisible && _currentPage == "Music" &&
+                                       _media.Current.IsPlaying && ExpandedArea.Opacity >= 0.99;
+        if (musicIsPlayingAndVisible) _mediaProgressTimer.Start();
         else _mediaProgressTimer.Stop();
 
+        _motion.SetMusicPulse(musicIsPlayingAndVisible, _state.ReducedMotion);
         UpdateFocusTimerCadence();
     }
 
@@ -598,13 +635,16 @@ public partial class MainWindow : Window
 
         _hiddenByUser = false;
         _hiddenByFullscreen = false;
+        _motion.StopTransientAnimations();
         Opacity = 1;
         Show();
         Visibility = Visibility.Visible;
         WindowState = WindowState.Normal;
         Topmost = true;
-        SetExpanded(false);
-        SetWindowPosition();
+        if (_state.PinOpen)
+            SetWindowPosition();
+        else
+            SetExpanded(false);
         Activate();
         if (_state.HideInFullscreen) _fullscreenTimer.Start();
         UpdatePageTimers();
@@ -615,6 +655,9 @@ public partial class MainWindow : Window
         if (!_reallyExit && _tray is not null)
         {
             e.Cancel = true;
+            _notificationTimer.Stop();
+            _notificationActive = false;
+            _motion.StopTransientAnimations();
             Hide();
             return;
         }
@@ -622,6 +665,7 @@ public partial class MainWindow : Window
         _reallyExit = true;
         if (_cleanedUp) return;
         _cleanedUp = true;
+        _motion.StopAll();
         SaveState();
         SystemEvents.SessionEnding -= SystemEvents_SessionEnding;
         SystemEvents.DisplaySettingsChanged -= SystemEvents_DisplaySettingsChanged;
@@ -746,6 +790,7 @@ public partial class MainWindow : Window
 
         _notificationActive = true;
         CompactStatus.Text = title;
+        _motion.ShowStatusNotification(_state.ReducedMotion);
         _notificationTimer.Stop();
         _notificationTimer.Start();
     }
@@ -799,7 +844,7 @@ public partial class MainWindow : Window
         {
             SeekSlider.Maximum = duration.TotalSeconds;
             if (!SeekSlider.IsMouseCaptureWithin)
-                SeekSlider.Value = Math.Clamp(position.TotalSeconds, 0, duration.TotalSeconds);
+                _motion.AnimateSlider(SeekSlider, Math.Clamp(position.TotalSeconds, 0, duration.TotalSeconds), _state.ReducedMotion);
         }
         MediaPosition.Text = FormatTime(position);
     }
@@ -1198,7 +1243,7 @@ public partial class MainWindow : Window
         var progress = WaterIntakeService.GetProgressPercent(total, _state.WaterGoalMl);
         WaterAmount.Text = $"{total:N0} ml";
         WaterProgressText.Text = $"Mục tiêu hôm nay: {_state.WaterGoalMl:N0} ml · {progress}%";
-        WaterProgress.Value = progress;
+        _motion.AnimateProgress(WaterProgress, progress, _state.ReducedMotion);
         UndoWaterButton.IsEnabled = _state.WaterEntries.Count > 0;
         AddMyBottleButton.Content = $"+{_state.WaterBottleMl:N0} ml · bình của tôi";
         if (WaterGoalInput is not null) WaterGoalInput.Text = _state.WaterGoalMl.ToString();
@@ -1756,12 +1801,16 @@ public partial class MainWindow : Window
         if (fullscreen && IsVisible)
         {
             _hiddenByFullscreen = true;
+            _notificationTimer.Stop();
+            _notificationActive = false;
+            _motion.StopTransientAnimations();
             Hide();
             UpdatePageTimers();
         }
         else if (!fullscreen && _hiddenByFullscreen && !_hiddenByUser && !IsVisible)
         {
             _hiddenByFullscreen = false;
+            SetWindowPosition();
             Show();
             Topmost = true;
             UpdatePageTimers();
@@ -1859,6 +1908,15 @@ public partial class MainWindow : Window
     {
         if (!IsLoaded || _loadingState) return;
         _state.ReducedMotion = ReducedMotionCheck.IsChecked == true;
+        if (_state.ReducedMotion)
+        {
+            _motion.StopTransientAnimations();
+            SetWindowPosition();
+        }
+        else
+        {
+            UpdatePageTimers();
+        }
         SaveState();
     }
 

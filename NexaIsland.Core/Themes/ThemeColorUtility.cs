@@ -57,7 +57,7 @@ public static class ThemeColorUtility
     public static RgbColor GetGradientCompanion(RgbColor accent)
     {
         var foreground = GetContrastingText(accent);
-        var target = foreground.R < 128 ? (byte)0 : (byte)255;
+        var target = foreground.R < 128 ? (byte)255 : (byte)0;
         const double blend = 0.16;
 
         return new RgbColor(
