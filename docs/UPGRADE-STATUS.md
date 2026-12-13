@@ -11,8 +11,8 @@ This file distinguishes source changes from runtime verification. The 0.10.2 inc
 | B05 | Partially implemented | Rotating logs and dispatcher/AppDomain/task exception handlers; review all failure paths on Windows. |
 | B06 | Improved; manual Windows QA pending | Position extrapolation, active-page progress, mouse seek and Music-page Space/Media Play-Pause, Media Previous/Next and Ctrl+Left/Right five-second seek shortcuts are implemented in source. Verify player support and keyboard-focus behavior on Windows. |
 | B07 | Improved; manual Windows QA pending | Direct lookup and 404 search fallback accept synced LRC or plain lyrics; Core normalizes common video-platform title/artist suffixes and parses plain text; UI only runs timed highlighting for synced lyrics. Optional auto-fetch and manual source/track-switch QA remain. |
-| B08 | Partially implemented | Hover-intent delays and last-page retention; animated morph, pinning and popup/focus-aware collapse are missing. |
-| B09 | Partially implemented | Basic file-drop support exists; collapsed-pill drag-enter expansion and transition to Shelf are missing. |
+| B08 | Improved in source; Windows QA pending | Compact/expanded morph uses a 280 ms expand / 200 ms collapse storyboard, rounded-corner interpolation and delayed expanded-area fade; page transitions and reduced-motion support are wired. Pin-open and combo/modal-aware hover collapse are persisted. Verify native HWND resizing and popup behavior on Windows. |
+| B09 | Improved in source; Windows QA pending | Drag-enter on the compact pill expands the island, switches to File Shelf and prevents hover-collapse until drop/leave. Verify OLE drag routing across nested WPF controls on Windows. |
 | B10 | Improved; manual Windows QA pending | UTC Focus deadlines, pause/resume and restart recovery remain; completed sessions now enter a local history with 365-day/1,000-record bounds and today/seven-local-day summaries. Existing lifetime counts remain; daily history starts with completions after 0.9.0. More detailed trends and sounds remain. |
 | B11 | Core and UI improved; Windows QA pending | Water operations remain in tested Core services. The UI now supports a saved personal-bottle amount, editable reminder window, 30/45/60/90/120-minute intervals, overnight windows and goal-aware scheduling. A graphical history chart and manual Windows notification QA remain. |
 | B12 | Core services and tests added; UI CI pending | Task models and collection rules now live in Core; add/complete/delete/edit, due-time entry, All/Open/Done filtering, quick date/time tokens and daily/weekly/monthly recurrence use the same tested Core operations. |
@@ -76,7 +76,7 @@ Continue with the original prompt's phases: finish extracting StateStore DTO val
 ## 0.11.0 — Startup and sizing improvements
 
 - Startup now uses a safe-mode boundary and initializes the tray before optional integrations. The tray exposes Show, Hide, Settings, log-folder and Quit actions with an embedded-icon fallback.
-- The UI-size choice (Small/Medium/Large) is persisted using schema 4. Missing or invalid values migrate to Medium without changing existing user data.
+- The UI-size choice (Small/Medium/Large) is persisted using schema 5. Missing or invalid values migrate to Medium without changing existing user data.
 - Compact and expanded dimensions are calculated in Core from the selected monitor's work area in DIPs, bounded to 90% of the available area. One root LayoutTransform scales the whole surface consistently.
 - Native positioning uses physical virtual-desktop coordinates. The previous calculation divided the monitor's global screen origin by the monitor DPI, which was incorrect for non-primary monitors.
 - Automated Core sizing tests were added. Actual 100–200% DPI and mixed-monitor behavior remains pending on Windows.
@@ -87,5 +87,9 @@ Continue with the original prompt's phases: finish extracting StateStore DTO val
 - The WPF color tokens were extracted into `Themes/Theme.<Name>.xaml`; shared non-color corner tokens live in `Themes/Tokens.xaml`.
 - Theme-aware brush consumers use `DynamicResource`, including generated Lyrics, Tasks and File Shelf elements. Theme selection replaces the active merged dictionary at runtime.
 - Themes: Midnight (default), Aurora, Sunset, Mono, Light and Windows accent. Windows accent attempts to read the user's accent and app light/dark setting; unavailable/high-contrast registry data falls back to Midnight.
-- Accent override accepts validated `#RRGGBB`; surface opacity is clamped to 60–100%. These settings are persisted in schema 4 with safe defaults for older settings files.
+- Accent override accepts validated `#RRGGBB`; surface opacity is clamped to 60–100%. These settings are persisted in schema 5 with safe defaults for older settings files.
 - Core tests cover HEX parsing, WCAG contrast calculations and theme-name migration. Palette rendering, real Windows accent registry values and contrast at all control states need manual Windows review.
+
+- Motion uses short RenderTransform/Opacity/Window-size storyboards only during explicit interaction; music pulse runs only while playing on the visible Music page. No new decorative DispatcherTimer was added.
+- The Reduce motion setting and Windows `SystemParameters.ClientAreaAnimation` disable transitions. Stopping/closing/hiding the island clears transient clocks and restores transforms.
+- A saved Pin open setting keeps the island expanded across launch/activation. Popup, modal-dialog and file-drag state prevent hover-intent collapse.
