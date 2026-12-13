@@ -69,3 +69,11 @@
 ## Release gate
 
 The CI build proves XAML compilation, formatting, smoke startup and packaging. It does not prove visual rendering or physical-device behavior. Before 1.0.0, complete Windows 10/11 visual QA at 100/150/200% DPI, keyboard and screen-reader checks, tray/taskbar icon verification, default audio-device switching, File Shelf UNC cancellation and install/upgrade/uninstall.
+
+
+## Adaptive sizing
+
+- The default size is **Vừa**; users can choose **Nhỏ** or **Lớn** in Settings.
+- Compact and expanded bounds are computed from the target monitor's work area rather than fixed 460×66 / 760×470 values.
+- The entire island uses one root scale transform for consistent typography, spacing and controls. The window is clamped to 90% of the work area.
+- Verify 100–200% scaling and secondary-monitor placement on Windows before declaring the behavior certified.
