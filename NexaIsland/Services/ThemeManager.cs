@@ -115,8 +115,15 @@ internal static class ThemeManager
             dictionary[ThemeDictionaryMarker] = true;
             merged.Add(dictionary);
 
-            // Never replace the native selection colors while Windows High Contrast is on.
-            if (!highContrast)
+            // Restore native selection resources in High Contrast; otherwise use the active Nexa accent.
+            if (highContrast)
+            {
+                System.Windows.Application.Current.Resources[System.Windows.SystemColors.HighlightBrushKey] =
+                    System.Windows.SystemColors.HighlightBrush;
+                System.Windows.Application.Current.Resources[System.Windows.SystemColors.HighlightTextBrushKey] =
+                    System.Windows.SystemColors.HighlightTextBrush;
+            }
+            else
             {
                 if (dictionary["AccentBrush"] is SolidColorBrush accentBrush)
                     System.Windows.Application.Current.Resources[System.Windows.SystemColors.HighlightBrushKey] = accentBrush;
