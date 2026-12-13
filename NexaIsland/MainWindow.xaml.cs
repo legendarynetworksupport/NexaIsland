@@ -474,6 +474,13 @@ public partial class MainWindow : Window
                 page.Opacity = 1;
                 page.RenderTransform = Transform.Identity;
             }
+
+            foreach (var element in TaskItems.Children.OfType<UIElement>()
+                .Concat(ShelfItems.Children.OfType<UIElement>()))
+            {
+                element.Opacity = 1;
+                element.RenderTransform = Transform.Identity;
+            }
         }
 
         var currentWidth = Width;
@@ -2082,7 +2089,8 @@ public partial class MainWindow : Window
         catch (Exception ex) { CrashLogger.Write("SystemInfo", ex, "Could not query network availability."); NetworkValue.Text = "Không khả dụng"; }
         try { CapsValue.Text = WinInterop.IsCapsLockOn() ? "Bật" : "Tắt"; }
         catch (Exception ex) { CrashLogger.Write("SystemInfo", ex, "Could not query Caps Lock."); CapsValue.Text = "Không khả dụng"; }
-        KeyboardValue.Text = WinInterop.GetForegroundKeyboardLanguage();
+        try { KeyboardValue.Text = WinInterop.GetForegroundKeyboardLanguage(); }
+        catch (Exception ex) { CrashLogger.Write("SystemInfo", ex, "Could not query foreground keyboard language."); KeyboardValue.Text = "Không khả dụng"; }
         UpdateAudioOutput();
     }
 
@@ -2204,7 +2212,6 @@ public partial class MainWindow : Window
             StartupCheck.IsChecked = enabled;
             _updatingStartupCheck = false;
             SaveState();
-            if (_tray?.ContextMenuStrip?.Items.Count > 1 && _tray.ContextMenuStrip.Items[1] is WinForms.ToolStripMenuItem item) item.Checked = enabled;
         }
         catch (Exception ex)
         {
