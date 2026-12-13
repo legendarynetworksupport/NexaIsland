@@ -759,7 +759,20 @@ public partial class MainWindow : Window
         WaterReminderIntervalCombo.IsDropDownOpen ||
         TaskFilterCombo.IsDropDownOpen ||
         TaskRecurrenceCombo.IsDropDownOpen ||
-        (Keyboard.FocusedElement is ComboBox focusedCombo && focusedCombo.IsDropDownOpen);
+        (Keyboard.FocusedElement is ComboBox focusedCombo && focusedCombo.IsDropDownOpen) ||
+        HasActiveInputFocus();
+
+    private bool HasActiveInputFocus()
+    {
+        if (!IsActive || Keyboard.FocusedElement is not DependencyObject focused)
+            return false;
+
+        return focused is System.Windows.Controls.Primitives.TextBoxBase
+            or PasswordBox
+            or ComboBox
+            or DatePicker
+            or Slider;
+    }
 
     private void StopTransientAnimations()
     {
