@@ -13,6 +13,8 @@ public sealed class IslandState
     public string ThemeName { get; set; } = "Midnight";
     public string AccentColorOverride { get; set; } = "";
     public int SurfaceOpacityPercent { get; set; } = 88;
+    public bool ReduceMotion { get; set; }
+    public bool PinOpen { get; set; }
     public string PreferredMonitorDeviceName { get; set; } = "";
     public FocusSessionState FocusSession { get; set; } = new();
     public List<FocusSessionRecord> FocusHistory { get; set; } = [];
