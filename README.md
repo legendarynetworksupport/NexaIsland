@@ -2,7 +2,7 @@
 
 <p align="center"><img src="NexaIsland/Assets/nexa-logo.svg" alt="Nexa Island" width="420" /></p>
 
-Dynamic Island gọn nhẹ cho Windows 10 (build 19041 trở lên) và Windows 11, viết bằng WPF/.NET 10. Bản source này là **nhánh phát triển 0.10.2**, chưa được chứng nhận là bản 1.0 hoàn thiện; các hạng mục QA trên Windows thật vẫn cần thực hiện.
+Dynamic Island gọn nhẹ cho Windows 10 (build 19041 trở lên) và Windows 11, viết bằng WPF/.NET 10. Bản source này là **nhánh phát triển 0.11.0**, chưa được chứng nhận là bản 1.0 hoàn thiện; các hạng mục QA trên Windows thật vẫn cần thực hiện.
 
 ## Tải bản chạy thử
 
@@ -51,7 +51,8 @@ gh attestation verify .\NexaIsland.exe -R legendarynetworksupport/NexaIsland
 - Water có hoàn tác lần ghi gần nhất và tổng hợp 7 ngày.
 - Tasks có lọc trạng thái, sửa công việc và nhập nhanh `#today`, `#tomorrow`, `#yyyy-MM-dd`, `@HH:mm`.
 - File Shelf ghim file/thư mục; kiểm tra và mở đường dẫn chạy ngoài UI thread để tránh treo khi UNC chậm.
-- Settings có chọn màn hình hiển thị và truy vấn DPI theo màn hình đích.
+- Settings có chọn màn hình hiển thị, kích thước giao diện Nhỏ/Vừa/Lớn; cửa sổ tự tính kích thước theo vùng làm việc và DPI màn hình đích.
+- Safe-start giữ giao diện compact và khay hệ thống hoạt động khi tích hợp media hoặc một số tính năng tùy chọn gặp lỗi; tray có lệnh Mở/Ẩn/Cài đặt/Mở nhật ký/Thoát.
 - Trang Hệ thống điều khiển âm lượng thiết bị đầu ra mặc định qua Core Audio: thanh trượt, tăng/giảm 5% và bật/tắt tiếng.
 - Media refresh burst được gộp; position-only event không buộc WPF layout lại; lyric cache được giới hạn 64 mục.
 - Cấu hình cục bộ; ghi JSON nguyên tử, giữ `.bak`, thử khôi phục khi file chính hỏng.
